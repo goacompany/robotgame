@@ -50,6 +50,7 @@ body.playing #hud{opacity:1}
 .battleCount{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 16px}
 .battleCount button{min-height:54px;border:2px solid #ffffff55;border-radius:12px;background:#ffffff12;color:#fff;font:900 17px 'Noto Sans KR',sans-serif}
 .battleCount button.sel{border-color:#ffcf3f;background:#ffcf3f24;color:#ffcf3f;box-shadow:0 0 0 1px #ffcf3f55}
+#mBattle .opick{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0 12px}#mBattle .opick button{min-height:44px;padding:4px;border:2px solid #ffffff55;border-radius:12px;background:#ffffff12;color:#fff;font:800 14px 'Noto Sans KR',sans-serif}#mBattle .opick button.sel{border-color:#ffcf3f;background:#ffcf3f24;color:#ffcf3f}#mBattle .opick button:disabled{opacity:.3}#mBattle .sg small{font-weight:600;opacity:.75;margin-left:6px}
 .battleInfo{margin:6px 0 16px;padding:12px 14px;border:1px solid #ffffff30;border-radius:10px;background:#0005;font-size:14px;font-weight:800;color:#ffe19a}
 .battleStart{width:100%;margin-top:4px}
 body.squadBattle #hp1 .nm{justify-content:flex-end}
@@ -176,6 +177,8 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
     <button data-enemies="2">2대</button>
     <button data-enemies="3" class="sel">3대</button>
   </div>
+  <div class="sg">상대 고르기 <small>누르면 선택, 다시 누르면 취소 · 남는 자리는 랜덤</small></div>
+  <div class="opick" id="oppPick"><button data-o="random">모두 랜덤</button><button data-o="speed">추고</button><button data-o="mixer">슬래브샷</button><button data-o="g1">리무진</button><button data-o="g2">미니</button><button data-o="g3">미드</button><button data-o="g4">컴팩트</button><button data-o="g5">그랜드</button></div>
   <div class="battleInfo" id="battleInfo">추고 1대 vs 적 로봇 3대</div>
   <button class="go battleStart" id="battleStart">전투 시작</button>
 </div>
@@ -183,7 +186,6 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
   <div class="mhead"><button class="back">‹ 뒤로</button><h2>로봇</h2></div>
   <div class="pgl">주역기</div><div class="pick"><button data-h="speed">추고</button><button data-h="mixer">슬래브샷</button></div><div class="pgl">양산기</div><div class="pick p5"><button data-h="g1">리무진</button><button data-h="g2">미니</button><button data-h="g3">미드</button><button data-h="g4">컴팩트</button><button data-h="g5">그랜드</button></div>
   <button class="mb wide tfp" id="tfPrev">변신 보기</button>
-  <div class="pgl">적 부대는 선택한 수에 맞춰 무작위로 편성됩니다.</div><div class="opick" id="oppPick"><button data-o="random">랜덤</button><button data-o="speed">추고</button><button data-o="mixer">슬래브샷</button><button data-o="g1">리무진</button><button data-o="g2">미니</button><button data-o="g3">미드</button><button data-o="g4">컴팩트</button><button data-o="g5">그랜드</button></div>
   <div id="rStats"></div>
 </div>
 <div class="mm hide" id="mSet">

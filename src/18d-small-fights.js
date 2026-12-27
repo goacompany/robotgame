@@ -9,8 +9,10 @@ function balSet(A,E){const n=BAL.n=clamp(E.length,1,3);for(const k in ALL)ALL[k]
   A.bal=A.type==='speed'?null:A.type==='mixer'?{hp:1100,def:1,atk:.92}:{hp:Math.round(1000+a.hp*.7),def:Math.min(a.def,1.08),atk:1};
   for(const F of E){const b=F.S0||F.S,k=BAL.foe[F.type]||[1,1],x=BAL.hp[n]*k[0]*Math.pow(430*b.def/b.hp,BAL.ev[n]);F.bal={hp:Math.round(b.hp*x),atk:b.atk*BAL.atk[n]*k[1],hpx:x}}}
 // n of the robots against A: at most one who shoots, at most one other hero; alone never a shooter, who would only run away
-function balPick(A,n){const L=Object.keys(ALL).filter(k=>ALL[k]!==A);for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}
-  const o=[];let s=n>1?1:0,h=1;for(const k of L){if(o.length>=n)break;if(STATS[k].fight==='ranged'){if(s-->0)o.push(k)}else if(k==='speed'||k==='mixer'){if(h-->0)o.push(k)}else o.push(k)}return o}
+// (whoever was picked in the menu comes first, FOEP; the rules hold for those drawn at random)
+let FOEP=[];
+function balPick(A,n){const W=FOEP.filter(k=>ALL[k]&&ALL[k]!==A).slice(0,n),L=Object.keys(ALL).filter(k=>ALL[k]!==A&&!W.includes(k));for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}
+  const o=W;let s=(n>1?1:0)-W.filter(k=>STATS[k].fight==='ranged').length,h=1-W.filter(k=>k==='speed'||k==='mixer').length;for(const k of L){if(o.length>=n)break;if(STATS[k].fight==='ranged'){if(s-->0)o.push(k)}else if(k==='speed'||k==='mixer'){if(h-->0)o.push(k)}else o.push(k)}return o}
 // a set piece (hold, transform attack, falling pylon) keeps its weight against a strong enemy
 const balBig=T=>Math.sqrt(T.S.hpx||1);
 // how weak he has to be for the sword to finish him in one stroke, and to lose his next limb

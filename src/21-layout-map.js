@@ -61,7 +61,14 @@ function assign(reroll){const A=ALL[pick];let o=OPP;if(o==='random'||o===pick||!
   for(const k in ALL){const F=ALL[k];if(F!==A&&F!==B){F.H.root.visible=false;resetFighter(F,90000,90000,0)}}FIGHTERS.length=0;FIGHTERS.push(A,B);A.isPlayer=true;B.isPlayer=false;G.squadBattle=false;
   $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=B.S.name+' (CPU)';document.body.dataset.hero=pick}
 let battleEnemyCount=3;
-function syncBattleCount(){document.querySelectorAll('#battleCount button').forEach(b=>b.classList.toggle('sel',+b.dataset.enemies===battleEnemyCount));$('battleInfo').textContent=`${ALL[pick].S.name} 1대 vs 적 로봇 ${battleEnemyCount}대`}
+const foeWant=()=>FOEP.filter(k=>k!==pick&&ALL[k]);
+function syncBattleCount(){const W=foeWant();document.querySelectorAll('#battleCount button').forEach(b=>b.classList.toggle('sel',+b.dataset.enemies===battleEnemyCount));
+  document.querySelectorAll('#oppPick button').forEach(b=>{const o=b.dataset.o;b.disabled=o===pick;b.classList.toggle('sel',o==='random'?!W.length:W.includes(o))});
+  const L=[];for(let i=0;i<battleEnemyCount;i++)L.push(W[i]?ALL[W[i]].S.name:'랜덤');$('battleInfo').textContent=ALL[pick].S.name+' vs '+L.join(' · ');$('oppBtn').textContent=W.length?L.join(' · '):'랜덤 '+battleEnemyCount+'대'}
+// the enemies are picked by name in the battle menu: more of them than the number raises it, a fourth takes the place of the first
+function foePick(o){if(o==='random')FOEP=[];else if(FOEP.includes(o))FOEP=FOEP.filter(k=>k!==o);else{FOEP=[...foeWant(),o].slice(-3);battleEnemyCount=Math.max(battleEnemyCount,FOEP.length)}foeSave()}
+function foeCount(n){battleEnemyCount=n;FOEP=foeWant().slice(0,n);foeSave()}
+function foeSave(){syncBattleCount();try{localStorage.setItem('ruinFoes',JSON.stringify([battleEnemyCount,FOEP]))}catch(e){}}
 function assignSquad(count){const A=ALL[pick],chosen=balPick(A,clamp(count,1,3));
   FIGHTERS.length=0;FIGHTERS.push(A);A.isPlayer=true;A.H.root.visible=true;
   for(const k of Object.keys(ALL)){const F=ALL[k];if(F===A)continue;F.isPlayer=false;F.H.root.visible=chosen.includes(k);if(chosen.includes(k))FIGHTERS.push(F);else resetFighter(F,90000,90000,0)}
@@ -111,7 +118,7 @@ function renderStats(){const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.ro
    +'<div class="st">로봇 모드</div>'+bar('체력',S.hp,1300,S.hp)+bar('받는 피해',S.def,1.2,Math.round(S.def*100)+'%')+bar('걷기',S.walk,14.5,kmh(S.walk))+bar('달리기',S.run,29,kmh(S.run))+bar('점프 높이',jm,11,jm.toFixed(1)+' m')+bar('펀치 공격력',punchTotal,220,punchTotal+' (3연타)')
    +'<div class="st">변신 · 차량 모드 ('+(GRUNT[pick]?GRUNT[pick].car:R.car)+')</div>'+bar('변신 속도',1/S.tf,1,S.tf.toFixed(2)+'초')+bar('최고 속도',S.carMax,95,kmh(S.carMax))+bar('부스트',S.boost,95,kmh(S.boost))
    +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div><div class="sk"><b>공격2</b>'+R.a2+'</div>'+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (양산기)</div>':'<div class="sk"><b>'+R.ultN+'</b>'+R.ult+'</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
-  $('curBot').textContent=S.name;if(typeof oppSync==='function')oppSync();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===pick))}
+  $('curBot').textContent=S.name;syncBattleCount();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===pick))}
 // robot preview: a plain studio (grey floor disc, flat backdrop) far from the city, instead of the old city plaza
 const STU={x:45000,z:0,g:null,on:false,old:null};
 function studioSet(on){if(STU.on===on)return;STU.on=on;
@@ -127,7 +134,7 @@ function showM(id){['mMain','mBattle','mRobot','mSet'].forEach(k=>{const e=$(k);
 document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{pick=b.dataset.h;try{localStorage.setItem('ruinBot',pick)}catch(e){}renderStats();setPrev(true)}));
 $('tfPrev').addEventListener('click',()=>{initAudio();if(!PREV||Math.abs(PREV.P.K-(PREV.P.mode==='robot'?1:0))>.02)return;toggleTf(PREV);$('tfPrev').textContent=PREV.P.mode==='car'?'로봇으로 변신':'변신 보기'});
 $('toRobot').addEventListener('click',()=>{initAudio();showM('mRobot')});$('toSet').addEventListener('click',()=>{initAudio();showM('mSet')});
-document.querySelectorAll('#battleCount button').forEach(b=>b.addEventListener('click',()=>{battleEnemyCount=+b.dataset.enemies;syncBattleCount()}));
+document.querySelectorAll('#battleCount button').forEach(b=>b.addEventListener('click',()=>foeCount(+b.dataset.enemies)));
 syncBattleCount();
 $('battleStart').addEventListener('click',async()=>{if(CB.city&&CB.city()){cbPlay(false);return}initAudio();goFull();if(!await bootNeed('fight'))return;PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');startSquadBattle()});
 {let pd=null;const st=$('start'),PT=new Map();
@@ -138,11 +145,9 @@ st.addEventListener('pointermove',e=>{const q=PT.get(e.pointerId);if(q&&PT.size=
   if(!pd||e.pointerId!==pd.id)return;camYaw-=(e.clientX-pd.x)*.0065*SET.sens*.016;camPitch=clamp(camPitch+(e.clientY-pd.y)*.0045*SET.sens*.016,-.05,1.05);pd.x=e.clientX;pd.y=e.clientY;dragT=1.6});
 const pu=e=>{PT.delete(e.pointerId);if(pd&&e.pointerId===pd.id)pd=null};st.addEventListener('pointerup',pu);st.addEventListener('pointercancel',pu)}
 document.querySelectorAll('#start .back').forEach(b=>b.addEventListener('click',()=>showM('mMain')));
-try{const s=localStorage.getItem('ruinBot');if(ALL[s])pick=s;const o=localStorage.getItem('ruinOpp');if(o&&(o==='random'||ALL[o]))OPP=o}catch(e){}
-const OPPS=['random',...Object.keys(ALL)];function oppLabel(){$('oppBtn').textContent=OPP==='random'?'랜덤':ALL[OPP].S.name}oppLabel();
-$('oppBtn').addEventListener('click',()=>{OPP=OPPS[(OPPS.indexOf(OPP)+1)%OPPS.length];if(OPP===pick)OPP=OPPS[(OPPS.indexOf(OPP)+1)%OPPS.length];oppSync();try{localStorage.setItem('ruinOpp',OPP)}catch(e){}});
-function oppSync(){if(OPP===pick){OPP='random';try{localStorage.setItem('ruinOpp',OPP)}catch(e){}}oppLabel();document.querySelectorAll('#oppPick button').forEach(c=>{c.classList.toggle('sel',c.dataset.o===OPP);c.disabled=c.dataset.o===pick})}
-document.querySelectorAll('#oppPick button').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;OPP=b.dataset.o;try{localStorage.setItem('ruinOpp',OPP)}catch(e){}oppSync()}));
+try{const s=localStorage.getItem('ruinBot');if(ALL[s])pick=s;const q=JSON.parse(localStorage.getItem('ruinFoes')||'null');if(q){battleEnemyCount=clamp(q[0]|0,1,3);FOEP=q[1].filter(k=>ALL[k]).slice(0,battleEnemyCount)}}catch(e){}
+$('oppBtn').addEventListener('click',()=>{syncBattleCount();showM('mBattle')});
+document.querySelectorAll('#oppPick button').forEach(b=>b.addEventListener('click',()=>{if(!b.disabled)foePick(b.dataset.o)}));
 renderStats();
 document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',async()=>{initAudio();if(b.dataset.play==='fight'){syncBattleCount();showM('mBattle');return}
   goFull();if(!await bootNeed(b.dataset.play))return;PREV=null;assign(true);menuPos();started=true;$('start').classList.add('hide');document.body.classList.add('playing');G.squadBattle=false;if(b.dataset.play==='free')startFree();else if(b.dataset.play==='free2')startFree2()}));
