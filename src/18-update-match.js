@@ -101,9 +101,9 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
     if(Math.abs(lat)>3)P.carSpd=appr(P.carSpd,0,Math.abs(lat)*.35*dt);if(Math.abs(lat)>7&&Math.random()<.35)fxTrail(P.pos.x-f.x*1.8,P.pos.y+.3,P.pos.z-f.z*1.8,f,P.carSpd,1.7)}
   P.vel.set(f.x*P.carSpd+rx*lat,0,f.z*P.carSpd+rz*lat);P.slip=lat;
   if(boost&&Math.random()<.6)fxTrail(P.pos.x-f.x*2.4,P.pos.y+.35,P.pos.z-f.z*2.4,f,P.carSpd);
-  if(P.carSpd>8)for(const p of props){const dx=p.pos.x-P.pos.x,dz=p.pos.z-P.pos.z;if(dx*dx+dz*dz<(2.4+p.r)**2&&dx*f.x+dz*f.z>-.5&&p.vel.x*f.x+p.vel.z*f.z<P.carSpd*.6){
+  if(P.carSpd>8)for(const p of props){if(p.veh)continue;const dx=p.pos.x-P.pos.x,dz=p.pos.z-P.pos.z;if(dx*dx+dz*dz<(2.4+p.r)**2&&dx*f.x+dz*f.z>-.5&&p.vel.x*f.x+p.vel.z*f.z<P.carSpd*.6){
     const n=strike(p.pos.x,p.pos.y,p.pos.z,.1,f.x,f.z,P.carSpd*.9,P.carSpd*.35);if(n){P.carSpd*=.85;sfx.hit();if(F.isPlayer)shake=Math.max(shake,.2)}}}
-  P.ramCd=Math.max(0,P.ramCd-dt);
+  P.ramCd=Math.max(0,P.ramCd-dt);if(P.hitW){P.face+=P.hitW*dt;P.hitW*=Math.exp(-5*dt);if(Math.abs(P.hitW)<.02)P.hitW=0}/* knocked round by a crash (vehTouch) */
   if(P.carSpd>10&&P.ramCd<=0)for(const O of CB.on?opponentsOf(F):[opp(F)]){const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);
     if(dd<2.6*F.H.HSC+1.1*O.H.HSC&&dx*f.x+dz*f.z>0){P.ramCd=1;damage(F,O,P.carSpd*1.5,f,'down',O.P.pos.x,O.P.pos.y+1.5,O.P.pos.z,P.carSpd>30&&thrHero(F,O)?'push':undefined);P.carSpd*=.45;break}}
   P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt)}
@@ -111,14 +111,14 @@ let started=false,time=0,last=performance.now()/1000;
 // footprint of the body in its own frame for the current mode: one circle (robot) or three along the length (car), measured once per mode and scale
 const _fpW9=new V3();
 function footprint(F){const P=F.P,H=F.H,md=P.mode==='car'?(P.K<.02?'car':null):(P.K>.99&&P.state!=='down'&&P.state!=='getup'?'robot':null),k=(md||'')+H.HSC;H._fp=H._fp||{};
-  if(md&&!H._fp[k]){const R=H.root,rs=R.rotation.clone(),rp=R.position.clone();R.rotation.set(0,0,0);R.position.copy(P.pos);R.updateMatrixWorld(true);const B=new THREE.Box3().setFromObject(R);R.rotation.copy(rs);R.position.copy(rp);R.updateMatrixWorld(true);
+  if(md&&!H._fp[k]&&H._ps===H.HSC&&(md==='car'?H._pk<.02:H._pk>.99)){/* only once he has really been drawn in this shape and size */const R=H.root,rs=R.rotation.clone(),rp=R.position.clone();R.rotation.set(0,0,0);R.position.copy(P.pos);R.updateMatrixWorld(true);const B=new THREE.Box3().setFromObject(R);R.rotation.copy(rs);R.position.copy(rp);R.updateMatrixWorld(true);
     const hx=(B.max.x-B.min.x)/2,hz=(B.max.z-B.min.z)/2,cx=(B.max.x+B.min.x)/2-P.pos.x,cz=(B.max.z+B.min.z)/2-P.pos.z,L=hz>hx*1.3?hz-hx:0;
     // radius: the farthest vertex from the centre line (plus 5% for limbs swinging out while moving), so corners (shoulder wheels, bumpers) are inside too
     let r=0;R.rotation.set(0,0,0);R.position.copy(P.pos);R.updateMatrixWorld(true);
     R.traverse(m=>{if(!m.isMesh||!m.visible)return;const pa=m.geometry.attributes.position,A=pa.array,e=m.matrixWorld.elements,a0=e[0],a4=e[4],a8=e[8],ox=e[12]-P.pos.x-cx,b2=e[2],b6=e[6],b10=e[10],oz=e[14]-P.pos.z-cz,n=pa.count*3;
       for(let i=0;i<n;i+=3){const x=A[i],y=A[i+1],z=A[i+2],dx=a0*x+a4*y+a8*z+ox;let dz=b2*x+b6*y+b10*z+oz;dz=dz>L?dz-L:dz<-L?dz+L:0;const q=dx*dx+dz*dz;if(q>r)r=q}});r=Math.sqrt(r);
     R.rotation.copy(rs);R.position.copy(rp);R.updateMatrixWorld(true);
-    r=r*1.05+.05;H._fp[k]=L?{c:[-1,-.5,0,.5,1].map(f=>[cx,cz+f*L]),r}:{c:[[cx,cz]],r}}
+    r=r*1.05+.05;H._fp[k]=L?{c:[-1,-.5,0,.5,1].map(f=>[cx,cz+f*L]),r,hx,hz}:{c:[[cx,cz]],r}}
   return H._fp[k]||H._fp[(P.mode==='car'?'car':'robot')+H.HSC]||null}
 const crashNew=P=>{const n=time-(P.crT??-9)>.7;P.crT=time;return n};// still in the same crash: no second bang
 // at rest against walls: wedged between two of them (or in a corner) the pushes of both took turns, so he shivered on the spot and his speed, which drives
@@ -189,8 +189,8 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(P.state==='held'){hldHeld(F,
   carLevel(F,dt);
   if(P.mode==='car'&&Math.abs(P.carSpd||0)>11&&time-(P.brT??-9)>.4){const f=fwd(F);if(breakNear(P.pos.x+f.x*2.2,P.pos.y+1,P.pos.z+f.z*2.2,1.3,f.x,f.z,Math.abs(P.carSpd))){P.brT=time;P.carSpd*=.8;if(F.isPlayer)shake=Math.max(shake,.25)}}
   {const f=fwd(F),cv=P.mode==='car'?P.carSpd||0:0;kickSmall(P.pos.x,P.pos.z,P.mode==='car'?f.x*cv:P.vel.x,P.mode==='car'?f.z*cv:P.vel.z,(P.mode==='car'?1.5:1.1)*s)}
-  const pushed=bodyPush(P.pos.x,P.pos.z,P.vel.x,P.vel.z,(P.mode==='car'?1.5:1.1)*s,P.mode==='car'?1.05:.8);
-  if(pushed&&P.mode==='car'&&Math.abs(P.carSpd)>9){P.carSpd*=.85;if(crashNew(P)){sfx.crash();if(F.isPlayer)shake=Math.max(shake,.3)}}
+  const pushV=vehTouch(F),pushed=pushV||bodyPush(P.pos.x,P.pos.z,P.vel.x,P.vel.z,(P.mode==='car'?1.5:1.1)*s,P.mode==='car'?1.05:.8);
+  if(pushed&&!pushV&&P.mode==='car'&&Math.abs(P.carSpd)>9){P.carSpd*=.85;if(crashNew(P)){sfx.crash();if(F.isPlayer)shake=Math.max(shake,.3)}}
   // the robot's real standing height (measured once; in the showroom re-measured twice a second and the tallest kept), so nothing hanging can pass through its head
   if(P.mode==='robot'&&P.K>.99&&(!F.H._bh||F.H._bhS!==F.H.HSC||(P.pos.x>20000&&time-(F.H._bhT||0)>.5))&&P.state==='move'&&!P.wasAir&&!(P.climbW>0)&&!(P.mant>0)){/* standing or walking only, against the place the model was drawn at: P.pos may already have moved on */F.H._bhT=time;const B=new THREE.Box3().setFromObject(F.H.root),h=clamp(B.max.y-F.H.root.position.y,2,20);F.H._bh=F.H._bhS===F.H.HSC?Math.max(F.H._bh||0,h):h;F.H._bhS=F.H.HSC}
   // showroom: the body's real footprint (measured unturned, per mode) instead of a thin core, so arms, cannons and bumpers stay out of the buildings
@@ -248,7 +248,7 @@ function update(dt){
   }
   physStep(dt);
   // props (rigid bodies once Rapier is up; the simple motion below is the fallback)
-  for(const p of props){if(PHYS.ok){if(!p.rb)physProp(p);if(p.rb)continue}p.vel.y-=30*dt;p.pos.addScaledVector(p.vel,dt);
+  for(const p of props){if(PHYS.ok){if(!p.rb)(p.veh?physVeh:physProp)(p);if(p.rb)continue}if(p.veh){vehFree(p,dt);continue}p.vel.y-=30*dt;p.pos.addScaledVector(p.vel,dt);
     const dq=_q.set(p.w.x*dt*.5,p.w.y*dt*.5,p.w.z*dt*.5,1);p.q.premultiply(dq).normalize();
     const e=new THREE.Matrix4().makeRotationFromQuaternion(p.q).elements,hy=Math.abs(e[1])*p.ex[0]+Math.abs(e[5])*p.ex[1]+Math.abs(e[9])*p.ex[2];
     const gy=CB.on?groundAt(p.pos.x,p.pos.z,p.pos.y+1):0;if(p.pos.y<gy+hy){p.pos.y=gy+hy;if(p.vel.y<-4){p.vel.y*=-.3;puff(p.pos.x,gy+.1,p.pos.z,2,2,.6)}else p.vel.y=0;p.vel.x*=Math.pow(.05,dt);p.vel.z*=Math.pow(.05,dt);p.w.multiplyScalar(Math.pow(.02,dt));

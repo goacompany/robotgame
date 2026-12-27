@@ -209,6 +209,13 @@ Checked old against new in one frozen frame, transforming, turned back, settled:
 **V386, limbs that were cut off are drawn in groups too.** `sever` (`14`) gives a limb groups of its own (`rbAdd` with `half`), 3 to 36 draw calls fewer per limb. A loose body (limb or half) that has not stirred for 90 frames is no longer worked out each frame (`rbQuiet`, `20d`).
 Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by at most 5 of 255.
 
+**V395, ordinary cars are real vehicles** (`src/02b-vehicles.js`). Driving into an abandoned car used to add a lift, a random spin and a hit sound on every physics step while touching (up to 4.7 m into the air, 60 hits).
+- Body: weight, low centre of mass, four rolling wheels and a raised hull (`physVeh`); tyres grip sideways, the rear ones are locked (`vehTyres`).
+- Contact with robots and their car forms: `vehTouch`, one impulse at the point of contact shared by weight, turning both; one bang per crash (`vehBang`). Fighters' kinematic bodies no longer touch these cars. Without Rapier `vehFree` moves them with the same tyres.
+- Blows push and turn, only blasts (`up` of 10 or more) tip a car (`vehStrike`); the drawn body rocks on its springs (`vehRock`).
+- The avenue is an exact flat road with upright kerbs for the rigid bodies (`physRoad`), stepped along with the fighters while a car rolls.
+- `footprint` is measured only once the figure has been drawn in that shape and size: in the city fight the car form had been measured as a robot at the wrong scale (one 1.7 m circle), so its nose went into things.
+
 **V394, no rattle and no stutter at walls.** Holding the stick against something used to repeat the whole crash.
 - Car: one bang, shake and spark burst per crash (`crashNew`, `P.crT`); as long as the bumper stays on the wall the car leans on it at 3 m/s instead of taking a run-up five times a second. Hits on the same pylon are counted at most every .4 s.
 - Robot or car between two obstacles: `wallRest` (`18-update-match.js`) keeps only a speed neither wall objects to and holds him still while the pushes would throw him to and fro (standing on the ground only, not climbing or thrown).
