@@ -20,7 +20,7 @@ let pick='speed';
 /*pick handled by menu*/
 let OPP='random',oppNow=null;
 const _lA=new V3(),_lB=new V3(),_lD=new V3(),_lQ=new Q4(),_lZ=new V3(0,0,1),_lM=new THREE.Matrix4(),_lS=new V3(),_lP=new V3(),_lQ2=new Q4();
-function linkUpd(H,K){const vis=K>.02;for(const L of H.LINK){L.grp.visible=vis&&!L.part.lost;if(!vis)continue;
+function linkUpd(H,K,F){const C=TFCX.pick(F),vis=K>(C?C.P.fenderR.t[1]:.02);/* in a change made in Blender the wing is held only once it is on the thigh */for(const L of H.LINK){L.grp.visible=vis&&!L.part.lost;if(!vis)continue;
   _lM.multiplyMatrices(invR,L.bone.matrixWorld);_lA.copy(L.a).applyMatrix4(_lM);_lM.decompose(_lP,_lQ2,_lS);L.pa.matrix.compose(_lA,_lQ2,_lS.set(1,1,1));
   _lB.copy(L.b).applyMatrix4(L.part.g.matrix);L.part.g.matrix.decompose(_lP,_lQ2,_lS);L.pb.matrix.compose(_lB,_lQ2,_lS.set(1,1,1));
   _lD.subVectors(_lB,_lA);const len=Math.max(.02,_lD.length());_lD.multiplyScalar(1/len);_lQ.setFromUnitVectors(_lZ,_lD);
