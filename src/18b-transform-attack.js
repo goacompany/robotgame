@@ -1,6 +1,6 @@
 // ---------- transform attack (V373): out of the driving car straight into a blow ----------
 // The transform button of the car does it by itself with an enemy anywhere within reach, at any speed and in any direction, those ahead first (tfaPick;
-// the button is lit then). Pressed while he is still turning into the car it waits (P.tfW): two taps are enough. State 'atkT', P.tfa.
+// the button is lit then). Pressed while he is still turning into the car it waits (P.tfW), however long that takes: two taps are enough. State 'atkT', P.tfa.
 // Chugo launches into a corkscrew while he changes shape and comes out of it with the straight punch, then slides on in the lunge.
 // Slabshot rears up, rises high and comes down with both fists: the one in front is driven into the road, the others round it are blown away.
 // go: leaves the ground, a: the blow, d: end, k0..k1: change of shape, roll/rear: turn of the whole body (it moves as one, so nothing can cross)
@@ -40,6 +40,6 @@ function tfaTurn(F,root){const P=F.P,A=P.tfa;if(P.state!=='atkT'||!A||P.st>=A.D.
   if(F.kit==='mixer')root.rotation.x-=.5*ss(D.go-.12,D.go+.2,u)*(1-ss(D.k1-.3,D.k1,u));else{const q=ss(D.go+.03,D.k1+.02,u);root.rotation.z+=2*PI*q;root.rotation.x-=.22*Math.sin(PI*clamp((u-D.go+.05)/(D.k1-D.go),0,1))}
   _tfH.set(0,h,0);_tfP.copy(_tfH).applyEuler(root.rotation);root.position.add(_tfH).sub(_tfP)}
 // the transform button is lit while it would strike
-let tfaLit=false,tfaT=0;
-function tfaButton(dt){tfaT-=dt;if(tfaT>0)return;tfaT=.1;const F=FIGHTERS[0],on=!!(F&&F.P.mode==='car'&&tfaPick(F,1));if(on!==tfaLit){tfaLit=on;$('bT').classList.toggle('hit',on)}}
-{const st=document.createElement('style');st.textContent='#bT.hit{background:#d9471ae6!important;box-shadow:0 0 0 4px #ffcf3f}';document.head.appendChild(st)}
+let tfaLit=false,tfaNo=false,tfaT=0;
+function tfaButton(dt){tfaT-=dt;if(tfaT>0)return;tfaT=.1;const F=FIGHTERS[0],on=!!(F&&F.P.mode==='car'&&tfaPick(F,1));if(on!==tfaLit){tfaLit=on;$('bT').classList.toggle('hit',on)}const no=!!(F&&F.P.mode==='robot'&&(F.P.legLost||F.P.armLost));if(no!==tfaNo){tfaNo=no;$('bT').classList.toggle('no',no)}}/* without an arm or a leg there is no car: the button is dim */
+{const st=document.createElement('style');st.textContent='#bT.hit{background:#d9471ae6!important;box-shadow:0 0 0 4px #ffcf3f}#bT.no{opacity:.35}';document.head.appendChild(st)}

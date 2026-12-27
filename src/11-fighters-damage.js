@@ -113,7 +113,9 @@ function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.
   if(L.t<9){L.v.y-=26*dt;q.addScaledVector(L.v,dt);const gy=groundAt(q.x,q.z,q.y+1)+L.r;if(q.y<gy){q.y=gy;if(L.v.y<-3){L.v.y*=-.32;try{clank(220+Math.random()*120,0,.06)}catch(_){}}else L.v.y=0;L.v.x*=.6;L.v.z*=.6;L.w.multiplyScalar(.55)}
     L.v.x*=Math.pow(.6,dt);L.v.z*=Math.pow(.6,dt);const a=L.w.length();if(a>.01){_dkV.copy(L.w).multiplyScalar(1/a);L.g.quaternion.premultiply(new Q4().setFromAxisAngle(_dkV,a*dt))}}
   else{q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}}}
-function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0||P.inv>0||G.state!=='fight'||((P.state==='down'||P.state==='getup')&&react!=='stomp'&&!(P.armLost>1&&P.legLost>1)))return false;
+// the enemy Slabshot is heavy but not steady (V409): a hard blow always moves him, farther and longer than the others, also out of his own blows
+const HVK={v:1.4,t:1.35,far:1.25};
+function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P,soft=T.H.MIX&&A.isPlayer&&!T.isPlayer;if(G.free||P.hp<=0||P.inv>0||G.state!=='fight'||((P.state==='down'||P.state==='getup')&&react!=='stomp'&&!(P.armLost>1&&P.legLost>1)))return false;
   const blk=kind==='block';if(blk){dmg*=.1;kind='chip';clank(260,0,.12);clank(180,.05,.08);burst(hx,hy,hz,10,9,.9)}
   // the player is the wrecking ball: enemy hits hurt less and rarely floor or stun you
   const toPl=T.isPlayer&&!A.isPlayer,_nw=performance.now()/1000;if(A.isPlayer&&!T.isPlayer){const Q=T.P,a=_nw-(Q.hitByPlT||-9);Q.hitByPl=(a<3?(Q.hitByPl||0)*(1-a/3):0)+1;Q.hitByPlT=_nw}if(toPl){A.P.atkPlT=_nw;dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.08?"down":"heavy"}
@@ -128,7 +130,7 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);balStomp(A,T);return true}
   if(kind==='conc'&&P.state!=='stun'&&!(P.conc>0)){if(time<(P.concT||0))kind='heavy';else P.concT=time+(toPl?3:7)}// just freed from the concrete: the next rounds only stagger, nobody is frozen for good
   balHit(A,T,kind);
-  const armor=(P.state==='atkH'&&HMV[P.mv]&&HMV[P.mv].hold&&P.st<HMV[P.mv].b&&(kind==='light'||kind==='heavy')||P.psT>time&&kind!=='conc'||P.state==='atkT'||P.state==='atkG'||P.state==='ult'||P.state==='ultAtk'||(toPl&&(P.state==='atkH'||P.state==='atkS'||P.state==='atkA'||P.state==='dash')))&&P.hp>0;
+  const armor=(P.state==='atkH'&&HMV[P.mv]&&HMV[P.mv].hold&&P.st<HMV[P.mv].b&&(kind==='light'||kind==='heavy'&&!soft)||P.psT>time&&kind!=='conc'||P.state==='atkT'||P.state==='atkG'||P.state==='ult'||P.state==='ultAtk'||(toPl&&(P.state==='atkH'||P.state==='atkS'||P.state==='atkA'||P.state==='dash')))&&P.hp>0;
   if(P.conc>0&&P.mode==='robot'&&kind!=='conc'&&kind!=='chip')breakCrust(T);
   if(P.mode==='car'&&kind==='conc'){P.conc=toPl?.9:3;P.carSpd=0;P.vel.set(0,0,0)}
   else if(P.mode==='car'){P.carSpd*=.3;P.vel.addScaledVector(dir,6)}
@@ -139,10 +141,12 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   else if(kind==='conc'&&P.state==='stun'){}
   else if(kind==='conc'){P.state='stun';P.st=0;P.conc=(toPl?1.3:3)-CBR.out;P.vel.set(0,0,0);P.can=false;P.blade=false;P.gun=false;if(T.isPlayer)$('bB').classList.remove('on2')}
   else if(kind==='down'||P.hp<=0){P.kb=0;P.state='down';P.st=0;P.vy=8;P.vel.copy(dir).multiplyScalar(14);P.faceTo=Math.atan2(-dir.x,-dir.z);P.react=react||null;P.spinV=0;
-    if(react==='launch'){P.vy=17;P.vel.multiplyScalar(.4)}else if(react==='crush'){P.vy=2;P.vel.multiplyScalar(.25)}else if(react==='sweep'){P.vy=6;P.vel.multiplyScalar(.3)}else if(react==='push'){P.vy=6;P.vel.multiplyScalar(1.5)}if(toPl){P.vel.multiplyScalar(.35);P.vy=Math.min(P.vy,4.5)}if(A.isPlayer&&!T.isPlayer)P.vel.multiplyScalar(1.3);if(P.legLost>1){P.vy=Math.min(P.vy,2.5);P.vel.multiplyScalar(.6)}if(thrWanted(A,T,kind,react))thrStart(A,T,dir)}
+    if(react==='launch'){P.vy=17;P.vel.multiplyScalar(.4)}else if(react==='crush'){P.vy=2;P.vel.multiplyScalar(.25)}else if(react==='sweep'){P.vy=6;P.vel.multiplyScalar(.3)}else if(react==='push'){P.vy=6;P.vel.multiplyScalar(1.5)}if(toPl){P.vel.multiplyScalar(.35);P.vy=Math.min(P.vy,4.5)}if(A.isPlayer&&!T.isPlayer)P.vel.multiplyScalar(soft?1.3*HVK.far:1.3);if(P.legLost>1){P.vy=Math.min(P.vy,2.5);P.vel.multiplyScalar(.6)}if(thrWanted(A,T,kind,react))thrStart(A,T,dir)}
   else{const wasH=P.state==='hurt'&&P.st<P.hurtT,hT=(react==='body'?.5:react==='side'?.42:kind==='heavy'?.45:.3)*(toPl?.3:1);P.state='hurt';
     // repeated hits (gunfire) while already reeling: keep the same reaction going instead of restarting it and flipping sides every shot
-    if(wasH){P.hurtT=Math.max(P.hurtT,P.st+hT*.6)}else{P.st=0;P.react=react||null;{/* the head goes the way the fist or the blade is going */const w=mel?swingSide(A):0,q=w*Math.sign(Math.cos(A.P.face-P.face)||1);P.reactS=w?(react==='body'?q:-q):Math.random()<.5?-1:1}P.hurtT=hT}P.vel.copy(dir).multiplyScalar(kind==='heavy'?11:6);if(toPl){P.vel.multiplyScalar(.35)}if(A.isPlayer&&!T.isPlayer){P.vel.multiplyScalar(P.legLost>1?.8:2.1);P.kb=1}}
+    if(wasH){P.hurtT=Math.max(P.hurtT,P.st+hT*.6)}else{P.st=0;P.react=react||null;{/* the head goes the way the fist or the blade is going */const w=mel?swingSide(A):0,q=w*Math.sign(Math.cos(A.P.face-P.face)||1);P.reactS=w?(react==='body'?q:-q):Math.random()<.5?-1:1}P.hurtT=hT}P.vel.copy(dir).multiplyScalar(kind==='heavy'?11:6);if(toPl){P.vel.multiplyScalar(.35)}if(A.isPlayer&&!T.isPlayer){P.vel.multiplyScalar(P.legLost>1?.8:soft?2.1*HVK.v:2.1);P.kb=1;if(soft&&!wasH)P.hurtT*=HVK.t}
+    // driven back over the road (19a2): by every hard blow of the player, and he himself by Slabshot's; his is short, any button ends it
+    P.skd=kind==='heavy'&&P.mode==='robot'&&!P.wasAir&&(A.isPlayer&&!T.isPlayer||toPl&&A.H.MIX);if(P.skd&&toPl){P.hurtT=Math.max(P.hurtT,SKD.dur);P.vel.copy(dir).multiplyScalar(dmg>70?20:15);P.kb=1}}
   if(!armor&&P.state!=='atkA')P.queued=false;
   const lt=kind==='light'||kind==='chip';if(HITFX==='fire')burst(hx,hy,hz,lt?8:16,lt?8:12,lt?.9:1.3);sfx.hit();if(!lt)sfx.slam();
   if(kind!=='chip')hitstop=Math.max(hitstop,lt?.05:.09);shake=Math.max(shake,kind==='chip'?.08:lt?.18:.4);

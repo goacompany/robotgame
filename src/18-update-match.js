@@ -11,7 +11,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   if(P.conc>0&&P.state!=='stun'&&P.K>.95)breakCrust(F);
   P.ca=appr(P.ca,F.kit==='mixer'&&P.state==='ult'?1:0,dt*2.6);
   if(P.state!=='down'&&P.state!=='getup')P.fall=appr(P.fall,0,dt*4);
-  if(P.state==='hurt'){P.st+=dt;P.vel.multiplyScalar(Math.pow(P.kb?.08:.01,dt));if(P.kb&&Math.random()<.4)puff(P.pos.x,P.pos.y+.2,P.pos.z,1,3,.7);if(P.st>P.hurtT){P.state='move';P.kb=0}}
+  if(P.state==='hurt'){P.st+=dt;P.vel.multiplyScalar(Math.pow(P.kb?.08:.01,dt));if(P.kb&&Math.random()<.4)puff(P.pos.x,P.pos.y+.2,P.pos.z,1,3,.7);if(P.skd)ploughFx(F,dt);if(P.st>P.hurtT||P.skd&&F.isPlayer&&P.st>.14&&(inp.a||inp.b||inp.j||inp.s||P.tfQ>time)){P.state='move';P.kb=0;P.skd=0}}
   else if(P.state==='down'){P.st+=dt;if(P.faceTo!=null)P.face=lerpAng(P.face,P.faceTo,1-Math.exp(-14*dt));P.fall=P.fall>1.46?hldLie(F,dt):Math.min(P.thr&&P.thr.pin?.3:1.45,P.fall+dt*6);if(onG)P.vel.multiplyScalar(Math.pow(P.thr?THR.drag:.003,dt));
     if(P.st>.25&&onG&&P.st<.3){puff(P.pos.x,P.pos.y+.3,P.pos.z,10,7,1.2);sfx.land()}
     if(P.hp>0&&!helpless&&!P.thr&&P.st>(F.isPlayer?.4:1.25)&&G.state!=='ko'){P.state='getup';P.st=0}}
@@ -162,8 +162,10 @@ function carLevel(F,dt){const P=F.P,H=F.H;let tp=0,tr=0,tl=0;
     const a=at(hx,zb),b=at(-hx,zb),c=at(hx,za),d=at(-hx,za),L=zb-za,sl=(a+b-c-d)/2/L;tp=Math.atan(sl);tr=Math.atan((a+c-b-d)/4/hx*Math.cos(tp));tl=Math.max((a+b)/2-sl*zb,carGround(x,z,P.pos.y)-.1*s)-P.pos.y}
   const k=1-Math.exp(-20*dt);P.pitch=lerp(P.pitch||0,tp,k);P.roll=lerp(P.roll||0,tr,k);P.lift=lerp(P.lift||0,tl,k)}
 function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(P.state==='held'){hldHeld(F,dt);return}if(P.sat&&P.state!=='down')P.sat=null;if(P.rid&&rideTick(F,dt)||P.emb&&embTick(F,dt))return;if(P.rm&&P.state!=='atkH')P.rm=null;
-  if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3)){if(F.isPlayer&&P.mode==='car'){if(P.K>.05&&tfaPick(F,1))P.tfW=time+2;else if(!tfaTry(F))toggleTf(F)}else toggleTf(F)}
-  if(P.tfW>0&&(P.mode!=='car'||P.state!=='move'||time>P.tfW))P.tfW=0;else if(P.tfW>0&&P.K<=.05&&G.state==='fight'){P.tfW=0;tfaTry(F)}
+  // the player's button is never lost (V409): pressed in the middle of a blow, a hit or the cannon stance it is kept and done as soon as he is free
+  if(F.isPlayer&&F.inp.t&&G.state==='fight'&&P.hp>0){P.tfQ=time+2.5;if(P.state==='ult'&&F.kit==='mixer'&&!(P.legLost||P.armLost))P.state='move'}
+  if((F.isPlayer?P.tfQ>time:F.inp.t)&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3)){P.tfQ=0;if(F.isPlayer&&P.mode==='car'){if(P.K>.05&&tfaPick(F,1))P.tfW=1;else if(!tfaTry(F))toggleTf(F)}else toggleTf(F)}
+  if(P.tfW>0&&P.mode!=='car')P.tfW=0;else if(P.tfW>0&&P.state==='move'&&P.K<=.05&&G.state==='fight'){P.tfW=0;if(!tfaTry(F))toggleTf(F)}
   if(P.mode==='robot')updRobot(F,dt);else updCar(F,dt);
   const ox=P.pos.x,oz=P.pos.z,oy=P.pos.y;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
   // steep terrain (mountain, hill, cut walls) stops you like a wall
@@ -270,7 +272,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){F.P.kb=0;F.P.faceTo=null;F.P.cbs=F.P.stp=null;F.P.bnc=0;wreckEnd(F);F.tn=null;F.edg=null;for(let i=HITQ.length-1;i>=0;i--)if(HITQ[i].A===F||HITQ[i].T===F)HITQ.splice(i,1);if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,thr:null,rm:null,rid:null,emb:null,aiRam:0,brk:null,pn:null,sat:null,chT:0,slamT:0,pwH:false,pwK:0,hvT:0,tfa:null,hold:null,held:null,hldT:-99,tfW:0,psT:0,cnN:0,cnT:-9,cnL:-99,thrT:-99,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,mant:0,cph:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
+  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,thr:null,rm:null,rid:null,emb:null,aiRam:0,brk:null,pn:null,sat:null,chT:0,slamT:0,pwH:false,pwK:0,hvT:0,tfa:null,hold:null,held:null,hldT:-99,tfW:0,tfQ:0,skd:0,plw:0,psT:0,cnN:0,cnT:-9,cnL:-99,thrT:-99,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,mant:0,cph:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
 function clearFx(){fwClear();for(const d of DROPS)dropFree(d);DROPS.length=0;CUTS.length=0;for(const B of BITS)for(const q of B.L)q.t=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;fxClear();for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0}

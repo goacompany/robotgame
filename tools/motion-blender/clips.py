@@ -134,9 +134,10 @@ def spline(K, m0, m1):
     return f
 
 
-def loco(kind, heavy, k, legL=2.79):
+def loco(kind, heavy, k, legL=2.79, over=None):
     g = dict(GAITS[kind])
     if heavy: g.update(HEAVY[kind])
+    if over: g.update(over)
     S, beta = g['S'], g['beta']; D = beta * S; fx = g.get('fx', -.03); N = 32
 
     def hipy(c):
@@ -594,6 +595,11 @@ def can_fire():
         (1.65, P(aimed), 'B'), (1.9, P(aimed, hold((.16, -.62, .77), (.02, .6, .8)), hp=(0, -.5, .1)), 'B')], mirror=False, rate=60, lag={'neck': .02, 'head': .03})
 
 
+# Slabshot's run in the charge (V409): long leaps, the trunk thrown forward, bent arms with clenched fists that pump from the shoulder
+CHARGE = dict(S=13.2, beta=.2, zc=.98, pto=.74, y0=-.26, dep=.25, bump=.2, th=((.13, -.72), (.36, -.1), (.62, .98), (.82, .9)), kn=((.16, .72), (.42, 1.22), (.62, 1.1), (.84, .5)),
+              yaw=.1, sway=.1, cc=.16, lean=(.4, .06, .18), nod=.1, give=.08, af=1.02, ab_=.5, a0=-.14, el=(1.62, .1, .1), ab=.36)
+
+
 def slab_moves():
     """Slabshot's own blows (V403): no boxing. The whole trunk swings the arm (the drums leave the shoulder no room to the side), then
     both fists come down with the bent waist behind them. sh y_out turns the bent forearm out (+) or across the chest (-)."""
@@ -862,12 +868,27 @@ def misc(hv, ty, k=1.0):
         (1.27, P(both(-.7, .5, -1.1), hang, thR=(-.6, 0, .12), thL=(-.5, 0, .14), knR=.8, knL=.75, chest=(.35, 0, 0), waist=(.2, 0, 0), neck=(0, 0, 0), head=(0, 0, 0)), 'IO'),
         (1.5, P(both(-.7, .3, -1.2), hp=(0, -.5, 0), chest=(.45, 0, 0), waist=(.22, 0, 0), fR=foot(.16, -.25, yaw=.3), fL=foot(.14, .3, yaw=.15)), 'B')],
         hold=True, mirror=False, gaze=False, head=False)
-    # driven along on Slabshot's forearm: folded over it, the legs dragged after
-    C['wRide'] = clip(.6, [
-        (0, P(both(-.8, .3, -.9), hang, thR=(-.5, 0, .08), thL=(-.35, 0, .1), knR=.5, knL=.4, chest=(.3, 0, 0), waist=(.15, 0, 0), neck=(.4, 0, 0)), 'O'),
-        (.12, P(both(-1.1, .5, -.5), hang, thR=(-.3, 0, .1), thL=(-.12, 0, .14), knR=.55, knL=.35, chest=(.42, 0, 0), waist=(.2, 0, 0), neck=(-.15, 0, 0), head=(-.1, 0, 0)), 'IO'),
-        (.6, P(both(-1.0, .55, -.6), hang, thR=(-.2, 0, .1), thL=(-.28, 0, .14), knR=.5, knL=.5, chest=(.36, 0, 0), waist=(.18, 0, 0), neck=(-.05, 0, 0), head=(-.05, 0, 0)), 'B')],
+    # driven backwards by Slabshot (V409): he holds the forearm off with both open hands, the trunk against it, the legs stemmed far behind him; the feet
+    # plough over the road, the rear one slips and catches again. .15 - .75 repeats
+    dig = dict(hips=(.34, 0, 0), waist=(.2, 0, 0), chest=(.16, 0, 0), neck=(-.3, 0, 0), head=(-.22, 0, 0), _nog=1)
+    def ride(y=0, z=0, r=0, b=0, slip=0, up=0, a=0, e=0): return P(both(-2.02 + a, .3, -.62 + e), dig, hp=(r * .5, -.62 + y, -.1 + z), hips=(.34 + b, r, r * .6), chest=(.16 + b, -r, 0),
+                                                               fR=foot(.34, -1.62 + slip, .5, .35, up), fL=foot(.3, -.62, .12, .12))
+    C['wRide'] = clip(.75, [
+        (0, P(both(-1.1, .5, -1.0), hp=(0, -.3, -.2), chest=(.4, 0, 0), waist=(.25, 0, 0), hips=(0, 0, 0), neck=(.2, 0, 0), fR=foot(.26, -.7, .3, .3), fL=foot(.22, .1, 0, .1), _nog=1), 'O'),
+        (.15, ride(), 'B'), (.24, ride(-.05, -.04, .05, .04, .05, 0, .06, -.14), 'B'), (.33, ride(.02, 0, -.03, -.02, .34, .16, -.03, .05), 'B'),
+        (.43, ride(-.08, -.05, .03, .06, -.06, 0, .1, -.22), 'B'), (.55, ride(-.02, .02, -.05, 0, .02, 0, 0, -.05), 'B'), (.65, ride(-.06, -.02, .02, .03, .06, 0, .05, -.12), 'B'), (.75, ride(), 'B')],
         hold=True, mirror=False, gaze=False, head=False)
+    # knocked back on his feet (V409): he drops low over the front knee, the other leg stemmed far behind him, one open hand low over the road, the other out for balance (.1 - .45), then he comes up again
+    if hv:
+        low = dict(hp=(0, -.74, -.1), hips=(.34, .16, 0), waist=(.12, 0, 0), chest=(.2, .1, 0), neck=(-.12, 0, 0), head=(-.12, 0, 0), _nog=1)
+        def slide(d=0, w=0): return P(low, shR=(-.75 + w, 0, .24), elR=-.75, shL=(.18 - w, 0, .26), elL=-.95, hp=(w, -.74 + d, -.1), fR=foot(.42, .72, -.12, .2), fL=foot(.4, -1.05, .42, .4))
+    else:
+        low = dict(hips=(0, .24, 0), waist=(.5, 0, 0), chest=(.44, .1, 0), neck=(-.36, -.1, 0), head=(-.2, -.1, 0), _nog=1)
+        def slide(d=0, w=0): return P(low, hp=(w, -.86 + d, -.08), hips=(0, .24 + w, w), shR=(-.82 + w, .1, .42), elR=-.32, shL=(.3 - w, 0, .62 + w), elL=-.6, fR=foot(.42, -1.95, .72, .42), fL=foot(.4, .36, 0, .15))
+    C['skid'] = clip(.75, [
+        (0, P(both(-1.2, .45, -.4), hp=(0, -.3, -.2), chest=(-.12, 0, 0), waist=(-.08, 0, 0), neck=(.2, 0, 0), fR=foot(.3, -.6, .2, .4), fL=foot(.24, .5, 0, .12), _nog=1), 'O'),
+        (.12, slide(), 'O'), (.2, slide(-.05, .02), 'IO'), (.32, slide(.02, -.02), 'IO'), (.45, slide(-.03, .01), 'IO'),
+        (.75, P(HS, hp=(0, -.2, 0)), 'B')], gaze=False, head=False)
     # Slabshot's foot on his legs (V405): the trunk jerks up over the hips, two fists drive it flat again (.5)
     flat = dict(ikR=0, ikL=0, ftR=.2, ftL=.2, _nog=1)
     C['vSit'] = clip(1.0, [
@@ -903,7 +924,7 @@ def make(skel, ty='speed'):
         C[kind] = loco(kind, hv, k, 2.79)
     for kind in STAIRS: C[kind] = stairs(kind, hv, k, 2.79)
     C.update(hero_moves(hv))
-    if hv: C.update(slab_moves())
+    if hv: C.update(slab_moves()); C['hvRun'] = loco('sprint', True, k, 2.79, CHARGE)
     if not hv: C.update(sword_moves())
     C.update(misc(hv, ty, k))
     import climb as cl     # walls (V365)

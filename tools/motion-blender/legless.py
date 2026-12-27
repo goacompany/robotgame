@@ -9,14 +9,15 @@ import math
 import numpy as np
 import holds as ho
 
-FIST = .375                                            # wrist to knuckles
+PALM = .27                                             # height of the wrist over an open hand that lies on the ground (V409; a fist before)
+REACH = .375                                           # Slabshot's short arms: measured along the forearm as before, the game bends the elbow for the rest
 LIM = {False: dict(sh=((-2.6, .9), (-.7, .7), (-.3, 1.4)), el=(-1.55, -.06)), True: dict(sh=((-2.15, .5), (-.35, .35), (.0, .26)), el=(-1.45, -.06))}
 
 
 def plant(hv, tr, x, y, z, el=-.3, wt=.03):
-    """right arm that puts the knuckles at (x, y, z), the elbow as near to `el` as that allows"""
-    b = ho.B[hv]; L = LIM[hv]; lo = np.array([q[0] for q in L['sh']] + [L['el'][0]]); hi = np.array([q[1] for q in L['sh']] + [L['el'][1]]); s = b['s']; t = np.array([x, y, z]); best = None
-    def val(q): return ho.grip_at(hv, tr, q, FIST)[0] / s
+    """right arm that puts the wrist of the open hand over the ground at (x, y, z), the elbow as near to `el` as that allows"""
+    b = ho.B[hv]; L = LIM[hv]; lo = np.array([q[0] for q in L['sh']] + [L['el'][0]]); hi = np.array([q[1] for q in L['sh']] + [L['el'][1]]); s = b['s']; t = np.array([x, y + (0 if hv else PALM), z]); best = None
+    def val(q): return ho.grip_at(hv, tr, q, REACH if hv else 0)[0] / s
     M, p = ho.chest_frame(hv, tr); sh = p + M @ np.array(b['sh'])
     for a0 in (-.4, -1.1, -1.8):
         q = np.array([a0, 0, .2, el]); lam = 1e-2; R = np.array([.004, wt, wt * .5, wt]); q0 = np.array([a0, 0, .15, el])
@@ -42,7 +43,7 @@ def trunk(hv, pitch, roll, yaw=0, hp=(0, 0, 0), look=0.):
 
 def fit(hv, roll, yaw, hp, at, look=0., slack=.965, most=1.5):
     """the least bend forward at which the arm reaches the ground at `at`"""
-    b = ho.B[hv]; A = b['el'] + b['ha'] + FIST; lo, hi = .2, most
+    b = ho.B[hv]; A = b['el'] + b['ha'] + (REACH if hv else 0); at = (at[0], at[1] + (0 if hv else PALM), at[2]); lo, hi = .2, most
     def d(p):
         M, q = ho.chest_frame(hv, trunk(hv, p, roll, yaw, hp)); return np.linalg.norm(q + M @ np.array(b['sh']) - np.array(at))
     if d(hi) > A * slack: print('   fit', 'mixer' if hv else 'base', np.round(at, 2), 'short by %.2f' % (d(hi) - A * slack), 'hips', np.round(hp, 2), 'yaw %.2f' % yaw); return hi

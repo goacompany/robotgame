@@ -3,7 +3,7 @@
 // in the wall (P.emb). Without a wall he throws him off. P.rm: {k: 0 runs, 1 drives him, 2 over}. The legs are the running ones (19), the clip has the rest.
 // Wound-up blow `hvPow`: grows out of the first forearm swing when the button is still down as the arm is drawn back; the clip waits at POW.h until it is let go.
 // Whoever is hit flies to a wall, if there is one within reach, and sits in it. clips: slab_moves / wPin / wRide in tools/motion-blender/clips.py
-const RAM={hold:.3,car:.46,v:1.5,max:.95,carry:1,d0:2.15,tell:.5,wall:32},POW={at:.26,h:.45,full:1,max:2.4,wall:50},PIN={t:.9,y:1,d:.95};
+const RAM={hold:.3,car:.46,v:1.5,max:.95,carry:1,d0:2.15,tell:.5,wall:32,kn:.92/* how high the knees come */,in:.13/* s: how long before he meets him the shoulder goes in */},POW={at:.26,h:.45,full:1,max:2.4,wall:50},PIN={t:.9,y:1,d:.95};
 const _hvP=new V3();
 const ramOk=(F,d,sp)=>F.H.MIX&&F.P.K>.95&&!legArm(F)&&(F.P.aiRam||sp>F.S.walk*1.15&&F.inp.mag>.5&&d>2.1);
 function ramStart(F){const P=F.P,O=opp(F),i=F.inp;let a=P.face;if(F.isPlayer&&i.mag>.3)a=Math.atan2(i.x,i.z);let q=a;
@@ -23,7 +23,7 @@ function ramUpd(F,dt){const P=F.P,R=P.rm,s=F.H.HSC,M=HMV.hvRam;
   const got=((P.pos.x-R.x)*f.x+(P.pos.z-R.z)*f.z)/dt;R.x=P.pos.x;R.z=P.pos.z;R.st=R.t>.12&&got<V*.3?R.st+dt:0;P.vel.x=f.x*V;P.vel.z=f.z*V;
   R.sk+=V*dt;if(R.sk>1.9){R.sk=0;R.n++;const x=P.pos.x-f.x*.6*s,z=P.pos.z-f.z*.6*s;fxDust(x,P.gy+.05,z,2.6,.6);strike(P.pos.x+f.x*2.4*s,P.pos.y+1.6*s,P.pos.z+f.z*2.4*s,1.8*s,f.x,f.z,26,6);
     if(R.T){const t=R.T.P;sparks2(t.pos.x,t.gy+.15,t.pos.z,-f.x*.4,.5,-f.z*.4,6,8,.7)}}
-  const L=opponentsOf(F),y=P.pos.y+3.1*s;
+  const L=opponentsOf(F),y=P.pos.y+3.1*s;{let on=!!R.k;for(const T of L){if(on||T.P.hp<=0)continue;const dx=T.P.pos.x-P.pos.x,dz=T.P.pos.z-P.pos.z,al=dx*f.x+dz*f.z;on=al>0&&Math.abs(dx*f.z-dz*f.x)<2.2*s&&al<RAM.d0*s+V*RAM.in}R.s=appr(R.s||0,on?1:0,dt/RAM.in)}
   for(const T of L){const t=T.P,dx=t.pos.x-P.pos.x,dz=t.pos.z-P.pos.z,al=dx*f.x+dz*f.z,la=dx*f.z-dz*f.x;if(T===R.T||R.set.has(T)||t.hp<=0||!T.H.root.visible||t.thr||t.emb||/^(down|getup|held)$/.test(t.state)||al<0||al>(RAM.d0+(R.k?1.3:.12))*s||Math.abs(la)>1.45*s||Math.abs(t.pos.y-P.pos.y)>2.6*s)continue;
     R.set.add(T);const x=t.pos.x-f.x*T.H.HSC*.7,z=t.pos.z-f.z*T.H.HSC*.7,yb=Math.min(y,t.pos.y+3.3*T.H.HSC);
     if(R.k){const q=la<0?-1:1;hitFx('body',()=>damage(F,T,34,new V3(f.x*.5+f.z*q*.86,0,f.z*.5-f.x*q*.86),'heavy',x,y,z,'side'));continue}
@@ -45,7 +45,7 @@ function ramOff(F,T,f){const t=T.P,P=F.P,s=T.H.HSC;t.rid=null;t.st=0;t.hurtT=.4;
 // the one on his forearm, every step
 function rideTick(F,dt){const P=F.P,A=P.rid,a=A.P;if(a.state!=='atkH'||!a.rm||a.rm.T!==F||a.rm.k!==1||P.hp<=0||P.state!=='hurt'){P.rid=null;if(P.state==='hurt'){P.st=0;P.hurtT=.4}return false}
   const s=A.H.HSC,f=fwd(A),k=1-Math.exp(-30*dt);P.st+=dt;P.face=lerpAng(P.face,Math.atan2(-f.x,-f.z),k);P.vel.set(a.vel.x,0,a.vel.z);P.vy=0;P.fall=appr(P.fall,0,dt*4);
-  {/* led by the way he makes meanwhile, or he would sink into him */const h=RAM.d0*s,v=1/30;P.pos.x=lerp(P.pos.x,a.pos.x+f.x*h+a.vel.x*v,k);P.pos.z=lerp(P.pos.z,a.pos.z+f.z*h+a.vel.z*v,k)};P.gy=groundAt(P.pos.x,P.pos.z,P.pos.y+1);P.pos.y=lerp(P.pos.y,P.gy+.45*F.H.HSC,1-Math.exp(-12*dt));P.wasAir=false;hvTimers(P,dt);return true}
+  {/* led by the way he makes meanwhile, or he would sink into him */const h=RAM.d0*s,v=1/30;P.pos.x=lerp(P.pos.x,a.pos.x+f.x*h+a.vel.x*v,k);P.pos.z=lerp(P.pos.z,a.pos.z+f.z*h+a.vel.z*v,k)};P.gy=groundAt(P.pos.x,P.pos.z,P.pos.y+1);P.pos.y=lerp(P.pos.y,P.gy,1-Math.exp(-14*dt));P.wasAir=false;ploughFx(F,dt);hvTimers(P,dt);return true}
 const hvTimers=(P,dt)=>{P.comboT-=dt;P.lag=P.lag>P.hp?Math.max(P.hp,P.lag-dt*(P.comboT>0?60:420)):P.hp};
 // ---- in the wall ----
 function wallBang(x,y,z,n,t){const k=thrNear(t.pos);fxDust(x+n.x,t.gy+.05,z+n.z,6,1);fxStones(x+n.x*.6,y,z+n.z*.6,18,11,.2);puff(x+n.x,y,z+n.z,4,5,1.5);try{sfx.slam();sfx.crash()}catch(e){}shake=Math.max(shake,.7*k)}
