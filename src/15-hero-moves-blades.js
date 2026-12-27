@@ -14,7 +14,7 @@ const HMV={
   stomp: {d:.56,a:.25,b:.5, s:1, reach:1.9,hy:.5, r:2.2,pow:20,dmg:62,kind:'heavy',react:'stomp',lunge:6,low:1},
   drive: {d:.62,a:.22,b:.44,s:-1,reach:2.7,hy:3.0,r:2.3,pow:34,dmg:92,kind:'down',react:'push',lunge:14,arm:1},/* leaping power straight (superman punch) */
   front: {d:.52,a:.17,b:.36,s:1, reach:2.4,hy:2.4,r:2.0,pow:32,dmg:72,kind:'down',react:'push',lunge:13},
-  legHit:{d:.84,a:.36,b:.6, s:1, reach:2.3,hy:2.4,r:2.2,pow:28,dmg:62,kind:'heavy',react:'body',lunge:9,arm:1},/* one leg gone: thrown forward off the knee (19a2) */
+  legHit:{w:-.03,wm:.04,d:.84,a:.36,b:.6, s:1, reach:2.3,hy:2.4,r:2.2,pow:28,dmg:62,kind:'heavy',react:'body',lunge:9,arm:1},/* one leg gone: thrown forward off the knee (19a2) */
   air:   {d:.6, a:.1, b:.6, s:1, reach:1.6,hy:1.0,r:2.3,pow:28,dmg:76,kind:'down',react:'push',lunge:0,air:1}};
 const HCHAIN={close:[['jab','knee','smash'],['hook','knee','upper']],mid:[['jab','cross','hook','drive'],['jab','cross','lowkick','smash']],far:[['cross','hook','drive'],['front','hook','smash']]};
 // worth ripping an arm off? (an arm already beaten up, or the robot is nearly finished)
@@ -23,10 +23,12 @@ function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade)re
   let ch;if(air)ch=['air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=['stomp','stomp'];else if(sp>F.S.walk*1.15&&d>3)ch=['front','hook','drive'];else if(O&&O.P.state==='guard')ch=['lowkick','smash'];
   else{const set=d<2.7?HCHAIN.close:d<4.4?HCHAIN.mid:HCHAIN.far;ch=set[(P.combo|0)%2===0?0:Math.random()<.5?0:1].slice()}
   if(ch[ch.length-1]!=='drive'&&ch.length>2&&canRip(O)&&Math.random()<.65)ch[ch.length-1]='rip';
-  if(!air&&legArm(F))ch=['legHit'];P.state='atkH';P.chain=ch;P.step=0;P.mv=ch[0];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;steerFace(F);atkSide(F);heroWhoosh(P.mv);if(air){P.vy=Math.min(P.vy,-14)}}
+  if(!air&&legArm(F))ch=['legHit'];P.state='atkH';P.chain=ch;P.step=0;P.mv=ch[0];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;steerFace(F);atkSide(F);aimBlow(F);heroWhoosh(P.mv);if(air){P.vy=Math.min(P.vy,-14)}}
 function heroWhoosh(mv){try{const M=HMV[mv];if(M.arm)sfx.swing();else{bnoise(.14,.16,1800,2);tone(150,.12,'sine',.05,90)}}catch(e){}}
 function updHero(F,dt){const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fwd(F),/* an enemy's first blow is drawn back long enough to be seen (.3 s); the clip runs on the same clock */tell=CB.on&&!F.isPlayer&&P.step===0&&P.st<M.a&&M.a<.3?M.a/.3:1;P.st+=dt*tell;const u=P.st;
   if(M.air){if(u<.45){P.vel.x=f.x*15*s;P.vel.z=f.z*15*s;P.vy=Math.min(P.vy,-12)}else P.vel.multiplyScalar(Math.pow(.02,dt))}
+  else if(P.stp&&u<M.b&&stompGo(F,dt,M.a-u)){}
+  else if(P.bnc>time)P.vel.multiplyScalar(Math.pow(.02,dt));
   else if(u<(M.grab||M.a)+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=10){P.vel.x=f.x*M.lunge*s*tell;P.vel.z=f.z*M.lunge*s*tell}else{P.vel.x*=.6;P.vel.z*=.6}}
   else P.vel.multiplyScalar(Math.pow(.02,dt));
   // grab: seize the enemy and hold it in front of you until the yank
@@ -34,11 +36,11 @@ function updHero(F,dt){const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fw
     if(!P.grab){P.mv='hook';P.st=HMV.hook.a-.02;return}}
   if(P.grab&&u<M.a){const T=P.grab,TP=T.P;TP.state='hurt';TP.st=0;TP.hurtT=.6;TP.react='side';TP.vel.set(0,0,0);const gx=P.pos.x+f.x*(M.reach+.2)*s,gz=P.pos.z+f.z*(M.reach+.2)*s;TP.pos.x+=(gx-TP.pos.x)*Math.min(1,dt*14);TP.pos.z+=(gz-TP.pos.z)*Math.min(1,dt*14);TP.face=Math.atan2(-f.x,-f.z);if(Math.random()<.3)burst(gx,P.pos.y+2.8*s,gz,2,5,.6)}
   // active window: the hit lands the first frame it connects
-  const uw=u-(M.w||0);// w: how much later (or earlier) than the pose's clock the limb is really there
+  const uw=u-(M.w||0)-(F.H.MIX&&M.wm||0);// w (wm: Slabshot, on top): how much later (or earlier) than the pose's clock the limb is really there
   if(uw>=M.a&&uw<M.a+(M.air?.4:.08)&&!P.hitDone){const bld=M.arm&&F.H.BLD&&F.H.BLD.c>.8,rch=(M.reach+(bld?.8:0))*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch,r=M.r*s*(bld?1.3:1);
-    let hit=false;const tg=P.grab?[P.grab]:opponentsOf(F);if(tg.length>1&&M.arm)tg.sort((a,b)=>a.P.pos.distanceToSquared(P.pos)-b.P.pos.distanceToSquared(P.pos));for(const T of tg)if(P.grab||!(hit&&M.arm&&P.mv!=='smash')/* one fist, one enemy */&&hitTest(T,cx,cy,cz,r*.85)){const bl=!P.grab&&!M.low&&segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:T.P.pos.x,y:cy,z:T.P.pos.z});
+    let hit=false;const tg=P.grab?[P.grab]:opponentsOf(F);if(tg.length>1&&M.arm)tg.sort((a,b)=>a.P.pos.distanceToSquared(P.pos)-b.P.pos.distanceToSquared(P.pos));for(const T of tg)if(P.grab||!(hit&&M.arm&&P.mv!=='smash')/* one fist, one enemy */&&(P.stp?P.stp.T===T:hitTest(T,cx,cy,cz,r*.85)||M.arm&&guardMeets(F,T,rch))){const bl=!P.grab&&!M.low&&(M.arm?blowBlocked(F,T,cy):segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:T.P.pos.x,y:cy,z:T.P.pos.z}));
       if(P.grab){T.P.state='move';limbHit(F,T,new V3(T.P.pos.x,T.P.pos.y+2.8*T.H.HSC,T.P.pos.z),f,999,{arm:1,force:1})}
-      if(damage(F,T,M.dmg*(bld?1.3:1),f,bl?'block':M.kind,cx,cy,cz,M.react))hit=true}
+      if(damage(F,T,M.dmg*(bld?1.3:1),f,bl?'block':M.kind,cx,cy,cz,M.react)){hit=true;if(bl)shieldBack(F,T,f,2.5*s)}}
     P.grab=null;
     if(hit||(M.air?u>M.a+.38:uw>=M.a+.05)){P.hitDone=true;const n=strike(cx,cy,cz,r,f.x,f.z,M.pow,M.kind==='down'?9:4);if(bld)bladeSfx(2);
       if(hit){if(M.kind==='down'){hitstop=Math.max(hitstop,.08);shake=Math.max(shake,.45)}else{hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.18)}try{M.arm?sfx.hit():sfx.slam()}catch(e){}}
@@ -47,7 +49,7 @@ function updHero(F,dt){const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fw
   if(M.air&&u>.15&&P.pos.y<=(P.gy||0)+.05){puff(P.pos.x,P.pos.y+.3,P.pos.z,10,6,1.2);P.state='move';P.step=0;return}
   if(inp.a&&u>.06)P.queued=true;
   if(u>=M.b&&P.queued&&P.step===P.chain.length-2&&hldTry(F,F.H.MIX?'slam':'swing'))return;
-  if(u>=M.b&&P.queued&&P.step<P.chain.length-1){P.step++;P.mv=P.chain[P.step];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;steerFace(F);atkSide(F);heroWhoosh(P.mv)}
+  if(u>=M.b&&P.queued&&P.step<P.chain.length-1){P.step++;P.mv=P.chain[P.step];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;steerFace(F);atkSide(F);aimBlow(F);heroWhoosh(P.mv)}
   else if(u>=M.d){P.state='move';P.step=0;P.grab=null}}
 // poses: heavy anticipation -> full-body extension -> recovery, guard up in between
 function heroPose(F,setT){const P=F.P,M=HMV[P.mv]||HMV.jab,u=P.st,s=P.ms||M.s,o=-s,HIP=F.H.HIP,w=u<M.a,k=!w&&u<M.a+.14;let hy=HIP-.1;
@@ -97,7 +99,7 @@ function startSword(F){F.tgtForce=true;const P=F.P;if(P.K<.9||P.mode!=='robot')r
   else if(d>4.6)ch=Math.random()<.6?['heart']:['slashDown','slashR'];
   else{const C=[['slashR','slashL','heart'],['slashR','limb','slashDown'],['slashL','slashR','limb','cleave'],['limb','slashL','heart']];ch=C[hldTry(F,'skew',null,1)?Math.random()<.5?0:3:Math.random()*C.length|0].slice()}/* the hold is ready again: a chain that ends in the thrust */
   if(!P.blade){P.blade=true;bladeSfx(1)}P.bladeT=3.2;
-  P.state='atkS';P.chain=ch;P.step=0;P.mv=resolveSM(ch[0],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;P.pin=null;steerFace(F);atkSide(F);try{sfx.swing()}catch(e){}}
+  P.state='atkS';P.chain=ch;P.step=0;P.mv=resolveSM(ch[0],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;P.pin=null;steerFace(F);atkSide(F);aimBlow(F);try{sfx.swing()}catch(e){}}
 // does this swing reach T? slashes sample a horizontal arc in front, chops a vertical arc, thrusts a straight line
 function swordReach(F,M,T,f){const P=F.P,s=F.H.HSC,ts=T.H.HSC,dx=T.P.pos.x-P.pos.x,dz=T.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);if(dd>(M.reach+2.5)*s+1.5*ts)return false;
   const r=.95*s,y0=Math.min(P.pos.y,(P.gy??P.pos.y)+1.5*s),fx=f.x,fz=f.z,rx=fz,rz=-fx,R=(M.reach+.5)*s;
@@ -110,6 +112,7 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
     else{P.vel.multiplyScalar(Math.pow(.002,dt));if(u-P.slamT>M.d)P.state='move'}return}
   if(M.leap&&!P.leapt&&u>M.a*.35){P.leapt=true;P.vy=M.leap*Math.sqrt(s);puff(P.pos.x,P.pos.y+.2,P.pos.z,8,5,1)}
   if(M.spin){if(u<M.a+.3)P.face+=PI*2/(M.a+.3)*dt;P.vel.multiplyScalar(Math.pow(.03,dt))}
+  else if(P.bnc>time)P.vel.multiplyScalar(Math.pow(.02,dt));
   else if(u<M.a+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=14||M.leap){P.vel.x=f.x*M.lunge*s;P.vel.z=f.z*M.lunge*s}else{P.vel.x*=.6;P.vel.z*=.6}}
   else P.vel.multiplyScalar(Math.pow(.02,dt));
   // active window: the blade sweeps a whole arc (or thrust line) over several frames; each enemy is hit once per swing
@@ -118,12 +121,12 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
   if(uw>=M.a-.04&&uw<M.a+(M.spin?.42:.12)&&!P.hitDone){if(!P.hitSet)P.hitSet=new Set();if(uw>=M.a+(M.spin?.4:.1))P.hitDone=true;const rch=M.reach*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch;let any=false;
     for(const T of opponentsOf(F)){const tp=T.P,ts=T.H.HSC;if(P.hitSet.has(T)||tp.hp<=0)continue;let hitIt,dir=f;
       if(M.aoe){const dx=tp.pos.x-P.pos.x,dz=tp.pos.z-P.pos.z,dist=Math.hypot(dx,dz);hitIt=dist<M.r*s+1.1*ts&&Math.abs(tp.pos.y-P.pos.y)<4*s&&(!M.spin||bladePass(F,T));if(hitIt&&dist>.01)dir=new V3(dx/dist,0,dz/dist)}
-      else hitIt=swordReach(F,M,T,f);
+      else hitIt=swordReach(F,M,T,f)||M.blk&&guardMeets(F,T,rch);
       if(!hitIt)continue;P.hitSet.add(T);
       if(M.limb&&canSever(T)){const LB=limbState(T),armOk=!LB.arm1.cut||!LB['arm-1'].cut,arm=armOk&&Math.random()<.5;limbHit(F,T,new V3(tp.pos.x,tp.pos.y+(arm?2.8:.9)*ts,tp.pos.z),f,999,{force:1,arm,low:!arm,blade:1})}
       let dmg=M.dmg;if(M.exec&&tp.hp<=balExec(T))dmg=tp.hp/(T.S.def*(F.S.atk||1))+3;
-      const bl=M.blk&&segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:tp.pos.x,y:cy,z:tp.pos.z});
-      if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,P.mv==='slashDown'&&(tp.state==='down'||tp.state==='getup')&&!tp.thr?'stomp':M.react)){any=true;if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6))){const E=HITQ.find(e=>e.T===T&&e.A===F&&!e.t)||hitAdd(F,T,dir,M.dmg,tp.pos.x,cy,tp.pos.z);E.go=bisect(T,dir,!M.exec,-(P.ms||1));tp.thr=null;tp.vel.set(0,0,0);tp.vy=0}else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;P.pk=1;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
+      const bl=M.blk&&blowBlocked(F,T,cy);
+      if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,P.mv==='slashDown'&&(tp.state==='down'||tp.state==='getup')&&!tp.thr?'stomp':M.react)){any=true;if(bl)shieldBack(F,T,f,3.2*s);if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6))){const E=HITQ.find(e=>e.T===T&&e.A===F&&!e.t)||hitAdd(F,T,dir,M.dmg,tp.pos.x,cy,tp.pos.z);E.go=bisect(T,dir,!M.exec,-(P.ms||1));tp.thr=null;tp.vel.set(0,0,0);tp.vy=0}else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;P.pk=1;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
     if(!P.swFx&&u>=M.a){P.swFx=true;strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);bladeSfx(2);if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}
     if(any){hitstop=Math.max(hitstop,M.kind==='down'||M.pin?.09:.05);shake=Math.max(shake,M.kind==='down'?.55:.28);try{sfx.hit()}catch(e){}}}
   // impaled: the enemy hangs on the blade, gets lifted, then the blades are ripped out
@@ -133,7 +136,7 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
       if(Math.random()<.12)burst(bx,P.pos.y+3*s+lift,bz,2,5,.6)}
     else{tp.hurtT=0;if(tp.hp>0)damage(F,T,40,f,'down',tp.pos.x,tp.pos.y+2*T.H.HSC,tp.pos.z,'push');try{sfx.slam()}catch(e){}shake=Math.max(shake,.4);P.pin=null}}
   if(inp.a&&u>.08)P.queued=true;
-  if(u>=M.b&&P.queued&&!P.pin&&P.step<P.chain.length-1){P.step++;P.mv=resolveSM(P.chain[P.step],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;steerFace(F);atkSide(F);try{sfx.swing()}catch(e){}}
+  if(u>=M.b&&P.queued&&!P.pin&&P.step<P.chain.length-1){P.step++;P.mv=resolveSM(P.chain[P.step],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;steerFace(F);atkSide(F);aimBlow(F);try{sfx.swing()}catch(e){}}
   else if(u>=M.d){P.state='move';P.step=0;P.pin=null}}
 // the jumping strike lands: one blade driven into the ground, shockwave, stones and a few sparks all around
 function airSlamHit(F){const P=F.P,s=F.H.HSC,f=fwd(F),M=SMV.airSlam,cx=P.pos.x+f.x*.8*s,cz=P.pos.z+f.z*.8*s,cy=P.pos.y;let any=false;

@@ -17,7 +17,7 @@ function aimPitch(F){return F.isPlayer&&started?clamp(-(camPitchV-.28)*1.35,-.8,
 function gunAim(F,m){const O=opp(F),P=F.P,dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz),f=P.aimW>.5&&gunFoe(F)?new V3(dx/(d||1),0,dz/(d||1)):fwd(F);/* guns up: the arms are on the target whichever way the legs go */
   if(F.isPlayer&&(G.free||O.P.hp<=0||d>60||(dx*f.x+dz*f.z)/(d||1)<.5)){const a=aimPitch(F);return new V3(f.x*Math.cos(a),Math.sin(a),f.z*Math.cos(a)).normalize()}
   if(!G.free&&O.P.hp>0&&d<60&&O.P.fall>.9&&O.P.K>.5&&(dx*f.x+dz*f.z)/(d||1)>.5){const q=fwd(O),s=O.H.HSC;return new V3(O.P.pos.x-q.x*2*s-m.x,O.P.pos.y+.7*s-m.y,O.P.pos.z-q.z*2*s-m.z).normalize()}// he lies: at the body, not over it
-  if(!G.free&&O.P.hp>0&&d<60&&(dx*f.x+dz*f.z)/(d||1)>.5)return new V3(O.P.pos.x-m.x,O.P.pos.y+(O.P.K<.5?1.1:2.6)*O.H.HSC-m.y,O.P.pos.z-m.z).normalize();
+  if(!G.free&&O.P.hp>0&&d<60&&(dx*f.x+dz*f.z)/(d||1)>.5)return new V3(O.P.pos.x-m.x,O.P.pos.y+(O.P.K<.5?1.1:guardFront(F,O)?3.5:2.6)*O.H.HSC-m.y,O.P.pos.z-m.z).normalize();
   let best=null,bd=45;for(const p of props){const ex=p.pos.x-P.pos.x,ez=p.pos.z-P.pos.z,e=Math.hypot(ex,ez);if(e<bd&&e>1&&(ex*f.x+ez*f.z)/e>.55){bd=e;best=p}}
   if(best)return new V3(best.pos.x-m.x,best.pos.y-m.y,best.pos.z-m.z).normalize();{const t=worldTarget(P.pos.x,P.pos.z,f.x,f.z,60);if(t)return new V3(t.x-m.x,t.y-m.y,t.z-m.z).normalize()}return new V3(f.x,-.045,f.z).normalize()}
 function faceOpp(F,k=.5){const O=opp(F),P=F.P;if((G.free||O.P.hp<=0||O.P.pos.distanceTo(P.pos)>50)&&F.isPlayer){if(F.inp.mag>.3)P.face=Math.atan2(F.inp.x,F.inp.z);return}P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),k)}
@@ -38,7 +38,7 @@ function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=
       if(shieldHit(T,q.x,q.y,q.z)){target=T;blocked=true;break}
       if(hitTest(T,q.x,q.y,q.z,s.big?.5:.35)){target=T;break}
     }}
-    if(target&&!blocked){_shE.copy(s.v).normalize().multiplyScalar(3.2).add(q);const c=bodyNear(target,q,_shE,1.5).p;if(c)q.copy(c)}// it bursts on the armour, not in the air before it
+    if(target){_shE.copy(s.v).normalize().multiplyScalar(3.2).add(q);const c=blocked?shieldFace(target,q,s.v,_shE):bodyNear(target,q,_shE,1.5).p;if(c)q.copy(c)}// it bursts on the armour, not in the air before it
     if(target){if(s.dmg&&s.big){burst(q.x,q.y,q.z,18,11,1.3);fireFx(q.x,q.y,q.z,2,1)}hitFx('fire',()=>damage(s.F,target,s.dmg||(s.big?7:14),new V3(dx,0,dz),blocked?'block':s.dmg&&s.big?'heavy':'chip',q.x,q.y,q.z));hit=true}
     if(!hit){for(const p of props){if(p.pos.distanceToSquared(q)<(p.r+(s.big?.9:.5))**2){hit=true;break}}if(!hit&&(breakNear(q.x,q.y,q.z,s.big?.6:.35,dx,dz,s.big?24:12)||pushCarsNear(q.x,q.y,q.z,-1.3,dx,dz,s.big?24:12)))hit=true}
     if(hit||s.life<=0){const y=Math.max(q.y,.3);strike(q.x,y,q.z,s.big?2.2:1,dx,dz,s.big?24:12,s.big?10:5);if(!target){fxImpact(q.x,y,q.z,dx,dz,s.big?1.7:1);}scene.remove(s.g);shots.splice(i,1)}}}
@@ -53,7 +53,7 @@ function fireConcrete(F){const H=F.H,p=H.CHUTE.p;if(!p)return;H.root.updateMatri
   sfx.conc();roundMuzzle(F,m,v);puff(m.x,m.y,m.z,5,5,1);shake=Math.max(shake,F.isPlayer?.22:.1)}
 function splat(F,x,z,blocked,y=.8){let at=null;const gy=groundAt(x,z,y+1);
   for(const O of opponentsOf(F)){const s=O.H.HSC,dx=O.P.pos.x-x,dz=O.P.pos.z-z,d=Math.hypot(dx,dz);
-    if(blocked&&d<4.2*s+1.2)damage(F,O,55,new V3(-dx/(d||1),0,-dz/(d||1)),'block',x,2,z);
+    if(blocked&&d<4.2*s+1.2){const c=shieldFace(O,_bq.set(x,y,z),_bd.set(dx,0,dz),_shE);if(c&&!at)at=[c.x,c.y,c.z,1.9*s,-dx/(d||1),-dz/(d||1)];damage(F,O,55,new V3(dx/(d||1),0,dz/(d||1)),'block',c?c.x:x,c?c.y:y,c?c.z:z)}
     else if(!blocked&&d<4.2*s+1.2&&O.P.pos.y-(O.P.gy||0)<6&&y>O.P.pos.y-2*s&&y<O.P.pos.y+7*s){damage(F,O,90,new V3(dx/(d||1),0,dz/(d||1)),'conc',O.P.pos.x,clamp(y,O.P.pos.y+.8*s,O.P.pos.y+(O.P.K<.5?1.3:3.9)*s),O.P.pos.z);const l=d||1,ux=-dx/l,uz=-dz/l,R=(O.P.K<.5?1.1:.75)*s;if(O.P.conc>0)crustHit(O,ux,uz,x,y,z);if(!at)at=[O.P.pos.x+ux*R,clamp(y,O.P.pos.y+.8*s,O.P.pos.y+(O.P.K<.5?1.3:3.9)*s),O.P.pos.z+uz*R,1.9*s,ux,uz]}
   }
   strike(x,Math.min(y,gy+3),z,4,0,0,14,8);if(y<gy+5){puff(x,gy+.3,z,16,11,1.6);fxWave(x,gy+.05,z,6)}

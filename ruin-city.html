@@ -8838,16 +8838,16 @@ function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.
     L.v.x*=Math.pow(.6,dt);L.v.z*=Math.pow(.6,dt);const a=L.w.length();if(a>.01){_dkV.copy(L.w).multiplyScalar(1/a);L.g.quaternion.premultiply(new Q4().setFromAxisAngle(_dkV,a*dt))}}
   else{q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}}}
 function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0||P.inv>0||G.state!=='fight'||((P.state==='down'||P.state==='getup')&&react!=='stomp'&&!(P.armLost>1&&P.legLost>1)))return false;
-  if(kind==='block'){dmg*=.1;kind='chip';clank(260,0,.12);clank(180,.05,.08);burst(hx,hy,hz,10,9,.9)}
+  const blk=kind==='block';if(blk){dmg*=.1;kind='chip';clank(260,0,.12);clank(180,.05,.08);burst(hx,hy,hz,10,9,.9)}
   // the player is the wrecking ball: enemy hits hurt less and rarely floor or stun you
   const toPl=T.isPlayer&&!A.isPlayer,_nw=performance.now()/1000;if(A.isPlayer&&!T.isPlayer){const Q=T.P,a=_nw-(Q.hitByPlT||-9);Q.hitByPl=(a<3?(Q.hitByPl||0)*(1-a/3):0)+1;Q.hitByPlT=_nw}if(toPl){A.P.atkPlT=_nw;dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.08?"down":"heavy"}
   if(P.psT>time)dmg*=.5;dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);
   // super charges from damage dealt (not from the super itself)
   const mel=HITFX===null&&A.P.mode==='robot'&&/^atk[HSAT]$/.test(A.P.state)&&P.mode==='robot';
   if(kind!=='chip')try{const c=mel&&limbTouch(A,T);if(c)panelHit(T,dmg,dir,c.x,c.y,c.z);else panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!HITFX&&cutArm(A),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot'&&!mel)chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
-  try{const amt=kind==='chip'?14:dmg;const s=T.H.HSC;let x=hx??P.pos.x,y=hy??P.pos.y+2*s,z=hz??P.pos.z;
-    if(HITFX!=='fire'&&P.mode==='robot'&&!(P.fall>.6)){/* the sparks come off the body that is hit: its near side, not the air before it */const l=clamp((x-P.pos.x)*dir.z-(z-P.pos.z)*dir.x,-.6*s,.6*s),h=Math.hypot(dir.x,dir.z)||1;x=P.pos.x+(-dir.x*.6*s+dir.z*l)/h;z=P.pos.z+(-dir.z*.6*s-dir.x*l)/h}
-    sparkHit(x,y,z,dir,amt,A,T)}catch(e){}
+  try{const amt=blk?45:kind==='chip'?14:dmg;const s=T.H.HSC;let x=hx??P.pos.x,y=hy??P.pos.y+2*s,z=hz??P.pos.z;
+    if(!blk&&HITFX!=='fire'&&P.mode==='robot'&&!(P.fall>.6)){/* the sparks come off the body that is hit: its near side, not the air before it */const l=clamp((x-P.pos.x)*dir.z-(z-P.pos.z)*dir.x,-.6*s,.6*s),h=Math.hypot(dir.x,dir.z)||1;x=P.pos.x+(-dir.x*.6*s+dir.z*l)/h;z=P.pos.z+(-dir.z*.6*s-dir.x*l)/h}
+    sparkHit(x,y,z,dir,amt,A,T);if(blk&&HITQ.length){/* it is the shield that is struck */const e=HITQ[HITQ.length-1];if(e.A===A&&e.T===T&&!e.t)e.blk=1}}catch(e){}
   if(P.hp<=0&&!P.exploded&&!(P.deathT>0))P.deathT=.5;
   if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);balStomp(A,T);return true}
   if(kind==='conc'&&P.state!=='stun'&&!(P.conc>0)){if(time<(P.concT||0))kind='heavy';else P.concT=time+(toPl?3:7)}// just freed from the concrete: the next rounds only stagger, nobody is frozen for good
@@ -8875,8 +8875,10 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
 const _si=new THREE.Matrix4(),_sp=new V3();
 function shieldHit(T,x,y,z){const P=T.P;if(P.state!=='guard'||(P.dfa||0)<.7)return false;
   for(const p of T.H.parts){if(!p.def)continue;_si.copy(p.g.matrixWorld).invert();_sp.set(x,y,z).applyMatrix4(_si);const sd=Math.sign(p.def.p.x);
-    if(_sp.z>-2.05&&_sp.z<1.6&&Math.hypot(_sp.x,_sp.y)<1.25&&_sp.x*sd>-.2)return true}return false}
+    if(_sp.z>-2.3&&_sp.z<1.6&&Math.hypot(_sp.x,_sp.y)<1.5&&_sp.x*sd>-.2)return true}return false}
 function segBlocked(T,a,b){for(let k=0;k<=10;k++){const t=k/10;if(shieldHit(T,a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t))return true}return false}
+// a fist or a blade comes in higher than the middle of its blow: the shield is asked at both heights
+function blowBlocked(F,T,y){const p=F.P.pos,t=T.P.pos,q=v=>segBlocked(T,{x:p.x,y:v,z:p.z},{x:t.x,y:v,z:t.z});return T.P.state==='guard'&&(guardFront(F,T)>0||q(y)||q(p.y+3.9*F.H.HSC))}
 function autoAim(F,range=7.5){const P=F.P,O=opp(F),dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz);
   if(d<range*F.H.HSC+2&&O.P.hp>0){P.face=Math.atan2(dx,dz);return}
   let best=null,bd=6.5;const f=fwd(F);for(const p of props){const ex=p.pos.x-P.pos.x,ez=p.pos.z-P.pos.z,e=Math.hypot(ex,ez);if(e<bd&&(ex*f.x+ez*f.z)/(e||1)>.2){bd=e;best=p}}
@@ -10015,7 +10017,7 @@ const HMV={
   stomp: {d:.56,a:.25,b:.5, s:1, reach:1.9,hy:.5, r:2.2,pow:20,dmg:62,kind:'heavy',react:'stomp',lunge:6,low:1},
   drive: {d:.62,a:.22,b:.44,s:-1,reach:2.7,hy:3.0,r:2.3,pow:34,dmg:92,kind:'down',react:'push',lunge:14,arm:1},/* leaping power straight (superman punch) */
   front: {d:.52,a:.17,b:.36,s:1, reach:2.4,hy:2.4,r:2.0,pow:32,dmg:72,kind:'down',react:'push',lunge:13},
-  legHit:{d:.84,a:.36,b:.6, s:1, reach:2.3,hy:2.4,r:2.2,pow:28,dmg:62,kind:'heavy',react:'body',lunge:9,arm:1},/* one leg gone: thrown forward off the knee (19a2) */
+  legHit:{w:-.03,wm:.04,d:.84,a:.36,b:.6, s:1, reach:2.3,hy:2.4,r:2.2,pow:28,dmg:62,kind:'heavy',react:'body',lunge:9,arm:1},/* one leg gone: thrown forward off the knee (19a2) */
   air:   {d:.6, a:.1, b:.6, s:1, reach:1.6,hy:1.0,r:2.3,pow:28,dmg:76,kind:'down',react:'push',lunge:0,air:1}};
 const HCHAIN={close:[['jab','knee','smash'],['hook','knee','upper']],mid:[['jab','cross','hook','drive'],['jab','cross','lowkick','smash']],far:[['cross','hook','drive'],['front','hook','smash']]};
 // worth ripping an arm off? (an arm already beaten up, or the robot is nearly finished)
@@ -10024,10 +10026,12 @@ function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade)re
   let ch;if(air)ch=['air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=['stomp','stomp'];else if(sp>F.S.walk*1.15&&d>3)ch=['front','hook','drive'];else if(O&&O.P.state==='guard')ch=['lowkick','smash'];
   else{const set=d<2.7?HCHAIN.close:d<4.4?HCHAIN.mid:HCHAIN.far;ch=set[(P.combo|0)%2===0?0:Math.random()<.5?0:1].slice()}
   if(ch[ch.length-1]!=='drive'&&ch.length>2&&canRip(O)&&Math.random()<.65)ch[ch.length-1]='rip';
-  if(!air&&legArm(F))ch=['legHit'];P.state='atkH';P.chain=ch;P.step=0;P.mv=ch[0];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;steerFace(F);atkSide(F);heroWhoosh(P.mv);if(air){P.vy=Math.min(P.vy,-14)}}
+  if(!air&&legArm(F))ch=['legHit'];P.state='atkH';P.chain=ch;P.step=0;P.mv=ch[0];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;steerFace(F);atkSide(F);aimBlow(F);heroWhoosh(P.mv);if(air){P.vy=Math.min(P.vy,-14)}}
 function heroWhoosh(mv){try{const M=HMV[mv];if(M.arm)sfx.swing();else{bnoise(.14,.16,1800,2);tone(150,.12,'sine',.05,90)}}catch(e){}}
 function updHero(F,dt){const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fwd(F),/* an enemy's first blow is drawn back long enough to be seen (.3 s); the clip runs on the same clock */tell=CB.on&&!F.isPlayer&&P.step===0&&P.st<M.a&&M.a<.3?M.a/.3:1;P.st+=dt*tell;const u=P.st;
   if(M.air){if(u<.45){P.vel.x=f.x*15*s;P.vel.z=f.z*15*s;P.vy=Math.min(P.vy,-12)}else P.vel.multiplyScalar(Math.pow(.02,dt))}
+  else if(P.stp&&u<M.b&&stompGo(F,dt,M.a-u)){}
+  else if(P.bnc>time)P.vel.multiplyScalar(Math.pow(.02,dt));
   else if(u<(M.grab||M.a)+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=10){P.vel.x=f.x*M.lunge*s*tell;P.vel.z=f.z*M.lunge*s*tell}else{P.vel.x*=.6;P.vel.z*=.6}}
   else P.vel.multiplyScalar(Math.pow(.02,dt));
   // grab: seize the enemy and hold it in front of you until the yank
@@ -10035,11 +10039,11 @@ function updHero(F,dt){const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fw
     if(!P.grab){P.mv='hook';P.st=HMV.hook.a-.02;return}}
   if(P.grab&&u<M.a){const T=P.grab,TP=T.P;TP.state='hurt';TP.st=0;TP.hurtT=.6;TP.react='side';TP.vel.set(0,0,0);const gx=P.pos.x+f.x*(M.reach+.2)*s,gz=P.pos.z+f.z*(M.reach+.2)*s;TP.pos.x+=(gx-TP.pos.x)*Math.min(1,dt*14);TP.pos.z+=(gz-TP.pos.z)*Math.min(1,dt*14);TP.face=Math.atan2(-f.x,-f.z);if(Math.random()<.3)burst(gx,P.pos.y+2.8*s,gz,2,5,.6)}
   // active window: the hit lands the first frame it connects
-  const uw=u-(M.w||0);// w: how much later (or earlier) than the pose's clock the limb is really there
+  const uw=u-(M.w||0)-(F.H.MIX&&M.wm||0);// w (wm: Slabshot, on top): how much later (or earlier) than the pose's clock the limb is really there
   if(uw>=M.a&&uw<M.a+(M.air?.4:.08)&&!P.hitDone){const bld=M.arm&&F.H.BLD&&F.H.BLD.c>.8,rch=(M.reach+(bld?.8:0))*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch,r=M.r*s*(bld?1.3:1);
-    let hit=false;const tg=P.grab?[P.grab]:opponentsOf(F);if(tg.length>1&&M.arm)tg.sort((a,b)=>a.P.pos.distanceToSquared(P.pos)-b.P.pos.distanceToSquared(P.pos));for(const T of tg)if(P.grab||!(hit&&M.arm&&P.mv!=='smash')/* one fist, one enemy */&&hitTest(T,cx,cy,cz,r*.85)){const bl=!P.grab&&!M.low&&segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:T.P.pos.x,y:cy,z:T.P.pos.z});
+    let hit=false;const tg=P.grab?[P.grab]:opponentsOf(F);if(tg.length>1&&M.arm)tg.sort((a,b)=>a.P.pos.distanceToSquared(P.pos)-b.P.pos.distanceToSquared(P.pos));for(const T of tg)if(P.grab||!(hit&&M.arm&&P.mv!=='smash')/* one fist, one enemy */&&(P.stp?P.stp.T===T:hitTest(T,cx,cy,cz,r*.85)||M.arm&&guardMeets(F,T,rch))){const bl=!P.grab&&!M.low&&(M.arm?blowBlocked(F,T,cy):segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:T.P.pos.x,y:cy,z:T.P.pos.z}));
       if(P.grab){T.P.state='move';limbHit(F,T,new V3(T.P.pos.x,T.P.pos.y+2.8*T.H.HSC,T.P.pos.z),f,999,{arm:1,force:1})}
-      if(damage(F,T,M.dmg*(bld?1.3:1),f,bl?'block':M.kind,cx,cy,cz,M.react))hit=true}
+      if(damage(F,T,M.dmg*(bld?1.3:1),f,bl?'block':M.kind,cx,cy,cz,M.react)){hit=true;if(bl)shieldBack(F,T,f,2.5*s)}}
     P.grab=null;
     if(hit||(M.air?u>M.a+.38:uw>=M.a+.05)){P.hitDone=true;const n=strike(cx,cy,cz,r,f.x,f.z,M.pow,M.kind==='down'?9:4);if(bld)bladeSfx(2);
       if(hit){if(M.kind==='down'){hitstop=Math.max(hitstop,.08);shake=Math.max(shake,.45)}else{hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.18)}try{M.arm?sfx.hit():sfx.slam()}catch(e){}}
@@ -10048,7 +10052,7 @@ function updHero(F,dt){const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fw
   if(M.air&&u>.15&&P.pos.y<=(P.gy||0)+.05){puff(P.pos.x,P.pos.y+.3,P.pos.z,10,6,1.2);P.state='move';P.step=0;return}
   if(inp.a&&u>.06)P.queued=true;
   if(u>=M.b&&P.queued&&P.step===P.chain.length-2&&hldTry(F,F.H.MIX?'slam':'swing'))return;
-  if(u>=M.b&&P.queued&&P.step<P.chain.length-1){P.step++;P.mv=P.chain[P.step];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;steerFace(F);atkSide(F);heroWhoosh(P.mv)}
+  if(u>=M.b&&P.queued&&P.step<P.chain.length-1){P.step++;P.mv=P.chain[P.step];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;steerFace(F);atkSide(F);aimBlow(F);heroWhoosh(P.mv)}
   else if(u>=M.d){P.state='move';P.step=0;P.grab=null}}
 // poses: heavy anticipation -> full-body extension -> recovery, guard up in between
 function heroPose(F,setT){const P=F.P,M=HMV[P.mv]||HMV.jab,u=P.st,s=P.ms||M.s,o=-s,HIP=F.H.HIP,w=u<M.a,k=!w&&u<M.a+.14;let hy=HIP-.1;
@@ -10098,7 +10102,7 @@ function startSword(F){F.tgtForce=true;const P=F.P;if(P.K<.9||P.mode!=='robot')r
   else if(d>4.6)ch=Math.random()<.6?['heart']:['slashDown','slashR'];
   else{const C=[['slashR','slashL','heart'],['slashR','limb','slashDown'],['slashL','slashR','limb','cleave'],['limb','slashL','heart']];ch=C[hldTry(F,'skew',null,1)?Math.random()<.5?0:3:Math.random()*C.length|0].slice()}/* the hold is ready again: a chain that ends in the thrust */
   if(!P.blade){P.blade=true;bladeSfx(1)}P.bladeT=3.2;
-  P.state='atkS';P.chain=ch;P.step=0;P.mv=resolveSM(ch[0],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;P.pin=null;steerFace(F);atkSide(F);try{sfx.swing()}catch(e){}}
+  P.state='atkS';P.chain=ch;P.step=0;P.mv=resolveSM(ch[0],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;P.pin=null;steerFace(F);atkSide(F);aimBlow(F);try{sfx.swing()}catch(e){}}
 // does this swing reach T? slashes sample a horizontal arc in front, chops a vertical arc, thrusts a straight line
 function swordReach(F,M,T,f){const P=F.P,s=F.H.HSC,ts=T.H.HSC,dx=T.P.pos.x-P.pos.x,dz=T.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);if(dd>(M.reach+2.5)*s+1.5*ts)return false;
   const r=.95*s,y0=Math.min(P.pos.y,(P.gy??P.pos.y)+1.5*s),fx=f.x,fz=f.z,rx=fz,rz=-fx,R=(M.reach+.5)*s;
@@ -10111,6 +10115,7 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
     else{P.vel.multiplyScalar(Math.pow(.002,dt));if(u-P.slamT>M.d)P.state='move'}return}
   if(M.leap&&!P.leapt&&u>M.a*.35){P.leapt=true;P.vy=M.leap*Math.sqrt(s);puff(P.pos.x,P.pos.y+.2,P.pos.z,8,5,1)}
   if(M.spin){if(u<M.a+.3)P.face+=PI*2/(M.a+.3)*dt;P.vel.multiplyScalar(Math.pow(.03,dt))}
+  else if(P.bnc>time)P.vel.multiplyScalar(Math.pow(.02,dt));
   else if(u<M.a+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=14||M.leap){P.vel.x=f.x*M.lunge*s;P.vel.z=f.z*M.lunge*s}else{P.vel.x*=.6;P.vel.z*=.6}}
   else P.vel.multiplyScalar(Math.pow(.02,dt));
   // active window: the blade sweeps a whole arc (or thrust line) over several frames; each enemy is hit once per swing
@@ -10119,12 +10124,12 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
   if(uw>=M.a-.04&&uw<M.a+(M.spin?.42:.12)&&!P.hitDone){if(!P.hitSet)P.hitSet=new Set();if(uw>=M.a+(M.spin?.4:.1))P.hitDone=true;const rch=M.reach*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch;let any=false;
     for(const T of opponentsOf(F)){const tp=T.P,ts=T.H.HSC;if(P.hitSet.has(T)||tp.hp<=0)continue;let hitIt,dir=f;
       if(M.aoe){const dx=tp.pos.x-P.pos.x,dz=tp.pos.z-P.pos.z,dist=Math.hypot(dx,dz);hitIt=dist<M.r*s+1.1*ts&&Math.abs(tp.pos.y-P.pos.y)<4*s&&(!M.spin||bladePass(F,T));if(hitIt&&dist>.01)dir=new V3(dx/dist,0,dz/dist)}
-      else hitIt=swordReach(F,M,T,f);
+      else hitIt=swordReach(F,M,T,f)||M.blk&&guardMeets(F,T,rch);
       if(!hitIt)continue;P.hitSet.add(T);
       if(M.limb&&canSever(T)){const LB=limbState(T),armOk=!LB.arm1.cut||!LB['arm-1'].cut,arm=armOk&&Math.random()<.5;limbHit(F,T,new V3(tp.pos.x,tp.pos.y+(arm?2.8:.9)*ts,tp.pos.z),f,999,{force:1,arm,low:!arm,blade:1})}
       let dmg=M.dmg;if(M.exec&&tp.hp<=balExec(T))dmg=tp.hp/(T.S.def*(F.S.atk||1))+3;
-      const bl=M.blk&&segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:tp.pos.x,y:cy,z:tp.pos.z});
-      if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,P.mv==='slashDown'&&(tp.state==='down'||tp.state==='getup')&&!tp.thr?'stomp':M.react)){any=true;if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6))){const E=HITQ.find(e=>e.T===T&&e.A===F&&!e.t)||hitAdd(F,T,dir,M.dmg,tp.pos.x,cy,tp.pos.z);E.go=bisect(T,dir,!M.exec,-(P.ms||1));tp.thr=null;tp.vel.set(0,0,0);tp.vy=0}else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;P.pk=1;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
+      const bl=M.blk&&blowBlocked(F,T,cy);
+      if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,P.mv==='slashDown'&&(tp.state==='down'||tp.state==='getup')&&!tp.thr?'stomp':M.react)){any=true;if(bl)shieldBack(F,T,f,3.2*s);if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6))){const E=HITQ.find(e=>e.T===T&&e.A===F&&!e.t)||hitAdd(F,T,dir,M.dmg,tp.pos.x,cy,tp.pos.z);E.go=bisect(T,dir,!M.exec,-(P.ms||1));tp.thr=null;tp.vel.set(0,0,0);tp.vy=0}else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;P.pk=1;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
     if(!P.swFx&&u>=M.a){P.swFx=true;strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);bladeSfx(2);if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}
     if(any){hitstop=Math.max(hitstop,M.kind==='down'||M.pin?.09:.05);shake=Math.max(shake,M.kind==='down'?.55:.28);try{sfx.hit()}catch(e){}}}
   // impaled: the enemy hangs on the blade, gets lifted, then the blades are ripped out
@@ -10134,7 +10139,7 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
       if(Math.random()<.12)burst(bx,P.pos.y+3*s+lift,bz,2,5,.6)}
     else{tp.hurtT=0;if(tp.hp>0)damage(F,T,40,f,'down',tp.pos.x,tp.pos.y+2*T.H.HSC,tp.pos.z,'push');try{sfx.slam()}catch(e){}shake=Math.max(shake,.4);P.pin=null}}
   if(inp.a&&u>.08)P.queued=true;
-  if(u>=M.b&&P.queued&&!P.pin&&P.step<P.chain.length-1){P.step++;P.mv=resolveSM(P.chain[P.step],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;steerFace(F);atkSide(F);try{sfx.swing()}catch(e){}}
+  if(u>=M.b&&P.queued&&!P.pin&&P.step<P.chain.length-1){P.step++;P.mv=resolveSM(P.chain[P.step],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;steerFace(F);atkSide(F);aimBlow(F);try{sfx.swing()}catch(e){}}
   else if(u>=M.d){P.state='move';P.step=0;P.pin=null}}
 // the jumping strike lands: one blade driven into the ground, shockwave, stones and a few sparks all around
 function airSlamHit(F){const P=F.P,s=F.H.HSC,f=fwd(F),M=SMV.airSlam,cx=P.pos.x+f.x*.8*s,cz=P.pos.z+f.z*.8*s,cy=P.pos.y;let any=false;
@@ -10241,12 +10246,53 @@ const twinEdge=(F,q,o)=>{EDGE.blade(F.H,q,o.a,o.b);return o};
 function hitLimbs(A){const P=A.P,m=P.mv;if(cutArm(A)&&/^atk[HSA]$/.test(P.state)&&!(P.state==='atkH'&&HMV[m]&&!HMV[m].arm))return['blade'];
   if(P.state==='atkH'){const M=HMV[m];return M&&M.arm?['hand']:m==='knee'?['kn']:['ft']}return P.state==='atkA'?['hand']:['hand','ft']}
 // the point of T's surface nearest to the stretch a-b: {d, p on the body}. Only meshes close by are looked at, by up to 500 of their points; best: nothing farther than this matters
-function bodyNear(T,a,b,best=1e9){const O={d:best,p:null},dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=dx*dx+dy*dy+dz*dz||1e-9,far=(x,y,z)=>{const t=clamp(((x-a.x)*dx+(y-a.y)*dy+(z-a.z)*dz)/l,0,1);return Math.hypot(a.x+dx*t-x,a.y+dy*t-y,a.z+dz*t-z)},L=[];
+function bodyNear(T,a,b,best=1e9,roots){/* roots: only these parts (his shields) */const O={d:best,p:null},dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=dx*dx+dy*dy+dz*dz||1e-9,far=(x,y,z)=>{const t=clamp(((x-a.x)*dx+(y-a.y)*dy+(z-a.z)*dz)/l,0,1);return Math.hypot(a.x+dx*t-x,a.y+dy*t-y,a.z+dz*t-z)},L=[];
   const rec=o=>{if(!o.visible)return;if(o.isMesh&&o.geometry.attributes.position&&!(o.material&&o.material.transparent)){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();_twC.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);L.push([far(_twC.x,_twC.y,_twC.z)-g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis(),o])}for(const c of o.children)rec(c)};
-  for(const r of T.halves?T.halves.map(h=>h.grp):[T.H.root])for(const c of r.children)rec(c);L.sort((x,y)=>x[0]-y[0]);
+  for(const r of roots||(T.halves?T.halves.map(h=>h.grp):[T.H.root]))for(const c of r.children)rec(c);L.sort((x,y)=>x[0]-y[0]);
   for(const [m,o] of L){if(m>=O.d)break;const A=o.geometry.attributes.position.array,e=o.matrixWorld.elements,n=A.length/3,st=Math.max(1,n/500|0);
-    for(let i=0;i<n;i+=st){const u=A[i*3],v=A[i*3+1],w=A[i*3+2],x=e[0]*u+e[4]*v+e[8]*w+e[12],y=e[1]*u+e[5]*v+e[9]*w+e[13],z=e[2]*u+e[6]*v+e[10]*w+e[14],d=far(x,y,z);if(d<O.d){O.d=d;(O.p||(O.p=new V3())).set(x,y,z)}}}
+    const at=(u,v,w)=>{const x=e[0]*u+e[4]*v+e[8]*w+e[12],y=e[1]*u+e[5]*v+e[9]*w+e[13],z=e[2]*u+e[6]*v+e[10]*w+e[14],d=far(x,y,z);if(d<O.d){O.d=d;(O.p||(O.p=new V3())).set(x,y,z)}};
+    if(roots){const S=surfPts(o.geometry);for(let i=0;i<S.length;i+=3)at(S[i],S[i+1],S[i+2])}
+    else for(let i=0;i<n;i+=st)at(A[i*3],A[i*3+1],A[i*3+2])}
   return O}
+// large smooth plates have corners only at their rims: points all over their triangles, not closer together than .16 (worked out once)
+const SURF=new WeakMap();
+function surfPts(g){let S=SURF.get(g);if(S)return S;const A=g.attributes.position.array,I=g.index&&g.index.array,m=I?I.length:A.length/3,seen=new Set();S=[];for(let i=0;i+2<m;i+=3){const a=(I?I[i]:i)*3,b=(I?I[i+1]:i+1)*3,c=(I?I[i+2]:i+2)*3,N=clamp(Math.ceil(Math.max(Math.hypot(A[a]-A[b],A[a+1]-A[b+1],A[a+2]-A[b+2]),Math.hypot(A[c]-A[b],A[c+1]-A[b+1],A[c+2]-A[b+2]),Math.hypot(A[a]-A[c],A[a+1]-A[c+1],A[a+2]-A[c+2]))/.18),1,16);
+    for(let j=0;j<=N;j++)for(let k=0;k<=N-j;k++){const p=j/N,q=k/N,r=1-p-q,x=A[a]*r+A[b]*p+A[c]*q,y=A[a+1]*r+A[b+1]*p+A[c+1]*q,z=A[a+2]*r+A[b+2]*p+A[c+2]*q,h=Math.round(x/.16)+','+Math.round(y/.16)+','+Math.round(z/.16);if(!seen.has(h)){seen.add(h);S.push(x,y,z)}}}
+  SURF.set(g,S=new Float32Array(S));return S}
+const shieldParts=T=>{const L=T.H.parts.filter(p=>p.def&&!p.lost&&p.g.visible).map(p=>p.g);return L.length?L:undefined};
+// ---- treading on a robot that lies: the foot comes down on his body, not on the road beside it ----
+// F.P.stp: whom, where on him (from his own place) and how high his armour is there. His trunk lies behind the place of his feet; whoever comes from the feet treads on a leg.
+// the place on the outer face of T's shields that something at p, going the way d (level), has struck: of the plates in its line the one nearest to where it came from
+const _shB=new V3();
+function shieldFace(T,p,d,out){const L=shieldParts(T);if(!L)return null;const h=Math.hypot(d.x,d.z)||1,dx=d.x/h,dz=d.z/h,r=.3*T.H.HSC;let best=1e9,ok=false;for(const g of L){g.updateMatrixWorld(true);g.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position||o.material&&o.material.transparent)return;const S=surfPts(o.geometry),e=o.matrixWorld.elements;
+    for(let i=0;i<S.length;i+=3){const u=S[i],v=S[i+1],w=S[i+2],x=e[0]*u+e[4]*v+e[8]*w+e[12],y=e[1]*u+e[5]*v+e[9]*w+e[13],z=e[2]*u+e[6]*v+e[10]*w+e[14],a=(x-p.x)*dx+(z-p.z)*dz,q=Math.hypot(x-p.x-a*dx,y-p.y,z-p.z-a*dz),k=q<r?a-1e3:q+a*.05;if(k<best){best=k;ok=true;out.set(x,y,z)}}})}
+  return ok?out:null}
+// a blow that a shield stops: each fist, or each of the two blades, one after the other
+function blkStep(E){const g=E.A.edg;E.cut||(E.n=1);if(E.cut&&E.n===1&&E.t<.05)return false;const M=E.A.P.ms||1,q=E.cut&&E.n?-M:M;let e=null;if(g&&g.n){if(E.cut)e=g.n['blade'+q];else{let sp=-1;for(const n of E.L)for(const j of[1,-1]){const c=g.n[n+j],o=g.o&&g.o[n+j],v=c&&o?c.b.distanceTo(o.b):0;if(c&&v>sp){sp=v;e=c}}}}
+  if(e)_shB.copy(e.b);else _shB.set(E.x,E.y,E.z);
+  {/* on the full face of the shield he is nearest to, not on its rim or in the slit */const T=E.T,f=fwd(T),h=T.H.HSC,t=T.P.pos,x=(_shB.x-t.x)*f.z-(_shB.z-t.z)*f.x,w=clamp(Math.abs(x),.75*h,1.6*h)*(Math.sign(x)||1)-x;_shB.x+=f.z*w;_shB.z-=f.x*w;_shB.y=clamp(_shB.y,t.y+3*h,t.y+5.6*h)}
+  const fT=fwd(E.T),p=shieldFace(E.T,_shB,{x:-fT.x,z:-fT.z},_twD)||_twD.set(E.x,E.y,E.z);meleeSparks(p.x,p.y,p.z,-E.dir.x*.6,.35,-E.dir.z*.6,E.amt,false,E.T);if(E.n)try{clank(300,0,.08)}catch(_){}return++E.n>1}
+// how far in front of him a robot holds his shields (0: none up, or F is not before them)
+function guardFront(F,T){const P=T.P;if(P.state!=='guard'||(P.dfa||0)<.7||P.hp<=0||!T.H.DARMS.length)return 0;const f=fwd(T),dx=F.P.pos.x-P.pos.x,dz=F.P.pos.z-P.pos.z;return dx*f.x+dz*f.z>.55*Math.hypot(dx,dz)&&Math.abs(F.P.pos.y-P.pos.y)<4?3.1*T.H.HSC:0}
+// nobody stands inside the shields: he comes up to them slowly enough not to be thrown back when they swing out
+const sgap=(A,B)=>{const g=A.P.mode!=='robot'||B.P.mode!=='robot'?0:Math.max(guardFront(A,B),guardFront(B,A));if(!g)return 0;const d=Math.hypot(A.P.pos.x-B.P.pos.x,A.P.pos.z-B.P.pos.z);return Math.min(g+1.2*Math.min(A.H.HSC,B.H.HSC),d+.16)};
+const guardMeets=(F,T,r)=>{const g=guardFront(F,T);return g>0&&Math.hypot(F.P.pos.x-T.P.pos.x,F.P.pos.z-T.P.pos.z)<g+r+.4*F.H.HSC};
+// stopped by a shield: fist or blade springs back off it (as far as it has gone in), it does not stay stuck in it. r: how far ahead of him the limb is
+function shieldBack(F,T,f,r){const P=F.P,g=guardFront(F,T);if(!g)return;const n=clamp(g+r-Math.hypot(P.pos.x-T.P.pos.x,P.pos.z-T.P.pos.z),.4,4.5);P.bnc=time+.3;P.vel.set(-f.x*n*4.2,0,-f.z*n*4.2)}
+const STMP={k0:.7,k1:3.4,far:1.02};
+const stpLies=T=>T.P.fall>.9&&(T.P.state==='down'||T.P.state==='getup')&&T.H.root.visible;
+function stompAt(F){const P=F.P;P.stp=null;if(P.mv!=='stomp'||P.state!=='atkH')return;let b=null,bd=1e9;
+  for(const T of opponentsOf(F)){if(!stpLies(T)||Math.abs(T.P.pos.y-P.pos.y)>2)continue;const f=fwd(T),s=T.H.HSC,tp=T.P.pos,k=clamp(((tp.x-P.pos.x)*f.x+(tp.z-P.pos.z)*f.z)/s,STMP.k0,STMP.k1),x=-f.x*k*s,z=-f.z*k*s,d=Math.hypot(tp.x+x-P.pos.x,tp.z+z-P.pos.z);if(d<bd){bd=d;b={T,x,z,y:0}}}
+  if(!b||bd>6.5*F.H.HSC)return;const T=b.T,r=.5*F.H.HSC;let top=-1e9;T.H.root.updateMatrixWorld(true);
+  T.H.root.traverseVisible(o=>{if(!o.isMesh||!o.geometry.attributes.position||o.material&&o.material.transparent)return;const A=o.geometry.attributes.position.array,e=o.matrixWorld.elements,n=A.length/3;for(let i=0,st=Math.max(1,n/250|0);i<n;i+=st){const u=A[i*3],v=A[i*3+1],w=A[i*3+2],y=e[1]*u+e[5]*v+e[9]*w+e[13];if(y>top&&Math.hypot(e[0]*u+e[4]*v+e[8]*w+e[12]-T.P.pos.x-b.x,e[2]*u+e[6]*v+e[10]*w+e[14]-T.P.pos.z-b.z)<r)top=y}});
+  b.y=top>-1e8?clamp(top-T.P.pos.y,0,1.9*T.H.HSC):.8*T.H.HSC;P.stp=b}
+// up to him, turned so that the striking foot (which stands beside the middle of the body) is in line with the place; the foot itself: aftFoot (19d)
+function stompGo(F,dt,left){const P=F.P,b=P.stp;if(!b)return false;if(!stpLies(b.T)){P.stp=null;return false}const A=aftOf(F),U=aftU(F),dx=b.T.P.pos.x+b.x-P.pos.x,dz=b.T.P.pos.z+b.z-P.pos.z,d=Math.hypot(dx,dz)||1,lat=clamp((A.lat+.1*U)/Math.max(d,U),0,.8),want=Math.hypot(STMP.far*U,A.lat);
+  P.face=lerpAng(P.face,Math.atan2(dx,dz)-(P.ms||1)*Math.asin(lat),1-Math.exp(-22*dt));const v=left>0?clamp((d-want)/Math.max(left,.03),-9,15*F.H.HSC):0;P.vel.x=dx/d*v;P.vel.z=dz/d*v;return true}
+const stompOn=(A,B)=>!!(A.P.stp&&A.P.stp.T===B&&A.P.state==='atkH'||B.P.stp&&B.P.stp.T===A&&B.P.state==='atkH');
+// blows whose fist passes beside a target straight ahead: he turns a little so that it goes where the enemy stands [Slabshot, the others]
+const TURNB={upper:[.72,.4],legHit:[-.42,0]};
+function aimBlow(F){const P=F.P,t=TURNB[P.mv];stompAt(F);{const O=opp(F);if(O&&guardFront(F,O)&&!(P.state==='atkH'&&!HMV[P.mv].arm)){/* at one of the two shields, not at the slit between them */const f=fwd(O),s=O.H.HSC,k=-(P.ms||1)*1.1*s;P.face=Math.atan2(O.P.pos.x+f.x*2*s+Math.cos(P.face)*k-P.pos.x,O.P.pos.z+f.z*2*s-Math.sin(P.face)*k-P.pos.z);return}}if(!t||P.state!=='atkH')return;P.face-=t[F.H.MIX?0:1]*(P.mv==='legHit'?P.legSide||1:P.ms||1)}
 // have the blades passed T since the last frame? (the spinning cut strikes each enemy as a blade goes by)
 function bladePass(F,T){const g=F.edg,tp=T.P.pos,R=1.25*T.H.HSC;if(!g||!g.o)return true;for(const q of[1,-1]){const e=g.n['blade'+q],o=g.o['blade'+q];if(!e||!o)continue;for(let i=1;i<=4;i++){_twA.lerpVectors(o.a,e.a,i/4);_twB.lerpVectors(o.b,e.b,i/4);const dx=_twB.x-_twA.x,dz=_twB.z-_twA.z,t=clamp(((tp.x-_twA.x)*dx+(tp.z-_twA.z)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(_twA.x+dx*t-tp.x,_twA.z+dz*t-tp.z)<R)return true}}return false}
 // which way, seen from A, the limb that strikes is going: 1 to A's right, -1 to the left (the flinch follows it)
@@ -10259,19 +10305,19 @@ const P_=A=>A.P.state+A.P.step;
 function edgeKeep(F){if(F.P.mode!=='robot'||!/^atk/.test(F.P.state)){F.edg=null;return}const N=F.edg&&F.edg.o||{},O={};for(const n of cutArm(F)?['blade','hand','ft','kn']:['hand','ft','kn'])for(const q of[1,-1]){if(!F.H.bn[n==='blade'?'el':n]||!F.H.bn[n==='blade'?'el':n][q])continue;const e=N[n+q]||{a:new V3(),b:new V3()};EDGE[n](F.H,q,e.a,e.b);O[n+q]=e}F.edg={n:O,o:F.edg?F.edg.n:null}}
 // after the robots have been posed, before the picture is drawn (22)
 function hitTick(dt){for(const F of FIGHTERS)edgeKeep(F);if(dt<=0)return;
-  for(let i=HITQ.length-1;i>=0;i--){const E=HITQ[i];E.t+=dt;if(E.cut?cutStep(E):blowStep(E)){HITQ.splice(i,1);if(E.go)E.go()}}}
+  for(let i=HITQ.length-1;i>=0;i--){const E=HITQ[i];E.t+=dt;if(E.blk?blkStep(E):E.cut?cutStep(E):blowStep(E)){HITQ.splice(i,1);if(E.go)E.go()}}}
 // fist, foot, knee: the limb of its kind that moves fastest is the one that strikes. It flashes when it touches, or when it comes no nearer
-function blowStep(E){const g=E.A.edg,ts=E.T.H.HSC;let b=null,sp=-1;if(g&&g.n)for(const n of E.L)for(const q of[1,-1]){const e=g.n[n+q],o=g.o&&g.o[n+q];if(!e)continue;const v=o?e.b.distanceTo(o.b):0,k=E.k[n+q]=Math.max(E.k[n+q]||0,v);if(k>sp){sp=k;b=e}}
+function blowStep(E){const g=E.A.edg,ts=E.T.H.HSC;let b=null,sp=-1;const only=/^(stomp|upper)$/.test(E.A.P.mv)&&E.A.P.state==='atkH'?E.A.P.ms:0;/* here the other limb is not to be mistaken for it */if(g&&g.n)for(const n of E.L)for(const q of[1,-1]){const e=g.n[n+q],o=g.o&&g.o[n+q];if(!e||only&&q!==only)continue;const v=o?e.b.distanceTo(o.b):0,k=E.k[n+q]=Math.max(E.k[n+q]||0,v);if(k>sp){sp=k;b=e}}
   const r=b?bodyNear(E.T,b.a,b.b,4*ts):{d:9,p:null};if(r.p&&(!E.p||r.d<E.d)){E.p=(E.p||new V3()).copy(r.p);E.d=r.d;if(r.d>.25*ts&&E.t<.06)return false}
   const p=E.p||_twC.set(E.x,E.y,E.z);meleeSparks(p.x,p.y,p.z,-E.dir.x*.5,.35,-E.dir.z*.5,E.amt,false,E.T);chips(E.T,p.x,p.y,p.z,E.dir,2);return true}
 // blades: the way of each between the two frames is walked in small steps; where it is in the armour, metal sprays
 function cutStep(E){const g=E.A.edg,ts=E.T.H.HSC,R=.3*ts,dead=E.t>TWIN.t||!g||!g.n||!g.n.blade1;
-  for(const q of[1,-1]){const k=E.k[q]||(E.k[q]={n:0,done:false,d:1e9,p:new V3(),v:new V3()});if(k.done)continue;const e=g&&g.n&&g.n['blade'+q],o=g&&g.o&&g.o['blade'+q];let on=0,near=null,nd=1e9;
+  for(const q of[1,-1]){const k=E.k[q]||(E.k[q]={n:0,done:false,d:1e9,p:new V3(),v:new V3()});if(k.done)continue;const e=g&&g.n&&g.n['blade'+q],o=g&&g.o&&g.o['blade'+q];let on=0,near=null,nd=1e9,d0=k.d;
     if(e&&o){const S=clamp(Math.ceil(e.b.distanceTo(o.b)/(.55*ts)),1,8);for(let i=1;i<=S;i++){_twA.lerpVectors(o.a,e.a,i/S);_twB.lerpVectors(o.b,e.b,i/S);const r=bodyNear(E.T,_twA,_twB,Math.max(R,Math.min(k.d,3*ts)));if(!r.p)continue;_twD.subVectors(e.b,o.b);
           if(r.d<k.d&&!k.n){k.d=r.d;k.p.copy(r.p);if(_twD.lengthSq()>1e-4)k.v.copy(_twD)}
           if(r.d<R){on++;const v=_twD.lengthSq()>1e-4?_twD.normalize():_twD.set(E.dir.x,0,E.dir.z);fxSparks(r.p.x,r.p.y,r.p.z,v.x-E.dir.x*.3,v.y+.15,v.z-E.dir.z*.3,7,17,.35,.034,E.T.P.hp>0?E.T.P.vel.x*.9:0,E.T.P.hp>0?E.T.P.vel.z*.9:0);const f=r.p.x*E.dir.x+r.p.z*E.dir.z;if(f<nd){nd=f;near=r.p.clone();k.v.copy(v)}}}}
     if(near&&!k.n)cutFlash(E,k,near);
-    if(on)k.n++;else if(k.n||dead){if(!k.n&&(k.d<.8*ts||q<0&&!E.hot))cutFlash(E,k,k.d<1e8?k.p:null);k.done=true;E.n++}
+    if(on)k.n++;else if(k.n||dead||k.d>=d0&&d0<.8*ts/* it only passed close by and is going away again */){if(!k.n&&(k.d<(.8*ts)||q<0&&!E.hot))cutFlash(E,k,k.d<1e8?k.p:null);k.done=true;E.n++}
     if(!k.done&&(k.n>3||dead)){k.done=true;E.n++}}
   return E.n>1}
 function cutFlash(E,k,p){const d=E.dir;if(!p)p=_twC.set(E.x,E.y,E.z);const v=k.v.lengthSq()>1e-6?_twA.copy(k.v).normalize():_twA.set(-d.x,.3,-d.z);k.n=k.n||0;meleeSparks(p.x,p.y,p.z,v.x-d.x*.3,v.y+.1,v.z-d.z*.3,E.amt,true,E.T);if(E.hot)try{clank(640,0,.05)}catch(e){}E.hot=1}
@@ -10304,7 +10350,7 @@ function aimPitch(F){return F.isPlayer&&started?clamp(-(camPitchV-.28)*1.35,-.8,
 function gunAim(F,m){const O=opp(F),P=F.P,dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz),f=P.aimW>.5&&gunFoe(F)?new V3(dx/(d||1),0,dz/(d||1)):fwd(F);/* guns up: the arms are on the target whichever way the legs go */
   if(F.isPlayer&&(G.free||O.P.hp<=0||d>60||(dx*f.x+dz*f.z)/(d||1)<.5)){const a=aimPitch(F);return new V3(f.x*Math.cos(a),Math.sin(a),f.z*Math.cos(a)).normalize()}
   if(!G.free&&O.P.hp>0&&d<60&&O.P.fall>.9&&O.P.K>.5&&(dx*f.x+dz*f.z)/(d||1)>.5){const q=fwd(O),s=O.H.HSC;return new V3(O.P.pos.x-q.x*2*s-m.x,O.P.pos.y+.7*s-m.y,O.P.pos.z-q.z*2*s-m.z).normalize()}// he lies: at the body, not over it
-  if(!G.free&&O.P.hp>0&&d<60&&(dx*f.x+dz*f.z)/(d||1)>.5)return new V3(O.P.pos.x-m.x,O.P.pos.y+(O.P.K<.5?1.1:2.6)*O.H.HSC-m.y,O.P.pos.z-m.z).normalize();
+  if(!G.free&&O.P.hp>0&&d<60&&(dx*f.x+dz*f.z)/(d||1)>.5)return new V3(O.P.pos.x-m.x,O.P.pos.y+(O.P.K<.5?1.1:guardFront(F,O)?3.5:2.6)*O.H.HSC-m.y,O.P.pos.z-m.z).normalize();
   let best=null,bd=45;for(const p of props){const ex=p.pos.x-P.pos.x,ez=p.pos.z-P.pos.z,e=Math.hypot(ex,ez);if(e<bd&&e>1&&(ex*f.x+ez*f.z)/e>.55){bd=e;best=p}}
   if(best)return new V3(best.pos.x-m.x,best.pos.y-m.y,best.pos.z-m.z).normalize();{const t=worldTarget(P.pos.x,P.pos.z,f.x,f.z,60);if(t)return new V3(t.x-m.x,t.y-m.y,t.z-m.z).normalize()}return new V3(f.x,-.045,f.z).normalize()}
 function faceOpp(F,k=.5){const O=opp(F),P=F.P;if((G.free||O.P.hp<=0||O.P.pos.distanceTo(P.pos)>50)&&F.isPlayer){if(F.inp.mag>.3)P.face=Math.atan2(F.inp.x,F.inp.z);return}P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),k)}
@@ -10325,7 +10371,7 @@ function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=
       if(shieldHit(T,q.x,q.y,q.z)){target=T;blocked=true;break}
       if(hitTest(T,q.x,q.y,q.z,s.big?.5:.35)){target=T;break}
     }}
-    if(target&&!blocked){_shE.copy(s.v).normalize().multiplyScalar(3.2).add(q);const c=bodyNear(target,q,_shE,1.5).p;if(c)q.copy(c)}// it bursts on the armour, not in the air before it
+    if(target){_shE.copy(s.v).normalize().multiplyScalar(3.2).add(q);const c=blocked?shieldFace(target,q,s.v,_shE):bodyNear(target,q,_shE,1.5).p;if(c)q.copy(c)}// it bursts on the armour, not in the air before it
     if(target){if(s.dmg&&s.big){burst(q.x,q.y,q.z,18,11,1.3);fireFx(q.x,q.y,q.z,2,1)}hitFx('fire',()=>damage(s.F,target,s.dmg||(s.big?7:14),new V3(dx,0,dz),blocked?'block':s.dmg&&s.big?'heavy':'chip',q.x,q.y,q.z));hit=true}
     if(!hit){for(const p of props){if(p.pos.distanceToSquared(q)<(p.r+(s.big?.9:.5))**2){hit=true;break}}if(!hit&&(breakNear(q.x,q.y,q.z,s.big?.6:.35,dx,dz,s.big?24:12)||pushCarsNear(q.x,q.y,q.z,-1.3,dx,dz,s.big?24:12)))hit=true}
     if(hit||s.life<=0){const y=Math.max(q.y,.3);strike(q.x,y,q.z,s.big?2.2:1,dx,dz,s.big?24:12,s.big?10:5);if(!target){fxImpact(q.x,y,q.z,dx,dz,s.big?1.7:1);}scene.remove(s.g);shots.splice(i,1)}}}
@@ -10340,7 +10386,7 @@ function fireConcrete(F){const H=F.H,p=H.CHUTE.p;if(!p)return;H.root.updateMatri
   sfx.conc();roundMuzzle(F,m,v);puff(m.x,m.y,m.z,5,5,1);shake=Math.max(shake,F.isPlayer?.22:.1)}
 function splat(F,x,z,blocked,y=.8){let at=null;const gy=groundAt(x,z,y+1);
   for(const O of opponentsOf(F)){const s=O.H.HSC,dx=O.P.pos.x-x,dz=O.P.pos.z-z,d=Math.hypot(dx,dz);
-    if(blocked&&d<4.2*s+1.2)damage(F,O,55,new V3(-dx/(d||1),0,-dz/(d||1)),'block',x,2,z);
+    if(blocked&&d<4.2*s+1.2){const c=shieldFace(O,_bq.set(x,y,z),_bd.set(dx,0,dz),_shE);if(c&&!at)at=[c.x,c.y,c.z,1.9*s,-dx/(d||1),-dz/(d||1)];damage(F,O,55,new V3(dx/(d||1),0,dz/(d||1)),'block',c?c.x:x,c?c.y:y,c?c.z:z)}
     else if(!blocked&&d<4.2*s+1.2&&O.P.pos.y-(O.P.gy||0)<6&&y>O.P.pos.y-2*s&&y<O.P.pos.y+7*s){damage(F,O,90,new V3(dx/(d||1),0,dz/(d||1)),'conc',O.P.pos.x,clamp(y,O.P.pos.y+.8*s,O.P.pos.y+(O.P.K<.5?1.3:3.9)*s),O.P.pos.z);const l=d||1,ux=-dx/l,uz=-dz/l,R=(O.P.K<.5?1.1:.75)*s;if(O.P.conc>0)crustHit(O,ux,uz,x,y,z);if(!at)at=[O.P.pos.x+ux*R,clamp(y,O.P.pos.y+.8*s,O.P.pos.y+(O.P.K<.5?1.3:3.9)*s),O.P.pos.z+uz*R,1.9*s,ux,uz]}
   }
   strike(x,Math.min(y,gy+3),z,4,0,0,14,8);if(y<gy+5){puff(x,gy+.3,z,16,11,1.6);fxWave(x,gy+.05,z,6)}
@@ -10571,7 +10617,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   if(a.ranged&&P.mode==='car'){i.x=ux;i.z=uz;i.mag=d>30?1:0;if(P.K<.05&&d<36)i.t=1;return}
   if(P.mode==='car'){i.x=ux;i.z=uz;i.mag=1;i.boost=d>25;if(d<18&&P.K<.05)i.t=1;return}
   if(d>(F.isPlayer?22:50)&&P.state==='move'&&Math.random()<dt*(F.isPlayer?1:.6)){i.t=1;return}/* the CPU hero of the film scene drives at them (18b) */
-  const reach=(F.kit==='mixer'?4.4:3.9)*s;let mx=0,mz=0;
+  const reach=(F.kit==='mixer'?4.4:3.9)*s+(guardFront(F,O)?2*O.H.HSC:0);let mx=0,mz=0;
   if(a.mode==='approach'){if(d>reach*.8){mx=ux;mz=uz}}
   else if(a.mode==='kite'){const r=d<11?-1:d>19?1:0;mx=ux*r;mz=uz*r}
   else{mx=-uz*a.strafe+ux*.25;mz=ux*a.strafe+uz*.25}
@@ -10843,8 +10889,8 @@ function update(dt){
   for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}cutTick(dt);corpseKeep(dt);
   // all active robots gently push one another apart
   for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
-    const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr||A.P.held||B.P.held)continue;
-    const a=A.P,b=B.P,dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=(a.mode==='car'?1.6:1.05)*A.H.HSC+(b.mode==='car'?1.6:1.05)*B.H.HSC;
+    const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr||A.P.held||B.P.held||stompOn(A,B))continue;
+    const a=A.P,b=B.P,dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=Math.max((a.mode==='car'?1.6:1.05)*A.H.HSC+(b.mode==='car'?1.6:1.05)*B.H.HSC,sgap(A,B));
     if(d<m&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const nx=dx/d,nz=dz/d,ma=massOf(A),mb=massOf(B),ia=mb/(ma+mb),ib=ma/(ma+mb),o=m-d;
       a.pos.x-=nx*o*ia;a.pos.z-=nz*o*ia;b.pos.x+=nx*o*ib;b.pos.z+=nz*o*ib;
       const vn=(b.vel.x-a.vel.x)*nx+(b.vel.z-a.vel.z)*nz;if(vn<-5&&Math.random()<.6){const s2=A.H.HSC;sparks2(a.pos.x+nx*d/2,a.pos.y+2.4*s2,a.pos.z+nz*d/2,-nz,.3,nx,Math.min(30,-vn*1.5|0),6,1)}if(vn<0){const j=-(1+.2)*vn/(1/ma+1/mb);
@@ -10874,7 +10920,7 @@ function update(dt){
 const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCount:3};
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
-function resetFighter(F,x,z,face){F.P.kb=0;F.P.faceTo=null;wreckEnd(F);F.tn=null;F.edg=null;for(let i=HITQ.length-1;i>=0;i--)if(HITQ[i].A===F||HITQ[i].T===F)HITQ.splice(i,1);if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
+function resetFighter(F,x,z,face){F.P.kb=0;F.P.faceTo=null;F.P.cbs=F.P.stp=null;F.P.bnc=0;wreckEnd(F);F.tn=null;F.edg=null;for(let i=HITQ.length-1;i>=0;i--)if(HITQ[i].A===F||HITQ[i].T===F)HITQ.splice(i,1);if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
   can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,thr:null,tfa:null,hold:null,held:null,hldT:-99,tfW:0,psT:0,cnN:0,cnT:-9,cnL:-99,thrT:-99,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,mant:0,cph:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
@@ -11301,7 +11347,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   // the round kick swings right round into him, not past his side
   if(P.state==='atkH'&&P.mv==='round'&&clipOn){const h=T.hips,w=ss(.2,.27,P.st)*(1-ss(.36,.52,P.st));if(w>0)T.hips=[h[0],h[1]-.62*w*(P.ms||1),h[2]]}
   // a tall robot strikes down at a small one instead of over his head: the arm drops towards him for the blow
-  if(P.state==='atkH'&&FISTY[P.mv]&&clipOn){const M=HMV[P.mv],O=opp(F),w=ss(M.a-.1,M.a-.025,P.st)*(1-ss(M.b,M.b+.12,P.st)),sF=F.H.HSC,sO=O.H.HSC;if(w>0&&O.P.hp>0&&(sF>sO*1.1||O.P.fall>.6)){const d=FISTY[P.mv]*sF+P.pos.y-(O.P.pos.y+(O.P.fall>.6?1.6:4.3)*sO),q=clamp(Math.atan2(d,2.2*sF),0,.8)*w,k='sh'+(P.ms||M.s),t=T[k];/* the arm alone: bent at the waist his lamps would go into the cab */if(q>.04)T[k]=[t[0]+q,t[1],t[2]]}}
+  if(P.state==='atkH'&&FISTY[P.mv]&&clipOn){const M=HMV[P.mv],O=opp(F),w=ss(M.a-.1,M.a-.025,P.st)*(1-ss(M.b,M.b+.12,P.st)),sF=F.H.HSC,sO=O.H.HSC;if(w>0&&O.P.hp>0&&(sF>sO*1.1||O.P.fall>.6)){const d=FISTY[P.mv]*sF+P.pos.y-(O.P.pos.y+(O.P.fall>.6?1.6:4.3)*sO),q=clamp(Math.atan2(d,2.2*sF),0,.8)*w,k='sh'+(P.ms||M.s),t=T[k];/* the arm alone: bent at the waist his lamps would go into the cab */if(q>.04){T[k]=[t[0]+q,t[1],t[2]];if(P.mv==='upper'){const n='el'+(P.ms||M.s),e=T[n];T[n]=[Math.min(-.15,e[0]+.9*q),e[1],e[2]]}}}}
   if(clipOn==='slashL'&&P.st>.1&&P.st<.34){const w=ss(.1,.17,P.st)*(1-ss(.24,.34,P.st)),q=(P.ms||SMV[P.mv].s)<0?1:-1;for(const k of[1,-1]){const t=T['sh'+k];T['sh'+k]=[t[0]+(k===q?-TWIN_ARM[0]:TWIN_ARM[1])*w,t[1],t[2]]}}
   // critically damped springs per joint (no sudden starts/stops); distal joints respond a little later than proximal ones
   const W0=rate*1.6,spr=(o,t,f)=>{const a=AN.get(o);if(!a)return;const om=W0*f,e=Math.exp(-om*dt);
@@ -11311,7 +11357,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   for(const s of[1,-1]){spr(bn.sh[s],T['sh'+s],1);spr(bn.el[s],T['el'+s],.88);spr(bn.hand[s],T['hand'+s],.7);spr(bn.th[s],T['th'+s],1.05);spr(bn.kn[s],T['kn'+s],.95);spr(bn.ft[s],T['ft'+s],.82)}
   {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}
   {const om=W0*1.1,e=Math.exp(-om*dt);let d=(F.hxC||0)-hx,v=F.hxV||0,cc=v+om*d;F.hxC=hx+(d+cc*dt)*e;F.hxV=(v-om*cc*dt)*e;d=(F.hzC||0)-hz;v=F.hzV||0;cc=v+om*d;F.hzC=hz+(d+cc*dt)*e;F.hzV=(v-om*cc*dt)*e}}
-const FISTY={jab:4.7,cross:4.8,hook:5.2,drive:3.9,upper:5.2},DASH_LEG=.12,LIMB_ARM=.65,TWIN_ARM=[.22,.4],BLADE_ARM=.06;
+const FISTY={jab:4.7,cross:4.8,hook:5.2,drive:3.9,upper:6.2},DASH_LEG=.12,LIMB_ARM=.65,TWIN_ARM=[.22,.4],BLADE_ARM=.06;
 const invR=new THREE.Matrix4(),offM=new THREE.Matrix4(),pp=new V3(),pq=new Q4(),ps=new V3(),_ap=new V3(),_aq=new Q4();
 const _dv2=new V3(),_UP=new V3(0,1,0),_t0=new V3(),_t1=new V3(),_t2=new V3(),_t3=new V3(),_dp=new V3(),_dq=new Q4(),_fm=new THREE.Matrix4(),_fp=new V3(),_fq=new Q4(),_fs=new V3(),_robP=new V3(),_q0=new Q4(),_q1=new Q4(),_dv=new V3(),_e0=new THREE.Euler();
 const _hA=new THREE.Matrix4(),_hB=new THREE.Matrix4(),_hC=new THREE.Matrix4(),_h1=new V3(),_h2=new V3(),_hs1=new V3(),_hs2=new V3(),_hq1=new Q4(),_hq2=new Q4();
@@ -11817,7 +11863,7 @@ function aftFoot(F,s,u,dt){const P=F.P,A=aftOf(F),U=A.U,H=F.H,r=H.root,f=A.f[s],
     if(e.alt){const o=aftRel(F,-s,_afO).z;if(e.c?A.alt:o<-.1||A.D.fw){A.alt=true;e.z=e.alt[0];e.x=e.alt[1];e.yw=e.alt[2]}}
     if(e.c&&!e.alt&&!e.run){const v=(P.vel.x*n+P.vel.z*c)/U;if(aftRel(F,-s,_afO).z-v*.2<-.15){e.z=.4;e.x=.1;e.yw=.1;e.run=1}}// still sliding: this foot goes ahead instead of only closing up
     if(e.c){const o=aftRel(F,s,_afO);if(Math.hypot(o.z-e.z,(o.x-e.x)*.8)<e.c){f.ev.shift();e=null}}
-    if(e){f.sw=e;f.t0=Math.max(e.t0,u-dt);f.x0=f.x;f.z0=f.z;f.y0=f.y;f.p0=f.p;f.yw0=f.yw}}
+    if(e){f.sw=e;f.t0=Math.max(e.t0,u-dt);f.x0=f.x;f.z0=f.z;f.y0=f.y;f.hy=0;f.p0=f.p;f.yw0=f.yw}}
   e=f.sw;
   if(e&&e.fk){// free leg: the clip has it; keep track of where the foot is
     f.fk=Math.min(1,f.fk+dt/.05);H.bn.ft[s].getWorldPosition(_afV);const down=e.land&&P.pos.y<=(P.gy||0)+.05&&u>e.t0+.08;
@@ -11825,14 +11871,14 @@ function aftFoot(F,s,u,dt){const P=F.P,A=aftOf(F),U=A.U,H=F.H,r=H.root,f=A.f[s],
     if(u>=e.t1||down){f.ev.shift();f.sw=null;if(down){at(e.land[1],e.land[0]);f.x=_afO.x;f.z=_afO.z;f.y=0;f.p=0;f.yw=yaw+s*e.land[2];f.fk=0;f.hit=1}else return aftFoot(F,s,u,dt)}
     return}
   f.fk=Math.max(0,f.fk-dt/.05);
-  if(e){const t=clamp((u-f.t0)/Math.max(.02,e.t1-f.t0),0,1),q=t-.75*Math.sin(2*PI*t)/(2*PI),left=Math.max(0,e.t1-u);at(e.x,e.z);const tx=_afO.x+P.vel.x*left,tz=_afO.z+P.vel.z*left,D=Math.hypot(tx-f.x0,tz-f.z0)/U;
-    f.x=f.x0+(tx-f.x0)*q;f.z=f.z0+(tz-f.z0)*q;f.y=f.y0*(1-ss(0,1,t))+(e.h+Math.min(.16,D*.05))*U*Math.sin(PI*Math.pow(t,e.h>.5?hv?1.9:1.25:.9));
+  if(e){const t=clamp((u-f.t0)/Math.max(.02,e.t1-f.t0),0,1),q=t-.75*Math.sin(2*PI*t)/(2*PI),left=Math.max(0,e.t1-u);at(e.x,e.z);const sb=e.st&&A.mv&&A.mv.startsWith('stomp')&&P.stp,tx=sb?sb.T.P.pos.x+sb.x:_afO.x+P.vel.x*left,tz=sb?sb.T.P.pos.z+sb.z:_afO.z+P.vel.z*left,hy=sb?Math.max(0,sb.T.P.pos.y+sb.y-r.position.y-.16*U):0,D=Math.hypot(tx-f.x0,tz-f.z0)/U;
+    f.x=f.x0+(tx-f.x0)*q;f.z=f.z0+(tz-f.z0)*q;f.y=f.y0*(1-ss(0,1,t))+hy*ss(0,.7,t)+(e.h+Math.min(.16,D*.05))*U*Math.sin(PI*Math.pow(t,e.h>.5?hv?1.9:1.25:.9));
     {const o=aftRel(F,s,_afO),z=Math.max(o.z,hv?e.z<-1?e.z:-1:-1.45);if(z!==o.z){at(o.x,z);f.x=_afO.x;f.z=_afO.z}}// never further behind than the leg is long
     let d=yaw+s*e.yw-f.yw0;d=Math.atan2(Math.sin(d),Math.cos(d));f.yw=f.yw0+d*ss(.1,.9,t);
     const push=Math.min(.55,.2+D*.2);f.p=f.p0*(1-ss(0,.3,t))+push*ss(0,.25,t)*(1-ss(.25,.7,t))-(e.h>.5?0:.16)*ss(.5,.85,t)*(1-ss(.92,1,t));
-    if(t>=1){f.sw=null;f.ev.shift();f.y=0;f.p=0;f.hit=e.st||.01}}
-  else{f.y=Math.max(0,f.y-dt*8*U);if(P.state==='atkT'){f.x+=P.vel.x*dt;f.z+=P.vel.z*dt}/* skids on with the body */// planted: fixed to the ground; past what the leg can reach it is dragged along
-    const o=aftRel(F,s,_afO),wd=A.on&&A.mv&&A.mv.startsWith('brace'),zl=hv?wd?-1.7:-.8:-1.35,zh=hv?wd?1.35:.9:1.15,z=clamp(o.z,zl,zh),x=clamp(o.x,-.06,wd?.95:.75);if(z!==o.z||x!==o.x){const sl=Math.abs(z-o.z);at(x,z);f.x=_afO.x;f.z=_afO.z;if(sl*U>dt*2.5&&Math.random()<.35)puff(f.x,r.position.y+.1,f.z,1,2.5,.45)}
+    if(t>=1){f.sw=null;f.ev.shift();f.y=f.hy=hy;f.p=0;f.hit=e.st||.01}}
+  else{if(f.hy&&!(P.stp&&A.on))f.hy=0;f.y=Math.max(f.hy||0,f.y-dt*8*U);if(P.state==='atkT'){f.x+=P.vel.x*dt;f.z+=P.vel.z*dt}/* skids on with the body */// planted: fixed to the ground; past what the leg can reach it is dragged along
+    const o=aftRel(F,s,_afO),wd=A.on&&A.mv&&A.mv.startsWith('brace'),zl=hv?wd?-1.7:-.8:-1.35,zh=hv?wd?1.35:P.stp&&A.on?1.2:.9:1.15,z=clamp(o.z,zl,zh),x=clamp(o.x,-.06,wd?.95:.75);if(z!==o.z||x!==o.x){const sl=Math.abs(z-o.z);at(x,z);f.x=_afO.x;f.z=_afO.z;if(sl*U>dt*2.5&&Math.random()<.35)puff(f.x,r.position.y+.1,f.z,1,2.5,.45)}
     // turning on the ball of the foot, heel off the ground
     let tp=0,ty=null;if(A.on&&A.D){if(s===A.S&&A.pv){const w=ss(A.a*.45,A.a,u)*(1-ss(A.a+.12,A.a+.26,u));tp=A.pv[1]*w;if(w>.01){if(f.pv0===null)f.pv0=f.yw;ty=f.pv0+angD(f.pv0,yaw+s*A.pv[0])*w}}
       else if(s===-A.S&&A.D.sy!==undefined){const w=ss(A.a*.5,A.a,u)*(1-ss(A.D.fk[1],A.D.fk[2],u));tp=A.D.sp*w;if(w>.01){if(f.pv0===null)f.pv0=f.yw;ty=f.pv0+angD(f.pv0,yaw+s*A.D.sy)*w}}}
@@ -12809,6 +12855,9 @@ function cbFallTick(dt){for(const q of CBK.used){if(q.f===1){q.t+=dt;q.w+=1.5*30
       for(const [j,cy,x,yaw] of CBREST){const c=_cbV.set(.3,cy,0).applyMatrix4(q.F),qa=new Q4().setFromRotationMatrix(q.F),qb=_cbQ.setFromRotationMatrix(_cbN.set(0,-1,0,0, 0,0,1,0, -1,0,0,0, 0,0,0,1)).premultiply(new Q4().setFromAxisAngle(_cbW.set(0,1,0),yaw));
         qa.slerp(qb,Math.min(1,u*1.15));c.set(lerp(c.x,x,u),lerp(c.y,3.4,fy)+b,lerp(c.z,0,u));_cbM.makeRotationFromQuaternion(qa).multiply(_cbN.makeTranslation(-.3,-cy,0));const E=_cbM.elements;E[12]+=c.x;E[13]+=c.y;E[14]+=c.z;cbSet(j,q.s,_cbM.premultiply(q.M))}
       if(!q.th2&&q.t>.75){q.th2=1;cbLand(q)}if(q.t>1.1)q.f=3}}
+  // struck by the top of a falling pylon he is swept out from under it while it comes down (.75 s), he does not jump there
+  for(const F of FIGHTERS){const P=F.P,c=P.cbs;if(!c)continue;const left=.72-c.q.t,[a]=cbR(P.pos.x,P.pos.z),rem=(c.r-a)*c.s;if(rem<=0||left<-.5||c.q.f!==2||P.held){P.cbs=null;continue}
+    const v=Math.min(46,rem/Math.max(left,.06));P.thr=null;P.vel.set(CBS*c.s*v,0,CBS*c.s*v)}
   let any=false;const I=CBK.rub;for(let i=0;i<260;i++){const q=CBK.R[i];if(!q.on)continue;any=true;q.vy-=30*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.a+=q.w*dt;const g=cbFloor(q.x,q.z)+q.s*.35;
     if(q.y<g){q.y=g;if(q.vy<-5){q.vy*=-.3;q.vx*=.55;q.vz*=.55;q.w*=.5}else q.on=false}else if(q.y<GAV.Y0-60){q.on=false;q.s=0}
     _cbM.compose(_cbV.set(q.x-OW2X,q.y,q.z-OW2Z),_cbQ.setFromAxisAngle(q.ax,q.a),_cbW.set(q.s,q.s*q.k,q.s*1.2));I.setMatrixAt(i,_cbM)}if(any)I.instanceMatrix.needsUpdate=true}
@@ -12817,7 +12866,7 @@ const cbBay=q=>GAV.R0+(q.i+.5)*GAV.L;
 function cbCrash(q){q.f=2;q.t=0;cbSet(4,q.s,_cbZ);const r=cbBay(q);
   for(let j=0;j<70;j++){const [x,z]=cbP(r+(Math.random()-.5)*12,q.e*(-3-Math.random()*22));cbRub(x,GAV.Y0+2+Math.random()*7,z,(Math.random()-.5)*26,2+Math.random()*11,(Math.random()-.5)*26,.3+Math.random()*Math.random()*1.5)}
   for(let j=0;j<26;j++){const [x,z]=cbP(r+(Math.random()-.5)*16,q.e*(34-j*2.3));cbSmoke(x,GAV.Y0+1+Math.random()*3,z,9+Math.random()*8,2.6+Math.random()*2,11,2.1)}
-  for(const F of FIGHTERS){const P=F.P;if(P.hp<=0)continue;const [a,b]=cbR(P.pos.x,P.pos.z),u=b*q.e;if(Math.abs(a-r)<9.5&&u<34&&u>-25&&P.pos.y<GAV.Y0+12){const s=a>r?1:-1;let A=q.by;if(!A||A===F||(A.isPlayer===F.isPlayer))A=opponentsOf(F)[0]||F;damage(A,F,75*balBig(F),new V3(CBS*s,0,CBS*s),'down',P.pos.x,P.pos.y+5,P.pos.z);const p=cbP(r+s*10,b);P.pos.x=p[0];P.pos.z=p[1]}}
+  for(const F of FIGHTERS){const P=F.P;if(P.hp<=0)continue;const [a,b]=cbR(P.pos.x,P.pos.z),u=b*q.e;if(Math.abs(a-r)<9.5&&u<34&&u>-25&&P.pos.y<GAV.Y0+12){const s=a>r?1:-1;let A=q.by;if(!A||A===F||(A.isPlayer===F.isPlayer))A=opponentsOf(F)[0]||F;damage(A,F,75*balBig(F),new V3(CBS*s,0,CBS*s),'down',P.pos.x,P.pos.y+5,P.pos.z);if(!P.held&&!P.hold)P.cbs={q,r:r+s*10,s}}}
   const [x,z]=cbP(r,q.e*5);strike(x,GAV.Y0+1,z,16,0,0,22,9);const d=cbNear(x,z);shake=Math.max(shake,clamp(1.5-d/110,.2,1.3));if(d<90)cbSlow(.9,.4);try{bnoise(2.2,.7,90,.7);tone(36,1.2,'sawtooth',.2,22);noise(.9,.5,700)}catch(e){}}
 function cbLand(q){for(const [j,cy,x,yaw] of CBREST){const p=cbP(cbBay(q),q.e*(GAV.PX+x));q.fc=q.fc||[];const c=OW2W.rb(p[0],p[1],18.4,14.2,GAV.a+yaw,GAV.Y0-1,GAV.Y0+7.4);q.fc.push(c)}shake=Math.max(shake,.4);try{sfx.slam()}catch(e){}}
 function cbMend(){for(const q of CBK.used){for(let j=0;j<5;j++)if(j!==3)cbSet(j,q.s,_cbZ);for(const I of GAV.pm){I.setMatrixAt(q.k,q.M);I.instanceMatrix.needsUpdate=true}GAV.pc[q.k].forEach((c,j)=>{physDropCol(c);[c.y0,c.h]=q.c0[j]});for(const c of q.fc||[]){physDropCol(c);for(const L of OW2W.grid.values()){const i=L.indexOf(c);if(i>=0)L.splice(i,1)}}}

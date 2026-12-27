@@ -52,6 +52,9 @@ function cbFallTick(dt){for(const q of CBK.used){if(q.f===1){q.t+=dt;q.w+=1.5*30
       for(const [j,cy,x,yaw] of CBREST){const c=_cbV.set(.3,cy,0).applyMatrix4(q.F),qa=new Q4().setFromRotationMatrix(q.F),qb=_cbQ.setFromRotationMatrix(_cbN.set(0,-1,0,0, 0,0,1,0, -1,0,0,0, 0,0,0,1)).premultiply(new Q4().setFromAxisAngle(_cbW.set(0,1,0),yaw));
         qa.slerp(qb,Math.min(1,u*1.15));c.set(lerp(c.x,x,u),lerp(c.y,3.4,fy)+b,lerp(c.z,0,u));_cbM.makeRotationFromQuaternion(qa).multiply(_cbN.makeTranslation(-.3,-cy,0));const E=_cbM.elements;E[12]+=c.x;E[13]+=c.y;E[14]+=c.z;cbSet(j,q.s,_cbM.premultiply(q.M))}
       if(!q.th2&&q.t>.75){q.th2=1;cbLand(q)}if(q.t>1.1)q.f=3}}
+  // struck by the top of a falling pylon he is swept out from under it while it comes down (.75 s), he does not jump there
+  for(const F of FIGHTERS){const P=F.P,c=P.cbs;if(!c)continue;const left=.72-c.q.t,[a]=cbR(P.pos.x,P.pos.z),rem=(c.r-a)*c.s;if(rem<=0||left<-.5||c.q.f!==2||P.held){P.cbs=null;continue}
+    const v=Math.min(46,rem/Math.max(left,.06));P.thr=null;P.vel.set(CBS*c.s*v,0,CBS*c.s*v)}
   let any=false;const I=CBK.rub;for(let i=0;i<260;i++){const q=CBK.R[i];if(!q.on)continue;any=true;q.vy-=30*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.a+=q.w*dt;const g=cbFloor(q.x,q.z)+q.s*.35;
     if(q.y<g){q.y=g;if(q.vy<-5){q.vy*=-.3;q.vx*=.55;q.vz*=.55;q.w*=.5}else q.on=false}else if(q.y<GAV.Y0-60){q.on=false;q.s=0}
     _cbM.compose(_cbV.set(q.x-OW2X,q.y,q.z-OW2Z),_cbQ.setFromAxisAngle(q.ax,q.a),_cbW.set(q.s,q.s*q.k,q.s*1.2));I.setMatrixAt(i,_cbM)}if(any)I.instanceMatrix.needsUpdate=true}
@@ -60,7 +63,7 @@ const cbBay=q=>GAV.R0+(q.i+.5)*GAV.L;
 function cbCrash(q){q.f=2;q.t=0;cbSet(4,q.s,_cbZ);const r=cbBay(q);
   for(let j=0;j<70;j++){const [x,z]=cbP(r+(Math.random()-.5)*12,q.e*(-3-Math.random()*22));cbRub(x,GAV.Y0+2+Math.random()*7,z,(Math.random()-.5)*26,2+Math.random()*11,(Math.random()-.5)*26,.3+Math.random()*Math.random()*1.5)}
   for(let j=0;j<26;j++){const [x,z]=cbP(r+(Math.random()-.5)*16,q.e*(34-j*2.3));cbSmoke(x,GAV.Y0+1+Math.random()*3,z,9+Math.random()*8,2.6+Math.random()*2,11,2.1)}
-  for(const F of FIGHTERS){const P=F.P;if(P.hp<=0)continue;const [a,b]=cbR(P.pos.x,P.pos.z),u=b*q.e;if(Math.abs(a-r)<9.5&&u<34&&u>-25&&P.pos.y<GAV.Y0+12){const s=a>r?1:-1;let A=q.by;if(!A||A===F||(A.isPlayer===F.isPlayer))A=opponentsOf(F)[0]||F;damage(A,F,75*balBig(F),new V3(CBS*s,0,CBS*s),'down',P.pos.x,P.pos.y+5,P.pos.z);const p=cbP(r+s*10,b);P.pos.x=p[0];P.pos.z=p[1]}}
+  for(const F of FIGHTERS){const P=F.P;if(P.hp<=0)continue;const [a,b]=cbR(P.pos.x,P.pos.z),u=b*q.e;if(Math.abs(a-r)<9.5&&u<34&&u>-25&&P.pos.y<GAV.Y0+12){const s=a>r?1:-1;let A=q.by;if(!A||A===F||(A.isPlayer===F.isPlayer))A=opponentsOf(F)[0]||F;damage(A,F,75*balBig(F),new V3(CBS*s,0,CBS*s),'down',P.pos.x,P.pos.y+5,P.pos.z);if(!P.held&&!P.hold)P.cbs={q,r:r+s*10,s}}}
   const [x,z]=cbP(r,q.e*5);strike(x,GAV.Y0+1,z,16,0,0,22,9);const d=cbNear(x,z);shake=Math.max(shake,clamp(1.5-d/110,.2,1.3));if(d<90)cbSlow(.9,.4);try{bnoise(2.2,.7,90,.7);tone(36,1.2,'sawtooth',.2,22);noise(.9,.5,700)}catch(e){}}
 function cbLand(q){for(const [j,cy,x,yaw] of CBREST){const p=cbP(cbBay(q),q.e*(GAV.PX+x));q.fc=q.fc||[];const c=OW2W.rb(p[0],p[1],18.4,14.2,GAV.a+yaw,GAV.Y0-1,GAV.Y0+7.4);q.fc.push(c)}shake=Math.max(shake,.4);try{sfx.slam()}catch(e){}}
 function cbMend(){for(const q of CBK.used){for(let j=0;j<5;j++)if(j!==3)cbSet(j,q.s,_cbZ);for(const I of GAV.pm){I.setMatrixAt(q.k,q.M);I.instanceMatrix.needsUpdate=true}GAV.pc[q.k].forEach((c,j)=>{physDropCol(c);[c.y0,c.h]=q.c0[j]});for(const c of q.fc||[]){physDropCol(c);for(const L of OW2W.grid.values()){const i=L.indexOf(c);if(i>=0)L.splice(i,1)}}}

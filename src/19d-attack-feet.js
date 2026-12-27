@@ -58,7 +58,7 @@ function aftFoot(F,s,u,dt){const P=F.P,A=aftOf(F),U=A.U,H=F.H,r=H.root,f=A.f[s],
     if(e.alt){const o=aftRel(F,-s,_afO).z;if(e.c?A.alt:o<-.1||A.D.fw){A.alt=true;e.z=e.alt[0];e.x=e.alt[1];e.yw=e.alt[2]}}
     if(e.c&&!e.alt&&!e.run){const v=(P.vel.x*n+P.vel.z*c)/U;if(aftRel(F,-s,_afO).z-v*.2<-.15){e.z=.4;e.x=.1;e.yw=.1;e.run=1}}// still sliding: this foot goes ahead instead of only closing up
     if(e.c){const o=aftRel(F,s,_afO);if(Math.hypot(o.z-e.z,(o.x-e.x)*.8)<e.c){f.ev.shift();e=null}}
-    if(e){f.sw=e;f.t0=Math.max(e.t0,u-dt);f.x0=f.x;f.z0=f.z;f.y0=f.y;f.p0=f.p;f.yw0=f.yw}}
+    if(e){f.sw=e;f.t0=Math.max(e.t0,u-dt);f.x0=f.x;f.z0=f.z;f.y0=f.y;f.hy=0;f.p0=f.p;f.yw0=f.yw}}
   e=f.sw;
   if(e&&e.fk){// free leg: the clip has it; keep track of where the foot is
     f.fk=Math.min(1,f.fk+dt/.05);H.bn.ft[s].getWorldPosition(_afV);const down=e.land&&P.pos.y<=(P.gy||0)+.05&&u>e.t0+.08;
@@ -66,14 +66,14 @@ function aftFoot(F,s,u,dt){const P=F.P,A=aftOf(F),U=A.U,H=F.H,r=H.root,f=A.f[s],
     if(u>=e.t1||down){f.ev.shift();f.sw=null;if(down){at(e.land[1],e.land[0]);f.x=_afO.x;f.z=_afO.z;f.y=0;f.p=0;f.yw=yaw+s*e.land[2];f.fk=0;f.hit=1}else return aftFoot(F,s,u,dt)}
     return}
   f.fk=Math.max(0,f.fk-dt/.05);
-  if(e){const t=clamp((u-f.t0)/Math.max(.02,e.t1-f.t0),0,1),q=t-.75*Math.sin(2*PI*t)/(2*PI),left=Math.max(0,e.t1-u);at(e.x,e.z);const tx=_afO.x+P.vel.x*left,tz=_afO.z+P.vel.z*left,D=Math.hypot(tx-f.x0,tz-f.z0)/U;
-    f.x=f.x0+(tx-f.x0)*q;f.z=f.z0+(tz-f.z0)*q;f.y=f.y0*(1-ss(0,1,t))+(e.h+Math.min(.16,D*.05))*U*Math.sin(PI*Math.pow(t,e.h>.5?hv?1.9:1.25:.9));
+  if(e){const t=clamp((u-f.t0)/Math.max(.02,e.t1-f.t0),0,1),q=t-.75*Math.sin(2*PI*t)/(2*PI),left=Math.max(0,e.t1-u);at(e.x,e.z);const sb=e.st&&A.mv&&A.mv.startsWith('stomp')&&P.stp,tx=sb?sb.T.P.pos.x+sb.x:_afO.x+P.vel.x*left,tz=sb?sb.T.P.pos.z+sb.z:_afO.z+P.vel.z*left,hy=sb?Math.max(0,sb.T.P.pos.y+sb.y-r.position.y-.16*U):0,D=Math.hypot(tx-f.x0,tz-f.z0)/U;
+    f.x=f.x0+(tx-f.x0)*q;f.z=f.z0+(tz-f.z0)*q;f.y=f.y0*(1-ss(0,1,t))+hy*ss(0,.7,t)+(e.h+Math.min(.16,D*.05))*U*Math.sin(PI*Math.pow(t,e.h>.5?hv?1.9:1.25:.9));
     {const o=aftRel(F,s,_afO),z=Math.max(o.z,hv?e.z<-1?e.z:-1:-1.45);if(z!==o.z){at(o.x,z);f.x=_afO.x;f.z=_afO.z}}// never further behind than the leg is long
     let d=yaw+s*e.yw-f.yw0;d=Math.atan2(Math.sin(d),Math.cos(d));f.yw=f.yw0+d*ss(.1,.9,t);
     const push=Math.min(.55,.2+D*.2);f.p=f.p0*(1-ss(0,.3,t))+push*ss(0,.25,t)*(1-ss(.25,.7,t))-(e.h>.5?0:.16)*ss(.5,.85,t)*(1-ss(.92,1,t));
-    if(t>=1){f.sw=null;f.ev.shift();f.y=0;f.p=0;f.hit=e.st||.01}}
-  else{f.y=Math.max(0,f.y-dt*8*U);if(P.state==='atkT'){f.x+=P.vel.x*dt;f.z+=P.vel.z*dt}/* skids on with the body */// planted: fixed to the ground; past what the leg can reach it is dragged along
-    const o=aftRel(F,s,_afO),wd=A.on&&A.mv&&A.mv.startsWith('brace'),zl=hv?wd?-1.7:-.8:-1.35,zh=hv?wd?1.35:.9:1.15,z=clamp(o.z,zl,zh),x=clamp(o.x,-.06,wd?.95:.75);if(z!==o.z||x!==o.x){const sl=Math.abs(z-o.z);at(x,z);f.x=_afO.x;f.z=_afO.z;if(sl*U>dt*2.5&&Math.random()<.35)puff(f.x,r.position.y+.1,f.z,1,2.5,.45)}
+    if(t>=1){f.sw=null;f.ev.shift();f.y=f.hy=hy;f.p=0;f.hit=e.st||.01}}
+  else{if(f.hy&&!(P.stp&&A.on))f.hy=0;f.y=Math.max(f.hy||0,f.y-dt*8*U);if(P.state==='atkT'){f.x+=P.vel.x*dt;f.z+=P.vel.z*dt}/* skids on with the body */// planted: fixed to the ground; past what the leg can reach it is dragged along
+    const o=aftRel(F,s,_afO),wd=A.on&&A.mv&&A.mv.startsWith('brace'),zl=hv?wd?-1.7:-.8:-1.35,zh=hv?wd?1.35:P.stp&&A.on?1.2:.9:1.15,z=clamp(o.z,zl,zh),x=clamp(o.x,-.06,wd?.95:.75);if(z!==o.z||x!==o.x){const sl=Math.abs(z-o.z);at(x,z);f.x=_afO.x;f.z=_afO.z;if(sl*U>dt*2.5&&Math.random()<.35)puff(f.x,r.position.y+.1,f.z,1,2.5,.45)}
     // turning on the ball of the foot, heel off the ground
     let tp=0,ty=null;if(A.on&&A.D){if(s===A.S&&A.pv){const w=ss(A.a*.45,A.a,u)*(1-ss(A.a+.12,A.a+.26,u));tp=A.pv[1]*w;if(w>.01){if(f.pv0===null)f.pv0=f.yw;ty=f.pv0+angD(f.pv0,yaw+s*A.pv[0])*w}}
       else if(s===-A.S&&A.D.sy!==undefined){const w=ss(A.a*.5,A.a,u)*(1-ss(A.D.fk[1],A.D.fk[2],u));tp=A.D.sp*w;if(w>.01){if(f.pv0===null)f.pv0=f.yw;ty=f.pv0+angD(f.pv0,yaw+s*A.D.sy)*w}}}

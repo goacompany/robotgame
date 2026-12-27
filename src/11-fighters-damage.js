@@ -114,16 +114,16 @@ function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.
     L.v.x*=Math.pow(.6,dt);L.v.z*=Math.pow(.6,dt);const a=L.w.length();if(a>.01){_dkV.copy(L.w).multiplyScalar(1/a);L.g.quaternion.premultiply(new Q4().setFromAxisAngle(_dkV,a*dt))}}
   else{q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}}}
 function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0||P.inv>0||G.state!=='fight'||((P.state==='down'||P.state==='getup')&&react!=='stomp'&&!(P.armLost>1&&P.legLost>1)))return false;
-  if(kind==='block'){dmg*=.1;kind='chip';clank(260,0,.12);clank(180,.05,.08);burst(hx,hy,hz,10,9,.9)}
+  const blk=kind==='block';if(blk){dmg*=.1;kind='chip';clank(260,0,.12);clank(180,.05,.08);burst(hx,hy,hz,10,9,.9)}
   // the player is the wrecking ball: enemy hits hurt less and rarely floor or stun you
   const toPl=T.isPlayer&&!A.isPlayer,_nw=performance.now()/1000;if(A.isPlayer&&!T.isPlayer){const Q=T.P,a=_nw-(Q.hitByPlT||-9);Q.hitByPl=(a<3?(Q.hitByPl||0)*(1-a/3):0)+1;Q.hitByPlT=_nw}if(toPl){A.P.atkPlT=_nw;dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.08?"down":"heavy"}
   if(P.psT>time)dmg*=.5;dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);
   // super charges from damage dealt (not from the super itself)
   const mel=HITFX===null&&A.P.mode==='robot'&&/^atk[HSAT]$/.test(A.P.state)&&P.mode==='robot';
   if(kind!=='chip')try{const c=mel&&limbTouch(A,T);if(c)panelHit(T,dmg,dir,c.x,c.y,c.z);else panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!HITFX&&cutArm(A),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot'&&!mel)chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
-  try{const amt=kind==='chip'?14:dmg;const s=T.H.HSC;let x=hx??P.pos.x,y=hy??P.pos.y+2*s,z=hz??P.pos.z;
-    if(HITFX!=='fire'&&P.mode==='robot'&&!(P.fall>.6)){/* the sparks come off the body that is hit: its near side, not the air before it */const l=clamp((x-P.pos.x)*dir.z-(z-P.pos.z)*dir.x,-.6*s,.6*s),h=Math.hypot(dir.x,dir.z)||1;x=P.pos.x+(-dir.x*.6*s+dir.z*l)/h;z=P.pos.z+(-dir.z*.6*s-dir.x*l)/h}
-    sparkHit(x,y,z,dir,amt,A,T)}catch(e){}
+  try{const amt=blk?45:kind==='chip'?14:dmg;const s=T.H.HSC;let x=hx??P.pos.x,y=hy??P.pos.y+2*s,z=hz??P.pos.z;
+    if(!blk&&HITFX!=='fire'&&P.mode==='robot'&&!(P.fall>.6)){/* the sparks come off the body that is hit: its near side, not the air before it */const l=clamp((x-P.pos.x)*dir.z-(z-P.pos.z)*dir.x,-.6*s,.6*s),h=Math.hypot(dir.x,dir.z)||1;x=P.pos.x+(-dir.x*.6*s+dir.z*l)/h;z=P.pos.z+(-dir.z*.6*s-dir.x*l)/h}
+    sparkHit(x,y,z,dir,amt,A,T);if(blk&&HITQ.length){/* it is the shield that is struck */const e=HITQ[HITQ.length-1];if(e.A===A&&e.T===T&&!e.t)e.blk=1}}catch(e){}
   if(P.hp<=0&&!P.exploded&&!(P.deathT>0))P.deathT=.5;
   if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);balStomp(A,T);return true}
   if(kind==='conc'&&P.state!=='stun'&&!(P.conc>0)){if(time<(P.concT||0))kind='heavy';else P.concT=time+(toPl?3:7)}// just freed from the concrete: the next rounds only stagger, nobody is frozen for good
@@ -151,8 +151,10 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
 const _si=new THREE.Matrix4(),_sp=new V3();
 function shieldHit(T,x,y,z){const P=T.P;if(P.state!=='guard'||(P.dfa||0)<.7)return false;
   for(const p of T.H.parts){if(!p.def)continue;_si.copy(p.g.matrixWorld).invert();_sp.set(x,y,z).applyMatrix4(_si);const sd=Math.sign(p.def.p.x);
-    if(_sp.z>-2.05&&_sp.z<1.6&&Math.hypot(_sp.x,_sp.y)<1.25&&_sp.x*sd>-.2)return true}return false}
+    if(_sp.z>-2.3&&_sp.z<1.6&&Math.hypot(_sp.x,_sp.y)<1.5&&_sp.x*sd>-.2)return true}return false}
 function segBlocked(T,a,b){for(let k=0;k<=10;k++){const t=k/10;if(shieldHit(T,a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t))return true}return false}
+// a fist or a blade comes in higher than the middle of its blow: the shield is asked at both heights
+function blowBlocked(F,T,y){const p=F.P.pos,t=T.P.pos,q=v=>segBlocked(T,{x:p.x,y:v,z:p.z},{x:t.x,y:v,z:t.z});return T.P.state==='guard'&&(guardFront(F,T)>0||q(y)||q(p.y+3.9*F.H.HSC))}
 function autoAim(F,range=7.5){const P=F.P,O=opp(F),dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz);
   if(d<range*F.H.HSC+2&&O.P.hp>0){P.face=Math.atan2(dx,dz);return}
   let best=null,bd=6.5;const f=fwd(F);for(const p of props){const ex=p.pos.x-P.pos.x,ez=p.pos.z-P.pos.z,e=Math.hypot(ex,ez);if(e<bd&&(ex*f.x+ez*f.z)/(e||1)>.2){bd=e;best=p}}
