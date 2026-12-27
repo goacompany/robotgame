@@ -209,6 +209,10 @@ Checked old against new in one frozen frame, transforming, turned back, settled:
 **V386, limbs that were cut off are drawn in groups too.** `sever` (`14`) gives a limb groups of its own (`rbAdd` with `half`), 3 to 36 draw calls fewer per limb. A loose body (limb or half) that has not stirred for 90 frames is no longer worked out each frame (`rbQuiet`, `20d`).
 Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by at most 5 of 255.
 
+**V396, no explosions from fists, blades and holds.** Every blow used to set off the fireball, flash, embers and smoke of a cannon shell (`sparkHit`), at the hands in a hold too.
+- Fire now belongs to shots only (`HITFX` `'fire'`, set in `updShots`). Fists and feet knock off a few small sparks, blades throw a thin fan along the cut, holds (`'none'`) show nothing at the hands.
+- Gone: sparks from a blade that hits nothing, the ring of fire of the jumping strike, the fireball and flash at a severed limb, fire along a body cut in half, smoke at a lost panel. The explosion of a destroyed robot is unchanged.
+
 **V395, ordinary cars are real vehicles** (`src/02b-vehicles.js`). Driving into an abandoned car used to add a lift, a random spin and a hit sound on every physics step while touching (up to 4.7 m into the air, 60 hits).
 - Body: weight, low centre of mass, four rolling wheels and a raised hull (`physVeh`); tyres grip sideways, the rear ones are locked (`vehTyres`).
 - Contact with robots and their car forms: `vehTouch`, one impulse at the point of contact shared by weight, turning both; one bang per crash (`vehBang`). Fighters' kinematic bodies no longer touch these cars. Without Rapier `vehFree` moves them with the same tyres.

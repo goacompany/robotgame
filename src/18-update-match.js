@@ -25,7 +25,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   else if(P.state==='atkA'&&P.armLost>1){P.state='move';P.step=0}
   else if(P.state==='atkA'){const A=F.ATK[P.step];P.st+=dt;const u=P.st;
     if(u>A.a&&!P.hitDone){P.hitDone=true;const f=fwd(F),bld=F.H.BLD&&F.H.BLD.c>.8,cx=P.pos.x+f.x*(bld?2.9:2.1)*s,cy=P.pos.y+2.6*s,cz=P.pos.z+f.z*(bld?2.9:2.1)*s;
-      const n=strike(cx,cy,cz,A.r*s*(bld?1.35:1),f.x,f.z,A.pow,P.step===2?9:4);if(bld){burst(cx,cy,cz,10,9,.7);bladeSfx(2)}
+      const n=strike(cx,cy,cz,A.r*s*(bld?1.35:1),f.x,f.z,A.pow,P.step===2?9:4);if(bld)bladeSfx(2);
       let hit=false;for(const T of opponentsOf(F))if(hitTest(T,cx,cy,cz,A.r*s*.8*(bld?1.4:1))){
         const bl=segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:T.P.pos.x,y:cy,z:T.P.pos.z});
         if(damage(F,T,A.dmg*(bld?1.3:1),f,bl?'block':A.down?'down':P.step===1?'heavy':'light',cx,cy,cz))hit=true;

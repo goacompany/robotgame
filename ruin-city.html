@@ -8818,7 +8818,7 @@ function tearOff(T,e,dir){const list=[e.p];if(e.pair)list.push(e.pair);
     scene.add(H0);p.g.visible=false;p.lost=true;const v=new V3(dir.x*(6+Math.random()*5)+(Math.random()-.5)*4,6+Math.random()*5,dir.z*(6+Math.random()*5)+(Math.random()-.5)*4);
     {const w=new V3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),isWheel=T.H.wheels&&T.H.wheels.some(q=>q.w&&q.w.g===p.g);
      dropPart(H0,v,w);rbAdd(DROPS[DROPS.length-1],{root:H0,wear:T.H.wear},true)}}
-  T.H.DM.lost++;const q=e.p.g.getWorldPosition(new V3());burst(q.x,q.y,q.z,22,12,1.2);puff(q.x,q.y,q.z,6,4,.8);try{clank(150,0,.2);clank(95,.04,.18)}catch(_){}}
+  T.H.DM.lost++;const q=e.p.g.getWorldPosition(new V3());burst(q.x,q.y,q.z,7,6,.6);try{clank(150,0,.2);clank(95,.04,.18)}catch(_){}}
 function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const DM=dmgInit(T),s=T.H.HSC;T.H.root.updateMatrixWorld(true);const hit=new V3(hx,hy,hz);
   crumple(T,hit,dir,dmg);if(T.P.K>.95||T.P.K<.05)shedHit(T,hit,dir,dmg)}
 function resetDamage(F){if(DENTQ.length)DENTQ=DENTQ.filter(J=>J.T!==F);wearClear(F.H);limbReset(F);const DM=F.H.DM;if(!DM)return;DM.C.length=0;
@@ -8836,7 +8836,7 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   if(P.psT>time)dmg*=.5;dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);
   // super charges from damage dealt (not from the super itself)
   if(kind!=='chip')try{panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!!(A.H&&A.H.BLD&&A.H.BLD.c>.8),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot')chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
-  try{const amt=kind==='chip'?14:dmg;sparkHit(hx??P.pos.x,hy??P.pos.y+2*T.H.HSC,hz??P.pos.z,dir,amt)}catch(e){}
+  try{const amt=kind==='chip'?14:dmg;sparkHit(hx??P.pos.x,hy??P.pos.y+2*T.H.HSC,hz??P.pos.z,dir,amt,A)}catch(e){}
   if(P.hp<=0&&!P.exploded&&!(P.deathT>0))P.deathT=.5;
   if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);balStomp(A,T);return true}
   if(kind==='conc'&&P.state!=='stun'&&!(P.conc>0)){if(time<(P.concT||0))kind='heavy';else P.concT=time+(toPl?3:7)}// just freed from the concrete: the next rounds only stagger, nobody is frozen for good
@@ -8857,7 +8857,7 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
     // repeated hits (gunfire) while already reeling: keep the same reaction going instead of restarting it and flipping sides every shot
     if(wasH){P.hurtT=Math.max(P.hurtT,P.st+hT*.6)}else{P.st=0;P.react=react||null;P.reactS=Math.random()<.5?-1:1;P.hurtT=hT}P.vel.copy(dir).multiplyScalar(kind==='heavy'?11:6);if(toPl){P.vel.multiplyScalar(.35)}if(A.isPlayer&&!T.isPlayer){P.vel.multiplyScalar(P.legLost>1?.8:2.1);P.kb=1}}
   if(!armor&&P.state!=='atkA')P.queued=false;
-  const lt=kind==='light'||kind==='chip';burst(hx,hy,hz,lt?8:16,lt?8:12,lt?.9:1.3);sfx.hit();if(!lt)sfx.slam();
+  const lt=kind==='light'||kind==='chip';if(HITFX==='fire')burst(hx,hy,hz,lt?8:16,lt?8:12,lt?.9:1.3);sfx.hit();if(!lt)sfx.slam();
   if(kind!=='chip')hitstop=Math.max(hitstop,lt?.05:.09);shake=Math.max(shake,kind==='chip'?.08:lt?.18:.4);
   if(P.hp<=0&&!G.squadBattle)koEvent(T);return true}
 // shields: a point inside either half-drum volume (guard mode only) is stopped by the shield
@@ -9179,7 +9179,7 @@ function* shedJob(J,u,dir){const T=J.T,m=u.m,g=m.geometry,fresh=!m.userData.orig
   dropPart(H0,v,new V3((r()-.5)*11,(r()-.5)*7,(r()-.5)*11));rbAdd(DROPS[DROPS.length-1],{root:H0,wear:T.H.wear},true);
   // the frame that is laid bare is scuffed; sparks along the edge
   {const L=[];for(const q of m.parent.children)if(q!==m&&q.isMesh)L.push({m:q,w:q.matrixWorld});wearHit(T,L,p,80)}
-  if(T.H.root.visible){fxSparks(p.x,p.y,p.z,nw.x*.12,.12,nw.z*.12,16,9,1,.03);puff(p.x,p.y,p.z,3,2.5,.5);try{clank(210+90*r(),0,.16);clank(120,.04,.12)}catch(_){}}}
+  if(T.H.root.visible){fxSparks(p.x,p.y,p.z,nw.x*.12,.12,nw.z*.12,6,6,.9,.02);try{clank(210+90*r(),0,.16);clank(120,.04,.12)}catch(_){}}}
 // the rim of the plate leaves the frame
 const shedMk=o=>(o.userData.orig||o.geometry).userData.mk||'',shedFr=m=>{const k=shedMk(m),f={ac:'c',ag:'s',am:'m'}[k.slice(0,2)]+k.slice(2);return m.parent.children.find(o=>o.isMesh&&shedMk(o)===f)};
 function* shedFrame(J,u){const m=shedFr(u.m);if(!m||!m.geometry.userData.pid)return;const g=m.geometry,fresh=!m.userData.orig;const D=g.userData.pid,at=g.attributes,I=g.index?g.index.array:null,[a,b]=crumpleTris(g),st=[];
@@ -9286,7 +9286,7 @@ function* chestJob(J,p,ms,sd,up){const T=J.T,bn=T.H.bn.chest,c=T.H.DM.ch;T.H.roo
   scene.add(H0);const r=Math.random,f=_cnrQ.setFromRotationMatrix(_cnrM.extractRotation(bn.matrixWorld)),out=new V3(sd*(3+2*r()),0,3+2*r()).applyQuaternion(f);out.y=4+3*r();
   dropPart(H0,out,new V3((r()-.5)*8,(r()-.5)*7,(r()-.5)*8));rbAdd(DROPS[DROPS.length-1],{root:H0,wear:T.H.wear},true);
   {const L=ms.map(m=>({m,w:m.matrixWorld}));for(const i of[1,K.length-3]){v.set(sd*(K[i][1]-.08),K[i][0],.5).applyMatrix4(bn.matrixWorld);wearHit(T,L,v,70)}}
-  if(T.H.root.visible){const q=H0.position;fxSparks(q.x,q.y,q.z,out.x*.03,.12,out.z*.03,22,10,1,.03);puff(q.x,q.y,q.z,4,3,.6);try{clank(170+60*r(),0,.18);clank(95,.05,.15)}catch(_){}}}
+  if(T.H.root.visible){const q=H0.position;fxSparks(q.x,q.y,q.z,out.x*.03,.12,out.z*.03,8,7,.9,.022);try{clank(170+60*r(),0,.18);clank(95,.05,.15)}catch(_){}}}
 await ldStep(0.46);
 // ---------- the car front on the chest dents part by part ----------
 // A blow on it does not fold it as one sheet: every lamp, grille, bumper bar and the number plate goes in and tips by itself (one that is hit most, its neighbours less),
@@ -9673,8 +9673,14 @@ function stnTick(dt){if(!STN.im)return;let n=0;for(const q of STN.L){if(q.t<=0)c
 await ldStep(0.50);
 // ---------- impact sparks, death explosions ----------
 function sparks2(x,y,z,dx,dy,dz,n,sp,spread){fxSparks(x,y,z,dx,dy,dz,n,sp,spread)}
-// a hit: hot flash + a spray of sparks thrown back off the struck surface
-function sparkHit(x,y,z,dir,amt){const n=Math.min(80,12+amt*.6|0);sparks2(x,y,z,-dir.x*.7,.35,-dir.z*.7,n,8+amt*.07,.9);fxHit(x,y,z,.8+Math.min(1.8,amt*.018));if(amt>30){fxEmbers(x,y,z,.6,6,1.5);fxSmoke(x,y,z,.7+amt*.008,.9,{a:.38,v:[-dir.x*2,.8,-dir.z*2]});fxLight(x,y,z,2.2,.14,26)}}
+// a hit. Fire belongs to what is shot (HITFX 'fire', set by updShots): hot flash, sparks, embers and smoke. A fist or a foot only knocks a few sparks off the
+// metal, a blade throws a thin fan of them the way it cuts, and in the hands of a hold (HITFX 'none') there is nothing at all.
+let HITFX=null;
+function hitFx(k,fn){const o=HITFX;HITFX=k;try{return fn()}finally{HITFX=o}}
+function sparkHit(x,y,z,dir,amt,A){if(HITFX==='none')return;
+  if(HITFX==='fire'){const n=Math.min(80,12+amt*.6|0);sparks2(x,y,z,-dir.x*.7,.35,-dir.z*.7,n,8+amt*.07,.9);fxHit(x,y,z,.8+Math.min(1.8,amt*.018));if(amt>30){fxEmbers(x,y,z,.6,6,1.5);fxSmoke(x,y,z,.7+amt*.008,.9,{a:.38,v:[-dir.x*2,.8,-dir.z*2]});fxLight(x,y,z,2.2,.14,26)}return}
+  const P=A&&A.P;if(P&&A.H.BLD&&A.H.BLD.c>.8&&/^atk[HSA]$/.test(P.state)){const d=P.mv==='slashDown',e=d?0:-(P.ms||1);fxSparks(x,y,z,dir.z*e-dir.x*.2,d?-.7:.12,-dir.x*e-dir.z*.2,Math.min(26,10+amt*.12),17,.15,.02);return}
+  fxSparks(x,y,z,-dir.x*.45,.3,-dir.z*.45,Math.min(18,7+amt*.12),7,.75,.022)}
 let exLight=null;const _exV=new V3();
 // smoke (or fire) at a place with a speed; sz its size when it is fully open
 function exSprite(x,y,z,vx,vy,vz,sz,life,smoke){return smoke?fxSmoke(x,y,z,sz*.95,life*1.25,{v:[vx,vy,vz]}):fxAdd('boom',x,y,z,sz*.75,life*2.2,{v:[vx,vy,vz]})}
@@ -9918,12 +9924,11 @@ function bitTick(dt){for(const B of BITS){let n=0;for(const q of B.L){if(q.t<=0)
 // ---- the moment of the cut and the seconds after it: sparks along the blade's way, arcs from end to end while they part, oil that comes in beats ----
 const CUTS=[],_cu0=new V3(),_cu1=new V3(),_cu2=new V3();
 function cutStart(T,S,L,dir,clean,dead){const c=_cu0;S.g.getWorldPosition(c);const s=S.s,q=dead?.45:1,dx=dir.x,dz=dir.z;CUTS.push({T,S,L,t:0,a:0,o:0,dead});
-  fxFlash(c.x,c.y,c.z,1.5*s,.55,.1);fxLight(c.x,c.y,c.z,3,.3,30);fxAdd('boom',c.x,c.y,c.z,.62*s,.34,{f:[1,15],e:.8,a:.7});
   // a fan of molten metal the way the blade goes, slow heavy drops of it, and a burst all round
-  fxSparks(c.x,c.y,c.z,dx,.18,dz,90*q,24,.32,.034);fxSparks(c.x,c.y,c.z,dx*.3,.5,dz*.3,46*q,11,.9,.03);const gy=groundAt(c.x,c.z,c.y+1);
-  for(let k=fxQ(22*q);k>0;k--)fxSpark(c.x,c.y,c.z,dx*fxR(1,8)+fxR(-3,3),fxR(1,7),dz*fxR(1,8)+fxR(-3,3),fxR(.9,1.9),fxR(.045,.085),{gy,g:20,d:.3});
+  fxSparks(c.x,c.y,c.z,dx,.18,dz,55*q,22,.26,.026);fxSparks(c.x,c.y,c.z,dx*.3,.5,dz*.3,16*q,8,.8,.024);const gy=groundAt(c.x,c.z,c.y+1);
+  for(let k=fxQ(12*q);k>0;k--)fxSpark(c.x,c.y,c.z,dx*fxR(1,8)+fxR(-3,3),fxR(1,7),dz*fxR(1,8)+fxR(-3,3),fxR(.9,1.9),fxR(.045,.085),{gy,g:20,d:.3});
   fxBits(c.x,c.y,c.z,dir,(clean?15:20)*q,10,.075*s);fxOil(c.x,c.y,c.z,dx,.5,dz,16*q,9);
-  for(let k=0;k<fxQ(4);k++)fxAdd('puff',c.x+fxR(-.3,.3)*s,c.y+fxR(-.2,.3)*s,c.z+fxR(-.3,.3)*s,s*fxR(.5,.9),fxR(.9,1.6),{v:[dx*fxR(.5,3),fxR(.4,1.4),dz*fxR(.5,3)],a:.6,c:[.15,.145,.14],wait:.03*k})}
+  for(let k=0;k<fxQ(2);k++)fxAdd('puff',c.x+fxR(-.3,.3)*s,c.y+fxR(-.2,.3)*s,c.z+fxR(-.3,.3)*s,s*fxR(.5,.9),fxR(.9,1.6),{v:[dx*fxR(.5,3),fxR(.4,1.4),dz*fxR(.5,3)],a:.3,c:[.15,.145,.14],wait:.03*k})}
 function cutTick(dt){bitTick(dt);for(let i=CUTS.length-1;i>=0;i--){const Q=CUTS[i],S=Q.S,g=S.g;Q.t+=dt;if(Q.t>2.4||!g.parent){CUTS.splice(i,1);continue}
     g.updateWorldMatrix(true,false);g.getWorldPosition(_cu0);_cu1.copy(_UP).applyQuaternion(g.getWorldQuaternion(_cbq));_cu0.addScaledVector(_cu1,.22*S.s);
     if(Q.L&&Q.L.g.parent&&Q.t<.3){Q.a-=dt;if(Q.a<=0){Q.a=.03;cabTip(S,_cu2);const e=new V3();cabTip(Q.L,e);if(e.distanceTo(_cu2)<1.15*S.s)fxArc(_cu2,e,.011)}}
@@ -10002,7 +10007,7 @@ function updHero(F,dt){const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fw
     if(hit||!M.air||u>M.a+.38){P.hitDone=true;const n=strike(cx,cy,cz,r,f.x,f.z,M.pow,M.kind==='down'?9:4);if(bld)bladeSfx(2);
       if(hit){if(M.kind==='down'){hitstop=Math.max(hitstop,.08);shake=Math.max(shake,.45)}else{hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.18)}try{M.arm?sfx.hit():sfx.slam()}catch(e){}}
       else if(n){sfx.hit();hitstop=.04;shake=Math.max(shake,.12)}
-      if(P.mv==='smash'||P.mv==='stomp'){puff(cx,P.pos.y+.3,cz,14,7,1.4);burst(cx,P.pos.y+.4,cz,12,8,1);fxStones(cx,P.pos.y,cz,8,8,.11)}}}
+      if(P.mv==='smash'||P.mv==='stomp'){puff(cx,P.pos.y+.3,cz,14,7,1.4);fxStones(cx,P.pos.y,cz,8,8,.11)}}}
   if(M.air&&u>.15&&P.pos.y<=(P.gy||0)+.05){puff(P.pos.x,P.pos.y+.3,P.pos.z,10,6,1.2);P.state='move';P.step=0;return}
   if(inp.a&&u>.06)P.queued=true;
   if(u>=M.b&&P.queued&&P.step===P.chain.length-2&&hldTry(F,F.H.MIX?'slam':'swing'))return;
@@ -10073,7 +10078,7 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
   else if(u<M.a+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=14||M.leap){P.vel.x=f.x*M.lunge*s;P.vel.z=f.z*M.lunge*s}else{P.vel.x*=.6;P.vel.z*=.6}}
   else P.vel.multiplyScalar(Math.pow(.02,dt));
   // blade-tip sparks through the cut
-  if(u>M.a-.08&&u<M.a+.12){const ms=P.ms||M.s,g=F.H.BL&&F.H.BL[ms];if(g&&g.visible){g.updateMatrixWorld(true);g.localToWorld(_bt.set(0,-2.1,0));burst(_bt.x,_bt.y,_bt.z,1,3,.5);if(M.spin){F.H.BL[-ms].localToWorld(_bt.set(0,-2.1,0));burst(_bt.x,_bt.y,_bt.z,1,3,.5)}}}
+  if(u>M.a-.08&&u<M.a+.12){const ms=P.ms||M.s,g=F.H.BL&&F.H.BL[ms];if(g&&g.visible){g.updateMatrixWorld(true);g.localToWorld(_bt.set(0,-2.1,0));}}
   // active window: the blade sweeps a whole arc (or thrust line) over several frames; each enemy is hit once per swing
   if(u<M.a-.05){P.hitSet=null;P.swFx=false}
   if(u>=M.a-.04&&u<M.a+.12&&!P.hitDone){if(!P.hitSet)P.hitSet=new Set();if(u>=M.a+.1)P.hitDone=true;const rch=M.reach*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch;let any=false;
@@ -10085,23 +10090,22 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
       let dmg=M.dmg;if(M.exec&&tp.hp<=balExec(T))dmg=tp.hp/(T.S.def*(F.S.atk||1))+3;
       const bl=M.blk&&segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:tp.pos.x,y:cy,z:tp.pos.z});
       if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,P.mv==='slashDown'&&(tp.state==='down'||tp.state==='getup')&&!tp.thr?'stomp':M.react)){any=true;if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6)))bisect(T,dir,!M.exec||Math.random()<.35);else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;P.pk=1;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
-    if(!P.swFx&&u>=M.a){P.swFx=true;strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);burst(cx,cy,cz,10,12,.9);bladeSfx(2);if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}
-    if(any){burst(cx,cy,cz,18,12,.9);hitstop=Math.max(hitstop,M.kind==='down'||M.pin?.09:.05);shake=Math.max(shake,M.kind==='down'?.55:.28);try{sfx.hit()}catch(e){}}}
+    if(!P.swFx&&u>=M.a){P.swFx=true;strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);bladeSfx(2);if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}
+    if(any){hitstop=Math.max(hitstop,M.kind==='down'||M.pin?.09:.05);shake=Math.max(shake,M.kind==='down'?.55:.28);try{sfx.hit()}catch(e){}}}
   // impaled: the enemy hangs on the blade, gets lifted, then the blades are ripped out
   if(P.pin&&P.pk){P.pk=0;if(hldTry(F,'skew',P.pin))return}// over his head and down behind him (18c); without room for it the enemy is only lifted
   if(P.pin){const T=P.pin,tp=T.P;if(u<.74&&tp.hp>0){const lift=ss(M.a,.66,u)*2.2*s,bx=P.pos.x+f.x*(M.reach-.2)*s,bz=P.pos.z+f.z*(M.reach-.2)*s;
       tp.state='hurt';tp.st=0;tp.hurtT=.4;tp.react='body';tp.vel.set(0,0,0);tp.vy=0;tp.wasAir=true;tp.pos.x+=(bx-tp.pos.x)*Math.min(1,dt*16);tp.pos.z+=(bz-tp.pos.z)*Math.min(1,dt*16);tp.pos.y=(P.gy||P.pos.y)+lift;tp.face=Math.atan2(-f.x,-f.z);
-      if(Math.random()<.35)burst(bx,P.pos.y+3*s+lift,bz,2,5,.6)}
+      if(Math.random()<.12)burst(bx,P.pos.y+3*s+lift,bz,2,5,.6)}
     else{tp.hurtT=0;if(tp.hp>0)damage(F,T,40,f,'down',tp.pos.x,tp.pos.y+2*T.H.HSC,tp.pos.z,'push');try{sfx.slam()}catch(e){}shake=Math.max(shake,.4);P.pin=null}}
   if(inp.a&&u>.08)P.queued=true;
   if(u>=M.b&&P.queued&&!P.pin&&P.step<P.chain.length-1){P.step++;P.mv=resolveSM(P.chain[P.step],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;steerFace(F);atkSide(F);try{sfx.swing()}catch(e){}}
   else if(u>=M.d){P.state='move';P.step=0;P.pin=null}}
-// the jumping strike lands: one blade driven into the ground, shockwave, fire and sparks all around
+// the jumping strike lands: one blade driven into the ground, shockwave, stones and a few sparks all around
 function airSlamHit(F){const P=F.P,s=F.H.HSC,f=fwd(F),M=SMV.airSlam,cx=P.pos.x+f.x*.8*s,cz=P.pos.z+f.z*.8*s,cy=P.pos.y;let any=false;
   for(const T of opponentsOf(F)){const tp=T.P,dx=tp.pos.x-cx,dz=tp.pos.z-cz,d=Math.hypot(dx,dz);if(tp.hp<=0||d>M.r*s+1.1*T.H.HSC||Math.abs(tp.pos.y-cy)>4*s)continue;
     const dir=d>.01?new V3(dx/d,0,dz/d):f;const near=d<2.4*s;if(damage(F,T,M.dmg*(near?1.4:1),dir,'down',tp.pos.x,tp.pos.y+1.5*T.H.HSC,tp.pos.z,'push')){any=true;tp.vy=Math.max(tp.vy,10)}}
-  strike(cx,cy+.5,cz,3*s,f.x,f.z,M.pow,10);burst(cx,cy+.4,cz,24,9,1.1);sparks2(cx,cy+.3,cz,0,.5,0,60,10,1.1);
-  for(let k=0;k<26;k++){const a=k/26*6.283+Math.random()*.2,r=(3.2+Math.random()*.6)*s;fireFx(cx+Math.cos(a)*r,cy+.4,cz+Math.sin(a)*r,1.4*s,2)}
+  strike(cx,cy+.5,cz,3*s,f.x,f.z,M.pow,10);sparks2(cx,cy+.3,cz,0,.5,0,18,8,.9);fxWave(cx,cy+.05,cz,5);fxStones(cx,cy,cz,12,9,.14);
   
   hitstop=Math.max(hitstop,any?.09:.05);shake=Math.max(shake,.75);try{sfx.slam();bladeSfx(2);bnoise(.4,.35,300,1)}catch(e){}}
 // cut an enemy in half down the line of the attack: two clipped copies of the robot fall apart as rigid bodies
@@ -10123,8 +10127,8 @@ function bisect(T,f,horiz){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.sp
   for(const[g,sg,cut]of halves){g.updateMatrixWorld(true);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag',cut,sg,keep:true};DEBRIS.push(nd);T.halves.push(nd);rbAdd(nd,{root:g,wear:T.H.wear},true);
     physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.42,1)],v:horiz?{x:f.x*(sg>0?6:1),y:sg>0?4.5:0,z:f.z*(sg>0?6:1)}:{x:n.x*sg*3.6+f.x*1.5,y:2.6,z:n.z*sg*3.6+f.z*1.5},w:horiz?{x:f.z*(sg>0?6:-2.5),y:(Math.random()-.5)*2,z:-f.x*(sg>0?6:-2.5)}:{x:-f.x*sg*5,y:(Math.random()-.5)*.6,z:-f.z*sg*5},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:cut?(r=>{grpSync(g)(r);g.updateMatrixWorld(true);cut.plane.copy(cut.local).applyMatrix4(g.matrixWorld)}):grpSync(g)}).retT=7}
   // the cut line: a sheet of sparks and molten drips down the middle
-  if(horiz){for(let k=0;k<8;k++){const a=k/8*6.283;burst(pos.x+Math.cos(a)*1.2*s,wy,pos.z+Math.sin(a)*1.2*s,6,9,1);fireFx(pos.x+Math.cos(a)*s,wy,pos.z+Math.sin(a)*s,1.2,1)}sparks2(pos.x,wy,pos.z,f.x,.3,f.z,60,12,1.2)}
-  else for(let y=0;y<5;y++){const yy=pos.y+(.5+y)*s;burst(pos.x,yy,pos.z,10,9,1);fireFx(pos.x+n.x*.2,yy,pos.z+n.z*.2,1.3,1)}puff(pos.x,pos.y+1,pos.z,16,7,1.6);
+  if(horiz){for(let k=0;k<8;k++){const a=k/8*6.283;burst(pos.x+Math.cos(a)*1.2*s,wy,pos.z+Math.sin(a)*1.2*s,4,8,.8)}sparks2(pos.x,wy,pos.z,f.x,.3,f.z,60,12,1.2)}
+  else for(let y=0;y<5;y++){const yy=pos.y+(.5+y)*s;burst(pos.x,yy,pos.z,7,8,.8)}
   hitstop=Math.max(hitstop,.06);shake=Math.max(shake,.7);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}
 // dual arm-blade poses (blades run along the forearms past the fists). Built from two-sword guards: the crossed
 // "X" guard, the open guard and the high/low/side guards, with fanning two-blade sweeps, twin chops and twin thrusts.
@@ -10221,7 +10225,7 @@ function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=
       if(shieldHit(T,q.x,q.y,q.z)){target=T;blocked=true;break}
       if(hitTest(T,q.x,q.y,q.z,s.big?.5:.35)){target=T;break}
     }}
-    if(target){if(s.dmg&&s.big){burst(q.x,q.y,q.z,18,11,1.3);fireFx(q.x,q.y,q.z,2,1)}damage(s.F,target,s.dmg||(s.big?7:14),new V3(dx,0,dz),blocked?'block':s.dmg&&s.big?'heavy':'chip',q.x,q.y,q.z);hit=true}
+    if(target){if(s.dmg&&s.big){burst(q.x,q.y,q.z,18,11,1.3);fireFx(q.x,q.y,q.z,2,1)}hitFx('fire',()=>damage(s.F,target,s.dmg||(s.big?7:14),new V3(dx,0,dz),blocked?'block':s.dmg&&s.big?'heavy':'chip',q.x,q.y,q.z));hit=true}
     if(!hit){for(const p of props){if(p.pos.distanceToSquared(q)<(p.r+(s.big?.9:.5))**2){hit=true;break}}if(!hit&&(breakNear(q.x,q.y,q.z,s.big?.6:.35,dx,dz,s.big?24:12)||pushCarsNear(q.x,q.y,q.z,-1.3,dx,dz,s.big?24:12)))hit=true}
     if(hit||s.life<=0){const y=Math.max(q.y,.3);strike(q.x,y,q.z,s.big?2.2:1,dx,dz,s.big?24:12,s.big?10:5);if(!target){fxImpact(q.x,y,q.z,dx,dz,s.big?1.7:1);}scene.remove(s.g);shots.splice(i,1)}}}
 const CONC_V=100,_bq=new V3(),_bd=new V3(),blobs=[],puddles=[];
@@ -10525,7 +10529,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   else if(P.state==='atkA'&&P.armLost>1){P.state='move';P.step=0}
   else if(P.state==='atkA'){const A=F.ATK[P.step];P.st+=dt;const u=P.st;
     if(u>A.a&&!P.hitDone){P.hitDone=true;const f=fwd(F),bld=F.H.BLD&&F.H.BLD.c>.8,cx=P.pos.x+f.x*(bld?2.9:2.1)*s,cy=P.pos.y+2.6*s,cz=P.pos.z+f.z*(bld?2.9:2.1)*s;
-      const n=strike(cx,cy,cz,A.r*s*(bld?1.35:1),f.x,f.z,A.pow,P.step===2?9:4);if(bld){burst(cx,cy,cz,10,9,.7);bladeSfx(2)}
+      const n=strike(cx,cy,cz,A.r*s*(bld?1.35:1),f.x,f.z,A.pow,P.step===2?9:4);if(bld)bladeSfx(2);
       let hit=false;for(const T of opponentsOf(F))if(hitTest(T,cx,cy,cz,A.r*s*.8*(bld?1.4:1))){
         const bl=segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:T.P.pos.x,y:cy,z:T.P.pos.z});
         if(damage(F,T,A.dmg*(bld?1.3:1),f,bl?'block':A.down?'down':P.step===1?'heavy':'light',cx,cy,cz))hit=true;
@@ -10953,16 +10957,16 @@ function hldHeld(F,dt){const P=F.P,h=P.held,A=h&&h.A.P;if(!h||A.state!=='atkG'||
 // comes loose without a blow (the other one was stopped, the round is over)
 function hldDrop(F){const P=F.P,h=P.held;if(h&&h.A.P.hold===h&&h.A.P.state!=='atkG')h.A.P.hold=null;P.held=null;if(P.state!=='held')return;P.state='down';P.st=0;P.react=null;P.faceTo=null;P.spinV=0;P.inv=0;if(P.fall<-.5)P.fall+=2*PI}
 // a blow within the hold: never the last one, he is still needed
-function hldHurt(F,T,n,x,y,z,f){const P=T.P,q=T.S.def*(F.S.atk||1),s=P.state;P.inv=0;const d=Math.min(n*balBig(T),(P.hp-1.6)/q);if(d<1)return;damage(F,T,d,f,'heavy',x,y,z,'body');P.state=s;P.vel.set(0,0,0);P.kb=0;P.inv=.1}
+function hldHurt(F,T,n,x,y,z,f){const P=T.P,q=T.S.def*(F.S.atk||1),s=P.state;P.inv=0;const d=Math.min(n*balBig(T),(P.hp-1.6)/q);if(d<1)return;hitFx('none',()=>damage(F,T,d,f,'heavy',x,y,z,'body'));P.state=s;P.vel.set(0,0,0);P.kb=0;P.inv=.1}
 // the blow that ends it
-function hldEnd(F,T,n,x,y,z,f,react){const P=T.P,fall=P.fall;P.held=null;P.inv=0;F.P.thrT=-99;const ok=damage(F,T,n*balBig(T),f,'down',x,y,z,react);if(!ok){P.held=null;hldDrop(T);return false}P.fall=fall;P.st=0;return true}
+function hldEnd(F,T,n,x,y,z,f,react){const P=T.P,fall=P.fall;P.held=null;P.inv=0;F.P.thrT=-99;const ok=hitFx('none',()=>damage(F,T,n*balBig(T),f,'down',x,y,z,react));if(!ok){P.held=null;hldDrop(T);return false}P.fall=fall;P.st=0;return true}
 function hldUpd(F,dt){const P=F.P,h=P.hold,s=F.H.HSC;if(!h){P.state='move';return}const D=h.D,T=h.T,t=T.P,on=t.held===h,u0=P.st;P.st+=dt;const u=P.st,k=h.k,f=h.f;
   P.vel.multiplyScalar(Math.pow(.002,dt));P.bladeT=3.2;
   if(on&&u<D.hit){// up to him, or he is shoved to where the hands meet him
     const dx=h.p.x-P.pos.x,dz=h.p.z-P.pos.z,l=Math.hypot(dx,dz)||1,rem=Math.max(D.hit-u,dt),g=l-D.d0*s;f.set(dx/l,0,dz/l);if(g>0){const v=Math.min(g/rem,42);P.vel.set(f.x*v,0,f.z*v)}else{P.vel.set(0,0,0);const m=Math.min(-g,-g*dt/rem);h.p.x+=f.x*m;h.p.z+=f.z*m}
     P.face=lerpAng(P.face,Math.atan2(f.x,f.z),1-Math.exp(-26*dt));t.face=lerpAng(t.face,Math.atan2(-f.x,-f.z),1-Math.exp(-22*dt))}
   if(on&&!h.hit&&u>=D.hit){h.hit=true;h.a0=Math.atan2(f.x,f.z);h.a1=h.a0;P.face=h.a0;const x=h.p.x-f.x*s*.7,z=h.p.z-f.z*s*.7,y=P.pos.y+4*s*(k==='slam'?.8:1);
-    if(k==='swing'||k==='slam'){hldHurt(F,T,k==='slam'?50:40,x,y,z,f);sparks2(x,y,z,f.x,.4,f.z,20,11,.8);hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.3)}
+    if(k==='swing'||k==='slam'){hldHurt(F,T,k==='slam'?50:40,x,y,z,f);hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.3)}
     if(k==='swing')h.a1=h.a0+2*PI+hldAim(F,T,h.a0)}
   if(!on){if(u<D.rel&&!h.end){h.end=1;P.st=Math.max(u,D.d-.35)}}
   else{t.face=P.face+PI;
@@ -10973,11 +10977,11 @@ function hldUpd(F,dt){const P=F.P,h=P.hold,s=F.H.HSC;if(!h){P.state='move';retur
     if(on&&u>=D.rel){const d=new V3(Math.sin(h.a1),0,Math.cos(h.a1)),x=t.pos.x,y=t.pos.y+1,z=t.pos.z;hldEnd(F,T,95,x+d.x*2*s,y,z+d.z*2*s,d,'push');try{sfx.swing();sfx.slam()}catch(e){}fxDust(P.pos.x,P.gy+.05,P.pos.z,5,.9);shake=Math.max(shake,.5);if(CB.on)cbSlow(.3,.4)}}
   else if(k==='slam'){for(const[i,q]of[[0,D.im],[1,D.rel]])if(on&&h.n===i&&u>=q){h.n++;hldQuake(F,T,h,i)}
     if(u0<1.04&&u>=1.04||u0<1.72&&u>=1.72)try{sfx.swing()}catch(e){}}
-  else if(k==='skew'){if(on&&u<D.rel){t.face=h.a0+PI;if(Math.random()<.3)burst(t.pos.x,t.pos.y+3*s,t.pos.z,2,5,.6)}
+  else if(k==='skew'){if(on&&u<D.rel){t.face=h.a0+PI;if(Math.random()<.1)burst(t.pos.x,t.pos.y+3*s,t.pos.z,2,5,.6)}
     if(on&&u>=D.rel&&!h.fly){h.fly=true;const e=T.H.root.scale.x;hldMid(T,_hlA);const ex=P.pos.x-f.x*D.to*s,ez=P.pos.z-f.z*D.to*s,ey=groundAt(ex,ez,P.pos.y+1)+.85*e,q=D.fly;h.c=_hlA.clone();h.v=new V3((ex-_hlA.x)/q,(ey-_hlA.y)/q+17*q,(ez-_hlA.z)/q);h.q0=h.ph;clank(520,0,.12);bladeSfx(2)}
     if(h.fly){P.face=h.a0+PI*ss(D.rel+.06,D.rel+D.fly,u);if(on){const q=clamp((u-D.rel)/D.fly,0,1);h.ph=h.q0+(1.45-2*PI-h.q0)*q;t.face=h.a0+PI;
         if(q>=1){t.fall=h.ph=1.45;const x=t.pos.x,z=t.pos.z,gy=groundAt(x,z,t.pos.y+1.5);t.pos.y=gy;if(hldEnd(F,T,100,x+f.x*2*s,gy+1,z+f.z*2*s,f,'crush')){t.vel.set(-f.x*7,0,-f.z*7);t.vy=3;t.faceTo=null}
-          const cx=x+f.x*2.6*s,cz=z+f.z*2.6*s;fxDust(cx,gy+.05,cz,6.5,1);fxStones(cx,gy,cz,12,9,.15);puff(cx,gy+.3,cz,10,8,1.2);sparks2(cx,gy+.4,cz,-f.x*.5,.7,-f.z*.5,26,12,.9);strike(cx,gy+1,cz,3.4*s,-f.x,-f.z,24,9);hitstop=Math.max(hitstop,.08);shake=Math.max(shake,.6);sfx.slam();sfx.crash();if(CB.on)cbSlow(.3,.4)}}}}
+          const cx=x+f.x*2.6*s,cz=z+f.z*2.6*s;fxDust(cx,gy+.05,cz,6.5,1);fxStones(cx,gy,cz,12,9,.15);puff(cx,gy+.3,cz,10,8,1.2);sparks2(cx,gy+.4,cz,-f.x*.5,.7,-f.z*.5,14,9,.8);strike(cx,gy+1,cz,3.4*s,-f.x,-f.z,24,9);hitstop=Math.max(hitstop,.08);shake=Math.max(shake,.6);sfx.slam();sfx.crash();if(CB.on)cbSlow(.3,.4)}}}}
   if(u>=D.d){P.state='move';P.step=0;P.hold=null;P.inv=Math.max(P.inv,.2);if(t.held===h)hldDrop(T)}}
 // which way he lets go: at another enemy if there is one in reach, else at a pylon or a car, else straight on (a full turn and at most a third more or less)
 function hldAim(F,T,a0){const P=F.P;let b=0,bd=9;for(const E of opponentsOf(F)){if(E===T||E.P.hp<=0)continue;const dx=E.P.pos.x-P.pos.x,dz=E.P.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d<8||d>24)continue;const q=angD(a0,Math.atan2(dx,dz));if(Math.abs(q)<Math.min(bd,2.1)){bd=Math.abs(q);b=q}}
@@ -10987,13 +10991,13 @@ function hldAim(F,T,a0){const P=F.P;let b=0,bd=9;for(const E of opponentsOf(F)){
 // the body in his hands sweeps the circle round him from direction b to a: whoever stands there is mown down
 function hldClub(F,h,b,a){const P=F.P,s=F.H.HSC;if(P.st<.62)return;for(const O of opponentsOf(F)){if(O===h.T||h.set.has(O)||O.P.hp<=0||Math.abs(O.P.pos.y-P.pos.y)>3*s)continue;const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d>6.9*s)continue;
     const q=angD(b,Math.atan2(dx,dz));if(q<-.12||q>a-b+.3)continue;h.set.add(O);const r=Math.atan2(dx,dz),dir=new V3(Math.cos(r)*.8+Math.sin(r)*.6,0,-Math.sin(r)*.8+Math.cos(r)*.6);
-    if(damage(F,O,60,dir,'down',O.P.pos.x,P.pos.y+3*s,O.P.pos.z,'side')){sparks2(O.P.pos.x,P.pos.y+3*s,O.P.pos.z,dir.x,.4,dir.z,26,13,.9);hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.4);sfx.crash()}}
+    if(damage(F,O,60,dir,'down',O.P.pos.x,P.pos.y+3*s,O.P.pos.z,'side')){hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.4);sfx.crash()}}
   h.cs=(h.cs||0)+Math.abs(a-b);if(h.cs>.5){h.cs=0;const x=Math.sin(a),z=Math.cos(a);strike(P.pos.x+x*4.4*s,P.pos.y+2.6*s,P.pos.z+z*4.4*s,2*s,z,-x,24,7)}}
 // the enemy comes down on the road like a hammer
 function hldQuake(F,T,h,last){const P=F.P,t=T.P,s=F.H.HSC,f=h.f,x=P.pos.x+f.x*5*s,z=P.pos.z+f.z*5*s,gy=P.gy||0;
   if(last){if(hldEnd(F,T,95,x,gy+1.5,z,f,'crush')){t.vel.set(0,0,0);t.vy=0;t.faceTo=null}}else hldHurt(F,T,65,x,gy+1.5,z,f);
   for(const O of opponentsOf(F)){if(O===T||O.P.hp<=0)continue;const dx=O.P.pos.x-x,dz=O.P.pos.z-z,d=Math.hypot(dx,dz)||1;if(d<4.6*s&&Math.abs(O.P.pos.y-P.pos.y)<4*s)damage(F,O,55,new V3(dx/d,0,dz/d),'down',O.P.pos.x,O.P.pos.y+2.4,O.P.pos.z,'side')}
-  strike(x,gy+1,z,4.6*s,0,0,26,12);fxWave(x,gy+.05,z,last?8:6);fxDust(x,gy+.05,z,last?8:6,1);fxStones(x,gy,z,last?18:12,11,.19);puff(x,gy+.3,z,12,9,1.4);sparks2(x,gy+.5,z,f.x*.4,.8,f.z*.4,30,13,1);if(CB.on)cbHit(x,gy+2,z,3,f.x,f.z,40,F);
+  strike(x,gy+1,z,4.6*s,0,0,26,12);fxWave(x,gy+.05,z,last?8:6);fxDust(x,gy+.05,z,last?8:6,1);fxStones(x,gy,z,last?18:12,11,.19);puff(x,gy+.3,z,12,9,1.4);sparks2(x,gy+.5,z,f.x*.4,.8,f.z*.4,14,9,.8);if(CB.on)cbHit(x,gy+2,z,3,f.x,f.z,40,F);
   hitstop=Math.max(hitstop,last?.1:.07);shake=Math.max(shake,last?.85:.6);sfx.slam();sfx.crash();if(CB.on&&last)cbSlow(.3,.45)}
 // middle of the enemy's trunk
 function hldMid(T,o){return T.H.bn.waist.getWorldPosition(o).lerp(T.H.bn.chest.getWorldPosition(_hlC),.25)}

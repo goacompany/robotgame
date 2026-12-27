@@ -88,4 +88,4 @@ function* chestJob(J,p,ms,sd,up){const T=J.T,bn=T.H.bn.chest,c=T.H.DM.ch;T.H.roo
   scene.add(H0);const r=Math.random,f=_cnrQ.setFromRotationMatrix(_cnrM.extractRotation(bn.matrixWorld)),out=new V3(sd*(3+2*r()),0,3+2*r()).applyQuaternion(f);out.y=4+3*r();
   dropPart(H0,out,new V3((r()-.5)*8,(r()-.5)*7,(r()-.5)*8));rbAdd(DROPS[DROPS.length-1],{root:H0,wear:T.H.wear},true);
   {const L=ms.map(m=>({m,w:m.matrixWorld}));for(const i of[1,K.length-3]){v.set(sd*(K[i][1]-.08),K[i][0],.5).applyMatrix4(bn.matrixWorld);wearHit(T,L,v,70)}}
-  if(T.H.root.visible){const q=H0.position;fxSparks(q.x,q.y,q.z,out.x*.03,.12,out.z*.03,22,10,1,.03);puff(q.x,q.y,q.z,4,3,.6);try{clank(170+60*r(),0,.18);clank(95,.05,.15)}catch(_){}}}
+  if(T.H.root.visible){const q=H0.position;fxSparks(q.x,q.y,q.z,out.x*.03,.12,out.z*.03,8,7,.9,.022);try{clank(170+60*r(),0,.18);clank(95,.05,.15)}catch(_){}}}

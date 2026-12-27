@@ -73,12 +73,11 @@ function bitTick(dt){for(const B of BITS){let n=0;for(const q of B.L){if(q.t<=0)
 // ---- the moment of the cut and the seconds after it: sparks along the blade's way, arcs from end to end while they part, oil that comes in beats ----
 const CUTS=[],_cu0=new V3(),_cu1=new V3(),_cu2=new V3();
 function cutStart(T,S,L,dir,clean,dead){const c=_cu0;S.g.getWorldPosition(c);const s=S.s,q=dead?.45:1,dx=dir.x,dz=dir.z;CUTS.push({T,S,L,t:0,a:0,o:0,dead});
-  fxFlash(c.x,c.y,c.z,1.5*s,.55,.1);fxLight(c.x,c.y,c.z,3,.3,30);fxAdd('boom',c.x,c.y,c.z,.62*s,.34,{f:[1,15],e:.8,a:.7});
   // a fan of molten metal the way the blade goes, slow heavy drops of it, and a burst all round
-  fxSparks(c.x,c.y,c.z,dx,.18,dz,90*q,24,.32,.034);fxSparks(c.x,c.y,c.z,dx*.3,.5,dz*.3,46*q,11,.9,.03);const gy=groundAt(c.x,c.z,c.y+1);
-  for(let k=fxQ(22*q);k>0;k--)fxSpark(c.x,c.y,c.z,dx*fxR(1,8)+fxR(-3,3),fxR(1,7),dz*fxR(1,8)+fxR(-3,3),fxR(.9,1.9),fxR(.045,.085),{gy,g:20,d:.3});
+  fxSparks(c.x,c.y,c.z,dx,.18,dz,55*q,22,.26,.026);fxSparks(c.x,c.y,c.z,dx*.3,.5,dz*.3,16*q,8,.8,.024);const gy=groundAt(c.x,c.z,c.y+1);
+  for(let k=fxQ(12*q);k>0;k--)fxSpark(c.x,c.y,c.z,dx*fxR(1,8)+fxR(-3,3),fxR(1,7),dz*fxR(1,8)+fxR(-3,3),fxR(.9,1.9),fxR(.045,.085),{gy,g:20,d:.3});
   fxBits(c.x,c.y,c.z,dir,(clean?15:20)*q,10,.075*s);fxOil(c.x,c.y,c.z,dx,.5,dz,16*q,9);
-  for(let k=0;k<fxQ(4);k++)fxAdd('puff',c.x+fxR(-.3,.3)*s,c.y+fxR(-.2,.3)*s,c.z+fxR(-.3,.3)*s,s*fxR(.5,.9),fxR(.9,1.6),{v:[dx*fxR(.5,3),fxR(.4,1.4),dz*fxR(.5,3)],a:.6,c:[.15,.145,.14],wait:.03*k})}
+  for(let k=0;k<fxQ(2);k++)fxAdd('puff',c.x+fxR(-.3,.3)*s,c.y+fxR(-.2,.3)*s,c.z+fxR(-.3,.3)*s,s*fxR(.5,.9),fxR(.9,1.6),{v:[dx*fxR(.5,3),fxR(.4,1.4),dz*fxR(.5,3)],a:.3,c:[.15,.145,.14],wait:.03*k})}
 function cutTick(dt){bitTick(dt);for(let i=CUTS.length-1;i>=0;i--){const Q=CUTS[i],S=Q.S,g=S.g;Q.t+=dt;if(Q.t>2.4||!g.parent){CUTS.splice(i,1);continue}
     g.updateWorldMatrix(true,false);g.getWorldPosition(_cu0);_cu1.copy(_UP).applyQuaternion(g.getWorldQuaternion(_cbq));_cu0.addScaledVector(_cu1,.22*S.s);
     if(Q.L&&Q.L.g.parent&&Q.t<.3){Q.a-=dt;if(Q.a<=0){Q.a=.03;cabTip(S,_cu2);const e=new V3();cabTip(Q.L,e);if(e.distanceTo(_cu2)<1.15*S.s)fxArc(_cu2,e,.011)}}

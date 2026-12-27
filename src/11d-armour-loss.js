@@ -92,7 +92,7 @@ function* shedJob(J,u,dir){const T=J.T,m=u.m,g=m.geometry,fresh=!m.userData.orig
   dropPart(H0,v,new V3((r()-.5)*11,(r()-.5)*7,(r()-.5)*11));rbAdd(DROPS[DROPS.length-1],{root:H0,wear:T.H.wear},true);
   // the frame that is laid bare is scuffed; sparks along the edge
   {const L=[];for(const q of m.parent.children)if(q!==m&&q.isMesh)L.push({m:q,w:q.matrixWorld});wearHit(T,L,p,80)}
-  if(T.H.root.visible){fxSparks(p.x,p.y,p.z,nw.x*.12,.12,nw.z*.12,16,9,1,.03);puff(p.x,p.y,p.z,3,2.5,.5);try{clank(210+90*r(),0,.16);clank(120,.04,.12)}catch(_){}}}
+  if(T.H.root.visible){fxSparks(p.x,p.y,p.z,nw.x*.12,.12,nw.z*.12,6,6,.9,.02);try{clank(210+90*r(),0,.16);clank(120,.04,.12)}catch(_){}}}
 // the rim of the plate leaves the frame
 const shedMk=o=>(o.userData.orig||o.geometry).userData.mk||'',shedFr=m=>{const k=shedMk(m),f={ac:'c',ag:'s',am:'m'}[k.slice(0,2)]+k.slice(2);return m.parent.children.find(o=>o.isMesh&&shedMk(o)===f)};
 function* shedFrame(J,u){const m=shedFr(u.m);if(!m||!m.geometry.userData.pid)return;const g=m.geometry,fresh=!m.userData.orig;const D=g.userData.pid,at=g.attributes,I=g.index?g.index.array:null,[a,b]=crumpleTris(g),st=[];

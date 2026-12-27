@@ -38,16 +38,16 @@ function hldHeld(F,dt){const P=F.P,h=P.held,A=h&&h.A.P;if(!h||A.state!=='atkG'||
 // comes loose without a blow (the other one was stopped, the round is over)
 function hldDrop(F){const P=F.P,h=P.held;if(h&&h.A.P.hold===h&&h.A.P.state!=='atkG')h.A.P.hold=null;P.held=null;if(P.state!=='held')return;P.state='down';P.st=0;P.react=null;P.faceTo=null;P.spinV=0;P.inv=0;if(P.fall<-.5)P.fall+=2*PI}
 // a blow within the hold: never the last one, he is still needed
-function hldHurt(F,T,n,x,y,z,f){const P=T.P,q=T.S.def*(F.S.atk||1),s=P.state;P.inv=0;const d=Math.min(n*balBig(T),(P.hp-1.6)/q);if(d<1)return;damage(F,T,d,f,'heavy',x,y,z,'body');P.state=s;P.vel.set(0,0,0);P.kb=0;P.inv=.1}
+function hldHurt(F,T,n,x,y,z,f){const P=T.P,q=T.S.def*(F.S.atk||1),s=P.state;P.inv=0;const d=Math.min(n*balBig(T),(P.hp-1.6)/q);if(d<1)return;hitFx('none',()=>damage(F,T,d,f,'heavy',x,y,z,'body'));P.state=s;P.vel.set(0,0,0);P.kb=0;P.inv=.1}
 // the blow that ends it
-function hldEnd(F,T,n,x,y,z,f,react){const P=T.P,fall=P.fall;P.held=null;P.inv=0;F.P.thrT=-99;const ok=damage(F,T,n*balBig(T),f,'down',x,y,z,react);if(!ok){P.held=null;hldDrop(T);return false}P.fall=fall;P.st=0;return true}
+function hldEnd(F,T,n,x,y,z,f,react){const P=T.P,fall=P.fall;P.held=null;P.inv=0;F.P.thrT=-99;const ok=hitFx('none',()=>damage(F,T,n*balBig(T),f,'down',x,y,z,react));if(!ok){P.held=null;hldDrop(T);return false}P.fall=fall;P.st=0;return true}
 function hldUpd(F,dt){const P=F.P,h=P.hold,s=F.H.HSC;if(!h){P.state='move';return}const D=h.D,T=h.T,t=T.P,on=t.held===h,u0=P.st;P.st+=dt;const u=P.st,k=h.k,f=h.f;
   P.vel.multiplyScalar(Math.pow(.002,dt));P.bladeT=3.2;
   if(on&&u<D.hit){// up to him, or he is shoved to where the hands meet him
     const dx=h.p.x-P.pos.x,dz=h.p.z-P.pos.z,l=Math.hypot(dx,dz)||1,rem=Math.max(D.hit-u,dt),g=l-D.d0*s;f.set(dx/l,0,dz/l);if(g>0){const v=Math.min(g/rem,42);P.vel.set(f.x*v,0,f.z*v)}else{P.vel.set(0,0,0);const m=Math.min(-g,-g*dt/rem);h.p.x+=f.x*m;h.p.z+=f.z*m}
     P.face=lerpAng(P.face,Math.atan2(f.x,f.z),1-Math.exp(-26*dt));t.face=lerpAng(t.face,Math.atan2(-f.x,-f.z),1-Math.exp(-22*dt))}
   if(on&&!h.hit&&u>=D.hit){h.hit=true;h.a0=Math.atan2(f.x,f.z);h.a1=h.a0;P.face=h.a0;const x=h.p.x-f.x*s*.7,z=h.p.z-f.z*s*.7,y=P.pos.y+4*s*(k==='slam'?.8:1);
-    if(k==='swing'||k==='slam'){hldHurt(F,T,k==='slam'?50:40,x,y,z,f);sparks2(x,y,z,f.x,.4,f.z,20,11,.8);hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.3)}
+    if(k==='swing'||k==='slam'){hldHurt(F,T,k==='slam'?50:40,x,y,z,f);hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.3)}
     if(k==='swing')h.a1=h.a0+2*PI+hldAim(F,T,h.a0)}
   if(!on){if(u<D.rel&&!h.end){h.end=1;P.st=Math.max(u,D.d-.35)}}
   else{t.face=P.face+PI;
@@ -58,11 +58,11 @@ function hldUpd(F,dt){const P=F.P,h=P.hold,s=F.H.HSC;if(!h){P.state='move';retur
     if(on&&u>=D.rel){const d=new V3(Math.sin(h.a1),0,Math.cos(h.a1)),x=t.pos.x,y=t.pos.y+1,z=t.pos.z;hldEnd(F,T,95,x+d.x*2*s,y,z+d.z*2*s,d,'push');try{sfx.swing();sfx.slam()}catch(e){}fxDust(P.pos.x,P.gy+.05,P.pos.z,5,.9);shake=Math.max(shake,.5);if(CB.on)cbSlow(.3,.4)}}
   else if(k==='slam'){for(const[i,q]of[[0,D.im],[1,D.rel]])if(on&&h.n===i&&u>=q){h.n++;hldQuake(F,T,h,i)}
     if(u0<1.04&&u>=1.04||u0<1.72&&u>=1.72)try{sfx.swing()}catch(e){}}
-  else if(k==='skew'){if(on&&u<D.rel){t.face=h.a0+PI;if(Math.random()<.3)burst(t.pos.x,t.pos.y+3*s,t.pos.z,2,5,.6)}
+  else if(k==='skew'){if(on&&u<D.rel){t.face=h.a0+PI;if(Math.random()<.1)burst(t.pos.x,t.pos.y+3*s,t.pos.z,2,5,.6)}
     if(on&&u>=D.rel&&!h.fly){h.fly=true;const e=T.H.root.scale.x;hldMid(T,_hlA);const ex=P.pos.x-f.x*D.to*s,ez=P.pos.z-f.z*D.to*s,ey=groundAt(ex,ez,P.pos.y+1)+.85*e,q=D.fly;h.c=_hlA.clone();h.v=new V3((ex-_hlA.x)/q,(ey-_hlA.y)/q+17*q,(ez-_hlA.z)/q);h.q0=h.ph;clank(520,0,.12);bladeSfx(2)}
     if(h.fly){P.face=h.a0+PI*ss(D.rel+.06,D.rel+D.fly,u);if(on){const q=clamp((u-D.rel)/D.fly,0,1);h.ph=h.q0+(1.45-2*PI-h.q0)*q;t.face=h.a0+PI;
         if(q>=1){t.fall=h.ph=1.45;const x=t.pos.x,z=t.pos.z,gy=groundAt(x,z,t.pos.y+1.5);t.pos.y=gy;if(hldEnd(F,T,100,x+f.x*2*s,gy+1,z+f.z*2*s,f,'crush')){t.vel.set(-f.x*7,0,-f.z*7);t.vy=3;t.faceTo=null}
-          const cx=x+f.x*2.6*s,cz=z+f.z*2.6*s;fxDust(cx,gy+.05,cz,6.5,1);fxStones(cx,gy,cz,12,9,.15);puff(cx,gy+.3,cz,10,8,1.2);sparks2(cx,gy+.4,cz,-f.x*.5,.7,-f.z*.5,26,12,.9);strike(cx,gy+1,cz,3.4*s,-f.x,-f.z,24,9);hitstop=Math.max(hitstop,.08);shake=Math.max(shake,.6);sfx.slam();sfx.crash();if(CB.on)cbSlow(.3,.4)}}}}
+          const cx=x+f.x*2.6*s,cz=z+f.z*2.6*s;fxDust(cx,gy+.05,cz,6.5,1);fxStones(cx,gy,cz,12,9,.15);puff(cx,gy+.3,cz,10,8,1.2);sparks2(cx,gy+.4,cz,-f.x*.5,.7,-f.z*.5,14,9,.8);strike(cx,gy+1,cz,3.4*s,-f.x,-f.z,24,9);hitstop=Math.max(hitstop,.08);shake=Math.max(shake,.6);sfx.slam();sfx.crash();if(CB.on)cbSlow(.3,.4)}}}}
   if(u>=D.d){P.state='move';P.step=0;P.hold=null;P.inv=Math.max(P.inv,.2);if(t.held===h)hldDrop(T)}}
 // which way he lets go: at another enemy if there is one in reach, else at a pylon or a car, else straight on (a full turn and at most a third more or less)
 function hldAim(F,T,a0){const P=F.P;let b=0,bd=9;for(const E of opponentsOf(F)){if(E===T||E.P.hp<=0)continue;const dx=E.P.pos.x-P.pos.x,dz=E.P.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d<8||d>24)continue;const q=angD(a0,Math.atan2(dx,dz));if(Math.abs(q)<Math.min(bd,2.1)){bd=Math.abs(q);b=q}}
@@ -72,13 +72,13 @@ function hldAim(F,T,a0){const P=F.P;let b=0,bd=9;for(const E of opponentsOf(F)){
 // the body in his hands sweeps the circle round him from direction b to a: whoever stands there is mown down
 function hldClub(F,h,b,a){const P=F.P,s=F.H.HSC;if(P.st<.62)return;for(const O of opponentsOf(F)){if(O===h.T||h.set.has(O)||O.P.hp<=0||Math.abs(O.P.pos.y-P.pos.y)>3*s)continue;const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(d>6.9*s)continue;
     const q=angD(b,Math.atan2(dx,dz));if(q<-.12||q>a-b+.3)continue;h.set.add(O);const r=Math.atan2(dx,dz),dir=new V3(Math.cos(r)*.8+Math.sin(r)*.6,0,-Math.sin(r)*.8+Math.cos(r)*.6);
-    if(damage(F,O,60,dir,'down',O.P.pos.x,P.pos.y+3*s,O.P.pos.z,'side')){sparks2(O.P.pos.x,P.pos.y+3*s,O.P.pos.z,dir.x,.4,dir.z,26,13,.9);hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.4);sfx.crash()}}
+    if(damage(F,O,60,dir,'down',O.P.pos.x,P.pos.y+3*s,O.P.pos.z,'side')){hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.4);sfx.crash()}}
   h.cs=(h.cs||0)+Math.abs(a-b);if(h.cs>.5){h.cs=0;const x=Math.sin(a),z=Math.cos(a);strike(P.pos.x+x*4.4*s,P.pos.y+2.6*s,P.pos.z+z*4.4*s,2*s,z,-x,24,7)}}
 // the enemy comes down on the road like a hammer
 function hldQuake(F,T,h,last){const P=F.P,t=T.P,s=F.H.HSC,f=h.f,x=P.pos.x+f.x*5*s,z=P.pos.z+f.z*5*s,gy=P.gy||0;
   if(last){if(hldEnd(F,T,95,x,gy+1.5,z,f,'crush')){t.vel.set(0,0,0);t.vy=0;t.faceTo=null}}else hldHurt(F,T,65,x,gy+1.5,z,f);
   for(const O of opponentsOf(F)){if(O===T||O.P.hp<=0)continue;const dx=O.P.pos.x-x,dz=O.P.pos.z-z,d=Math.hypot(dx,dz)||1;if(d<4.6*s&&Math.abs(O.P.pos.y-P.pos.y)<4*s)damage(F,O,55,new V3(dx/d,0,dz/d),'down',O.P.pos.x,O.P.pos.y+2.4,O.P.pos.z,'side')}
-  strike(x,gy+1,z,4.6*s,0,0,26,12);fxWave(x,gy+.05,z,last?8:6);fxDust(x,gy+.05,z,last?8:6,1);fxStones(x,gy,z,last?18:12,11,.19);puff(x,gy+.3,z,12,9,1.4);sparks2(x,gy+.5,z,f.x*.4,.8,f.z*.4,30,13,1);if(CB.on)cbHit(x,gy+2,z,3,f.x,f.z,40,F);
+  strike(x,gy+1,z,4.6*s,0,0,26,12);fxWave(x,gy+.05,z,last?8:6);fxDust(x,gy+.05,z,last?8:6,1);fxStones(x,gy,z,last?18:12,11,.19);puff(x,gy+.3,z,12,9,1.4);sparks2(x,gy+.5,z,f.x*.4,.8,f.z*.4,14,9,.8);if(CB.on)cbHit(x,gy+2,z,3,f.x,f.z,40,F);
   hitstop=Math.max(hitstop,last?.1:.07);shake=Math.max(shake,last?.85:.6);sfx.slam();sfx.crash();if(CB.on&&last)cbSlow(.3,.45)}
 // middle of the enemy's trunk
 function hldMid(T,o){return T.H.bn.waist.getWorldPosition(o).lerp(T.H.bn.chest.getWorldPosition(_hlC),.25)}
