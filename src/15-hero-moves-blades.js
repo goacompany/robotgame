@@ -78,14 +78,14 @@ function heroPose(F,setT){const P=F.P,M=HMV[P.mv]||HMV.jab,u=P.st,s=P.ms||M.s,o=
 // ---------- Chugo attack 2: blade fighting in the style of the live-action robot films ----------
 // heavy coils and full-body follow-through, leaping chops, impaling an enemy and lifting it on the blade
 const SMV={
-  slashR:{d:.56,a:.2, b:.34,s:-1,reach:3.0,hy:2.8,r:2.4,pow:22,dmg:70,kind:'heavy',react:'side',lunge:9,blk:1},
-  slashL:{d:.56,a:.2, b:.34,s:1, reach:3.0,hy:2.8,r:2.4,pow:22,dmg:70,kind:'heavy',react:'side',lunge:9,blk:1},
-  slashDown:{d:.8,a:.4, b:.6, s:-1,reach:2.9,hy:2.6,r:2.6,pow:30,dmg:105,kind:'down',react:'push',lunge:11,blk:1,leap:13},
-  sweep:{d:.95,a:.36,b:.66,s:1, reach:0,hy:2.6,r:4.9,pow:34,dmg:84,kind:'down',react:'push',lunge:0,aoe:1,spin:1},
+  slashR:{w:.02,d:.56,a:.2, b:.34,s:-1,reach:3.0,hy:2.8,r:2.4,pow:22,dmg:70,kind:'heavy',react:'side',lunge:9,blk:1},
+  slashL:{w:.02,d:.56,a:.2, b:.34,s:1, reach:3.0,hy:2.8,r:2.4,pow:22,dmg:70,kind:'heavy',react:'side',lunge:9,blk:1},
+  slashDown:{w:.07,d:.8,a:.4, b:.6, s:-1,reach:2.9,hy:2.6,r:2.6,pow:30,dmg:105,kind:'down',react:'push',lunge:11,blk:1,leap:13},
+  sweep:{w:-.07,d:.95,a:.36,b:.66,s:1, reach:0,hy:2.6,r:4.9,pow:34,dmg:84,kind:'down',react:'push',lunge:0,aoe:1,spin:1},
   heart:{d:1.0,a:.3, b:.86,s:-1,reach:3.3,hy:3.0,r:1.6,pow:20,dmg:120,kind:'heavy',react:'body',lunge:15,pin:1},
   limb: {d:.6, a:.24,b:.42,s:-1,reach:3.0,hy:1.1,r:1.9,pow:18,dmg:52,kind:'heavy',react:'side',lunge:10,limb:1},
   airSlam:{d:.7,a:99,b:.6,s:-1,reach:2.6,hy:.6,r:5.2,pow:40,dmg:120,kind:'down',react:'push',lunge:0,aoe:1,air:1},
-  cleave:{d:1.1,a:.5, b:.86,s:-1,reach:2.7,hy:2.5,r:2.5,pow:42,dmg:170,kind:'down',react:'cleave',lunge:6,exec:1,leap:9}};
+  cleave:{w:.08,d:1.1,a:.5, b:.86,s:-1,reach:2.7,hy:2.5,r:2.5,pow:42,dmg:170,kind:'down',react:'cleave',lunge:6,exec:1,leap:9}};
 function resolveSM(mv,O){if(mv==='cleave'&&!(O&&O.P.hp<=balExec(O)))return 'slashDown';return mv}
 function startSword(F){F.tgtForce=true;const P=F.P;if(P.K<.9||P.mode!=='robot')return;if(!enUse(F,1.5))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99;
   if(P.pos.y>(P.gy||0)+1.2){if(!P.blade){P.blade=true;bladeSfx(1)}P.state='atkS';P.chain=['airSlam'];P.step=0;P.mv='airSlam';P.st=0;P.hitDone=false;P.queued=false;P.pin=null;P.slamT=0;P.vy=Math.max(P.vy,6);steerFace(F);P.ms=1;try{sfx.swing()}catch(e){}return}
@@ -97,7 +97,6 @@ function startSword(F){F.tgtForce=true;const P=F.P;if(P.K<.9||P.mode!=='robot')r
   else{const C=[['slashR','slashL','heart'],['slashR','limb','slashDown'],['slashL','slashR','limb','cleave'],['limb','slashL','heart']];ch=C[hldTry(F,'skew',null,1)?Math.random()<.5?0:3:Math.random()*C.length|0].slice()}/* the hold is ready again: a chain that ends in the thrust */
   if(!P.blade){P.blade=true;bladeSfx(1)}P.bladeT=3.2;
   P.state='atkS';P.chain=ch;P.step=0;P.mv=resolveSM(ch[0],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;P.pin=null;steerFace(F);atkSide(F);try{sfx.swing()}catch(e){}}
-const _bt=new V3();
 // does this swing reach T? slashes sample a horizontal arc in front, chops a vertical arc, thrusts a straight line
 function swordReach(F,M,T,f){const P=F.P,s=F.H.HSC,ts=T.H.HSC,dx=T.P.pos.x-P.pos.x,dz=T.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);if(dd>(M.reach+2.5)*s+1.5*ts)return false;
   const r=.95*s,y0=Math.min(P.pos.y,(P.gy??P.pos.y)+1.5*s),fx=f.x,fz=f.z,rx=fz,rz=-fx,R=(M.reach+.5)*s;
@@ -112,11 +111,10 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
   if(M.spin){if(u<M.a+.3)P.face+=PI*2/(M.a+.3)*dt;P.vel.multiplyScalar(Math.pow(.03,dt))}
   else if(u<M.a+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=14||M.leap){P.vel.x=f.x*M.lunge*s;P.vel.z=f.z*M.lunge*s}else{P.vel.x*=.6;P.vel.z*=.6}}
   else P.vel.multiplyScalar(Math.pow(.02,dt));
-  // blade-tip sparks through the cut
-  if(u>M.a-.08&&u<M.a+.12){const ms=P.ms||M.s,g=F.H.BL&&F.H.BL[ms];if(g&&g.visible){g.updateMatrixWorld(true);g.localToWorld(_bt.set(0,-2.1,0));}}
   // active window: the blade sweeps a whole arc (or thrust line) over several frames; each enemy is hit once per swing
-  if(u<M.a-.05){P.hitSet=null;P.swFx=false}
-  if(u>=M.a-.04&&u<M.a+.12&&!P.hitDone){if(!P.hitSet)P.hitSet=new Set();if(u>=M.a+.1)P.hitDone=true;const rch=M.reach*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch;let any=false;
+  const uw=u-(M.w||0);// w: from the pose's clock to the moment the blades are really there
+  if(uw<M.a-.05){P.hitSet=null;P.swFx=false}
+  if(uw>=M.a-.04&&uw<M.a+.12&&!P.hitDone){if(!P.hitSet)P.hitSet=new Set();if(uw>=M.a+.1)P.hitDone=true;const rch=M.reach*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch;let any=false;
     for(const T of opponentsOf(F)){const tp=T.P,ts=T.H.HSC;if(P.hitSet.has(T)||tp.hp<=0)continue;let hitIt,dir=f;
       if(M.aoe){const dx=tp.pos.x-P.pos.x,dz=tp.pos.z-P.pos.z,dist=Math.hypot(dx,dz);hitIt=dist<M.r*s+1.1*ts&&Math.abs(tp.pos.y-P.pos.y)<4*s;if(hitIt&&dist>.01)dir=new V3(dx/dist,0,dz/dist)}
       else hitIt=swordReach(F,M,T,f);
@@ -124,7 +122,7 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
       if(M.limb&&canSever(T)){const LB=limbState(T),armOk=!LB.arm1.cut||!LB['arm-1'].cut,arm=armOk&&Math.random()<.5;limbHit(F,T,new V3(tp.pos.x,tp.pos.y+(arm?2.8:.9)*ts,tp.pos.z),f,999,{force:1,arm,low:!arm,blade:1})}
       let dmg=M.dmg;if(M.exec&&tp.hp<=balExec(T))dmg=tp.hp/(T.S.def*(F.S.atk||1))+3;
       const bl=M.blk&&segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:tp.pos.x,y:cy,z:tp.pos.z});
-      if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,P.mv==='slashDown'&&(tp.state==='down'||tp.state==='getup')&&!tp.thr?'stomp':M.react)){any=true;if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6)))bisect(T,dir,!M.exec||Math.random()<.35);else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;P.pk=1;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
+      P.cutT=T;let dm=false;try{dm=damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,P.mv==='slashDown'&&(tp.state==='down'||tp.state==='getup')&&!tp.thr?'stomp':M.react)}finally{P.cutT=null}if(dm){any=true;if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6))){const E=(F.twQ||[]).find(e=>e.T===T)||twinAdd(F,T,dir,M.dmg);E.at=tp.pos.clone();E.go=bisect(T,dir,!M.exec,P.mv==='slashR'?1:-1)}else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;P.pk=1;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
     if(!P.swFx&&u>=M.a){P.swFx=true;strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);bladeSfx(2);if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}
     if(any){hitstop=Math.max(hitstop,M.kind==='down'||M.pin?.09:.05);shake=Math.max(shake,M.kind==='down'?.55:.28);try{sfx.hit()}catch(e){}}}
   // impaled: the enemy hangs on the blade, gets lifted, then the blades are ripped out
@@ -140,31 +138,35 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
 function airSlamHit(F){const P=F.P,s=F.H.HSC,f=fwd(F),M=SMV.airSlam,cx=P.pos.x+f.x*.8*s,cz=P.pos.z+f.z*.8*s,cy=P.pos.y;let any=false;
   for(const T of opponentsOf(F)){const tp=T.P,dx=tp.pos.x-cx,dz=tp.pos.z-cz,d=Math.hypot(dx,dz);if(tp.hp<=0||d>M.r*s+1.1*T.H.HSC||Math.abs(tp.pos.y-cy)>4*s)continue;
     const dir=d>.01?new V3(dx/d,0,dz/d):f;const near=d<2.4*s;if(damage(F,T,M.dmg*(near?1.4:1),dir,'down',tp.pos.x,tp.pos.y+1.5*T.H.HSC,tp.pos.z,'push')){any=true;tp.vy=Math.max(tp.vy,10)}}
-  strike(cx,cy+.5,cz,3*s,f.x,f.z,M.pow,10);sparks2(cx,cy+.3,cz,0,.5,0,18,8,.9);fxWave(cx,cy+.05,cz,5);fxStones(cx,cy,cz,12,9,.14);
+  strike(cx,cy+.5,cz,3*s,f.x,f.z,M.pow,10);if(F.H.BLD&&F.H.BLD.c>.8)for(const k of[1,-1]){const b=twinEdge(F,k,{a:_twA,b:_twB}).b;meleeSparks(b.x,cy+.15,b.z,f.x*.5+f.z*k*.6,.8,f.z*.5-f.x*k*.6,70,true)}else sparks2(cx,cy+.3,cz,0,.5,0,18,8,.9);fxWave(cx,cy+.05,cz,5);fxStones(cx,cy,cz,12,9,.14);
   
   hitstop=Math.max(hitstop,any?.09:.05);shake=Math.max(shake,.75);try{sfx.slam();bladeSfx(2);bnoise(.4,.35,300,1)}catch(e){}}
-// cut an enemy in half down the line of the attack: two clipped copies of the robot fall apart as rigid bodies
-function bisect(T,f,horiz){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);
-  {const B=RB.F.get(T);if(B)for(const r of B.R)if(r.on)rbOff(B,r)}// parts that are drawn in groups (20d) are switched off one by one: on again, or the halves would be copied unseen
-  // vertical: down the line of the cut; horizontal: across the waist
-  const wy=horiz&&H.bn&&H.bn.waist?H.bn.waist.getWorldPosition(new V3()).y:pos.y+2*s,n=horiz?new V3(0,1,0):new V3(f.z,0,-f.x),d0=horiz?wy:n.dot(pos),orig=[];H.root.traverse(o=>{if(o.isMesh)orig.push(o)});
-  // 1 / -1: whole mesh on that side, 2: crosses the cut -> clipped into both halves, 0: hidden
-  const side=orig.map(o=>{let v=o;while(v&&v!==H.root){if(!v.visible)return 0;v=v.parent}const g=o.geometry;if(!g.boundingSphere&&g.computeBoundingSphere)g.computeBoundingSphere();
-    const bs=g.boundingSphere,c=bs?bs.center.clone().applyMatrix4(o.matrixWorld):o.getWorldPosition(new V3()),r=bs?bs.radius*o.matrixWorld.getMaxScaleOnAxis():0,dd=n.dot(c)-d0;
-    return Math.abs(dd)<r*.55?2:dd>=0?1:-1});
+// a robot cut by both blades (15b): three clipped copies of it fall apart as rigid bodies. horiz: across chest and waist; else down through both shoulders
+// It is copied as it stands when the blow lands and stays whole to the eye until both blades have been through it: the function it returns lets it fall apart
+function bisect(T,f,horiz,sd){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);
+  {const B=RB.F.get(T);if(B)for(const r of B.R)if(r.on)rbOff(B,r)}// parts that are drawn in groups (20d) are switched off one by one: on again, or the pieces would be copied unseen
+  const PC=twinPlanes(T,f,horiz,sd),orig=[];H.root.traverse(o=>{if(o.isMesh)orig.push(o)});
+  // centre and size of every mesh; null: hidden
+  const at0=orig.map(o=>{let v=o;while(v&&v!==H.root){if(!v.visible)return null;v=v.parent}const g=o.geometry;if(!g.boundingSphere&&g.computeBoundingSphere)g.computeBoundingSphere();
+    const bs=g.boundingSphere;return{c:bs?bs.center.clone().applyMatrix4(o.matrixWorld):o.getWorldPosition(new V3()),r:bs?bs.radius*o.matrixWorld.getMaxScaleOnAxis():0}});
   renderer.localClippingEnabled=true;
-  const halves=[];for(const sg of[1,-1]){const ud=[];H.root.traverse(o=>{ud.push(o.userData);o.userData={}});/* three copies userData as JSON, textures and all: that froze the game for most of a second */let g;try{g=H.root.clone(true)}finally{let q=0;H.root.traverse(o=>{o.userData=ud[q++]})}const off=sg*.12*s,plane=new THREE.Plane(n.clone().multiplyScalar(sg),-sg*(d0+off));let k=0;const CM=new Map();
-    let used=false;g.traverse(o=>{if(!o.isMesh)return;const src=orig[k],sd=side[k++];wearCopy(o,src);if(src.onBeforeRender===MECH_ON){o.onBeforeRender=MECH_ON;o.onAfterRender=src.onAfterRender}if(sd===2){used=true;const cl=m=>{let c=CM.get(m);if(!c){c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;CM.set(m,redetail(c))}return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
-    g.position.addScaledVector(n,off);scene.add(g);g.updateMatrixWorld(true);
-    // the cut plane rides with the half (clipping planes are in world space, so re-place it every frame)
-    const local=plane.clone().applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert());halves.push([g,sg,used?{plane,local}:null])}
-  H.root.visible=false;T.split=true;T.halves=[];
-  for(const[g,sg,cut]of halves){g.updateMatrixWorld(true);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag',cut,sg,keep:true};DEBRIS.push(nd);T.halves.push(nd);rbAdd(nd,{root:g,wear:T.H.wear},true);
-    physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.42,1)],v:horiz?{x:f.x*(sg>0?6:1),y:sg>0?4.5:0,z:f.z*(sg>0?6:1)}:{x:n.x*sg*3.6+f.x*1.5,y:2.6,z:n.z*sg*3.6+f.z*1.5},w:horiz?{x:f.z*(sg>0?6:-2.5),y:(Math.random()-.5)*2,z:-f.x*(sg>0?6:-2.5)}:{x:-f.x*sg*5,y:(Math.random()-.5)*.6,z:-f.z*sg*5},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:cut?(r=>{grpSync(g)(r);g.updateMatrixWorld(true);cut.plane.copy(cut.local).applyMatrix4(g.matrixWorld)}):grpSync(g)}).retT=7}
-  // the cut line: a sheet of sparks and molten drips down the middle
-  if(horiz){for(let k=0;k<8;k++){const a=k/8*6.283;burst(pos.x+Math.cos(a)*1.2*s,wy,pos.z+Math.sin(a)*1.2*s,4,8,.8)}sparks2(pos.x,wy,pos.z,f.x,.3,f.z,60,12,1.2)}
-  else for(let y=0;y<5;y++){const yy=pos.y+(.5+y)*s;burst(pos.x,yy,pos.z,7,8,.8)}
-  hitstop=Math.max(hitstop,.06);shake=Math.max(shake,.7);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}
+  const parts=[];for(const pc of PC){const ud=[];H.root.traverse(o=>{ud.push(o.userData);o.userData={}});/* three copies userData as JSON, textures and all: that froze the game for most of a second */let g;try{g=H.root.clone(true)}finally{let q=0;H.root.traverse(o=>{o.userData=ud[q++]})}
+    const PL=pc.h.map(h=>new THREE.Plane(h.n.clone(),-h.d)),CM=new Map();let k=0,used=false;
+    g.traverse(o=>{if(!o.isMesh)return;const src=orig[k],a=at0[k++];wearCopy(o,src);if(src.onBeforeRender===MECH_ON){o.onBeforeRender=MECH_ON;o.onAfterRender=src.onAfterRender}
+      // wholly on this side of a cut, wholly beyond it, or crossed by it: then the plane clips it. Always two planes, so there is one kind of shader
+      let out=!a,x=0;if(a)pc.h.forEach((h,i)=>{const d=h.n.dot(a.c)-h.d,r=a.r*.55;if(Math.abs(d)<r)x|=1<<i;else if(d<0)out=true});if(out){o.visible=false;return}if(!x)return;used=true;
+      const pl=x===3?PL:x===1?[PL[0],PL[0]]:[PL[1],PL[1]],cl=m=>{const q=m.uuid+x;let c=CM.get(q);if(!c){c=m.clone();c.clippingPlanes=pl;c.side=THREE.DoubleSide;CM.set(q,redetail(c))}return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)});
+    scene.add(g);g.updateMatrixWorld(true);
+    // the cut planes ride with the piece (clipping planes are in world space, so they are re-placed every frame)
+    const iv=new THREE.Matrix4().copy(g.matrixWorld).invert();parts.push([g,pc,used?PL.map(plane=>({plane,local:plane.clone().applyMatrix4(iv)})):null])}
+  H.root.visible=false;T.split=true;T.halves=[];const R=()=>Math.random()-.5,at=pos.clone();for(const[g,pc,cut]of parts){const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag',cut,sg:pc.k,keep:true};T.halves.push(nd);rbAdd(nd,{root:g,wear:T.H.wear},true)}
+  const HV=T.halves;return()=>{if(T.halves!==HV)return;/* taken away in between */try{HV.forEach((nd,i)=>{const[g,pc,cut]=parts[i],k=pc.k,n=pc.n;g.position.addScaledVector(n,k*.12*s);g.updateMatrixWorld(true);if(cut)cutRide(nd);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}
+    DEBRIS.push(nd);const w=horiz?[-2.5,3,6][k+1]:0,v=horiz?[.6,4.4,7.5][k+1]:0;
+    physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.42,1)],v:horiz?{x:f.x*v+f.z*k*1.2,y:[0,2.2,5][k+1],z:f.z*v-f.x*k*1.2}:{x:n.x*k*4+f.x*(k?1.5:3),y:k?2.6:1.5,z:n.z*k*4+f.z*(k?1.5:3)},w:horiz?{x:f.z*w,y:R()*2,z:-f.x*w}:k?{x:-f.x*k*5,y:R()*.6,z:-f.z*k*5}:{x:f.z*2.4,y:R()*.6,z:-f.x*2.4},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:cut?(r=>{grpSync(g)(r);g.updateMatrixWorld(true);cutRide(nd)}):grpSync(g)}).retT=7});
+  // sparks all along both cuts
+  const c=new V3();for(const q of[PC[0].h[0],PC[2].h[0]]){if(horiz){c.copy(at);c.y=(Math.abs(q.d)-(q.n.y<0?-1:1)*(q.n.x*at.x+q.n.z*at.z))/Math.abs(q.n.y);for(let i=0;i<7;i++){const a=i/7*6.283;fxSparks(c.x+Math.cos(a)*1.1*s,c.y,c.z+Math.sin(a)*1.1*s,Math.cos(a),.25,Math.sin(a),7,11,.5,.032)}fxSparks(c.x,c.y,c.z,f.x,.3,f.z,34,16,.8,.035)}
+    else for(let i=0;i<5;i++){const y=(.7+i*.85)*s,w=(q.d-q.n.y*(at.y+y)-q.n.x*at.x-q.n.z*at.z)/(q.n.x*q.n.x+q.n.z*q.n.z);fxSparks(at.x+q.n.x*w-f.x*.6*s,at.y+y,at.z+q.n.z*w-f.z*.6*s,q.n.x*.6-f.x*.6,.35,q.n.z*.6-f.z*.6,12,12,.6,.033)}}
+  hitstop=Math.max(hitstop,.06);shake=Math.max(shake,.7);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}}catch(e){}}
 // dual arm-blade poses (blades run along the forearms past the fists). Built from two-sword guards: the crossed
 // "X" guard, the open guard and the high/low/side guards, with fanning two-blade sweeps, twin chops and twin thrusts.
 // Anatomy: elbows only bend one way, knees only forward, lunges put the bent front knee over the foot and the back leg long,

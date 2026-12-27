@@ -6,7 +6,7 @@ let HITFX=null;
 function hitFx(k,fn){const o=HITFX;HITFX=k;try{return fn()}finally{HITFX=o}}
 function sparkHit(x,y,z,dir,amt,A){if(HITFX==='none')return;
   if(HITFX==='fire'){const n=Math.min(80,12+amt*.6|0);sparks2(x,y,z,-dir.x*.7,.35,-dir.z*.7,n,8+amt*.07,.9);fxHit(x,y,z,.8+Math.min(1.8,amt*.018));if(amt>30){fxEmbers(x,y,z,.6,6,1.5);fxWhite(x,y,z,.7+amt*.008,1.2,{a:.28,v:[-dir.x*2,.8,-dir.z*2]});fxThreads(x,y,z,3,7,-dir.x*3,-dir.z*3);fxLight(x,y,z,2.2,.14,26)}return}
-  const P=A&&A.P;if(P&&A.H.BLD&&A.H.BLD.c>.8&&/^atk[HSA]$/.test(P.state)){const d=P.mv==='slashDown'||P.mv==='cleave'||P.mv==='airSlam',st=P.mv==='heart',e=d||st?0:-(P.ms||1);meleeSparks(x,y,z,dir.z*e-dir.x*(st?1:.3),d?-.8:.15,-dir.x*e-dir.z*(st?1:.3),amt,true);return}
+  const P=A&&A.P;if(P&&A.H.BLD&&A.H.BLD.c>.8&&/^atk[HSA]$/.test(P.state)){if(P.cutT&&P.state==='atkS'){twinAdd(A,P.cutT,dir,amt);return}const d=P.mv==='slashDown'||P.mv==='cleave'||P.mv==='airSlam',st=P.mv==='heart',e=d||st?0:-(P.ms||1);meleeSparks(x,y,z,dir.z*e-dir.x*(st?1:.3),d?-.8:.15,-dir.x*e-dir.z*(st?1:.3),amt,true);return}
   meleeSparks(x,y,z,-dir.x*.5,.35,-dir.z*.5,amt,false)}
 // (dx,dy,dz): the way the stream goes
 function meleeSparks(x,y,z,dx,dy,dz,amt,cut){const q=clamp(amt/90,.18,1.25),l=Math.hypot(dx,dy,dz)||1,gy=groundAt(x,z,y+1);dx/=l;dy/=l;dz/=l;
@@ -31,9 +31,9 @@ function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE
     for(const k in ALL){scorchPrep(ALL[k].H);for(const d of ALL[k].H.SCM.values())add(d)}
     for(const k in ALL)ALL[k].H.root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m||seen.has(m)||!m.clone)continue;seen.add(m);
       const vc=dentMat(m);add(vc);
-      for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl];c.side=THREE.DoubleSide;add(redetail(c))}}});
+      for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl,pl];c.side=THREE.DoubleSide;add(redetail(c))}}});
     // and the same for parts that are drawn in groups (20d)
-    for(const B of RB.F.values())if(!B.half)for(const P of B.P)for(const m of[P.m,P.dm]){if(!m||seen.has(P.stub.id+m.uuid))continue;seen.add(P.stub.id+m.uuid);const c=m.clone();c.clippingPlanes=[pl];c.side=THREE.DoubleSide;const o=rbProxy(B,rbMat(redetail(c)),P.stub,false);RB.G.remove(o);o.visible=true;o.frustumCulled=false;tmp.add(o)}
+    for(const B of RB.F.values())if(!B.half)for(const P of B.P)for(const m of[P.m,P.dm]){if(!m||seen.has(P.stub.id+m.uuid))continue;seen.add(P.stub.id+m.uuid);const c=m.clone();c.clippingPlanes=[pl,pl];c.side=THREE.DoubleSide;const o=rbProxy(B,rbMat(redetail(c)),P.stub,false);RB.G.remove(o);o.visible=true;o.frustumCulled=false;tmp.add(o)}
     for(const k of['body','limb']){const o=new THREE.Mesh(stdGeo(k),stumpMat());o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}bitInit();for(const B of BITS)B.o.visible=true;/* torn joints and machine parts (14a) */
     return tmp}catch(e){return new THREE.Group()}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
@@ -71,8 +71,8 @@ function wreck(T){try{const H=T.H,P=T.P;if(T.split||T.wreck)return;H.root.update
 // the shape of a body in its own space: P its outermost points seen from 42 sides (the room it takes), C a cloud of points all over it (how it lies)
 const HULL_D=(()=>{const D=[];for(let i=0;i<42;i++){const y=1-(i+.5)/21,r=Math.sqrt(1-y*y),a=i*2.39996;D.push(Math.cos(a)*r,y,Math.sin(a)*r)}return D})();
 function hullPts(g){g.updateMatrixWorld(true);const I=new THREE.Matrix4().copy(g.matrixWorld).invert(),M=new THREE.Matrix4(),B=new Float64Array(42).fill(-1e9),P=new Float64Array(126),D=HULL_D,C=[],w=new V3();
-  g.traverseVisible(o=>{const G=o.isMesh&&o.geometry,t=G&&G.attributes&&G.attributes.position;if(!t||!o.material||o.material.transparent)return;const e=M.multiplyMatrices(I,o.matrixWorld).elements,cp=o.material.clippingPlanes&&o.material.clippingPlanes[0],A=t.array,n=G.userData.n||t.count,st=Math.max(1,Math.ceil(n/60));
-    for(let i=0,j=0;i<n;i+=st,j++){const a=A[i*3],b=A[i*3+1],c=A[i*3+2],x=e[0]*a+e[4]*b+e[8]*c+e[12],y=e[1]*a+e[5]*b+e[9]*c+e[13],z=e[2]*a+e[6]*b+e[10]*c+e[14];if(cp&&cp.distanceToPoint(w.set(x,y,z).applyMatrix4(g.matrixWorld))<0)continue;if(j%3===1)C.push(x,y,z);for(let d=0;d<42;d++){const k=d*3,w=D[k]*x+D[k+1]*y+D[k+2]*z;if(w>B[d]){B[d]=w;P[k]=x;P[k+1]=y;P[k+2]=z}}}});
+  g.traverseVisible(o=>{const G=o.isMesh&&o.geometry,t=G&&G.attributes&&G.attributes.position;if(!t||!o.material||o.material.transparent)return;const e=M.multiplyMatrices(I,o.matrixWorld).elements,cp=o.material.clippingPlanes,A=t.array,n=G.userData.n||t.count,st=Math.max(1,Math.ceil(n/60));
+    for(let i=0,j=0;i<n;i+=st,j++){const a=A[i*3],b=A[i*3+1],c=A[i*3+2],x=e[0]*a+e[4]*b+e[8]*c+e[12],y=e[1]*a+e[5]*b+e[9]*c+e[13],z=e[2]*a+e[6]*b+e[10]*c+e[14];if(cp&&cp.length&&(w.set(x,y,z).applyMatrix4(g.matrixWorld),cp.some(p=>p.distanceToPoint(w)<0)))continue;if(j%3===1)C.push(x,y,z);for(let d=0;d<42;d++){const k=d*3,w=D[k]*x+D[k+1]*y+D[k+2]*z;if(w>B[d]){B[d]=w;P[k]=x;P[k+1]=y;P[k+2]=z}}}});
   const m=new V3(),n=C.length/3||1;let r2=0;for(let i=0;i<C.length;i+=3){m.x+=C[i]/n;m.y+=C[i+1]/n;m.z+=C[i+2]/n}for(let i=0;i<C.length;i+=3)r2+=((C[i]-m.x)**2+(C[i+1]-m.y)**2+(C[i+2]-m.z)**2)/n;return{P,C:new Float32Array(C),m,r2}}
 // how far below its origin it touches the ground as it is turned now. Single tips may dig in: the body itself has to lie on the road, not a panel's corner
 const _hlM=new THREE.Matrix4(),_ZR=new V3();
@@ -108,10 +108,10 @@ function updWreck(F,dt){const W=F.wreck,H=F.H,r=H.root,P=F.P,q=r.position;W.t+=d
   P.pos.set(q.x,P.pos.y,q.z);r.updateMatrixWorld(true)}
 function wreckEnd(F){F.wreck=null;if(F.halves){for(const d of F.halves){if(d.rb)physDel(d.rb);const i=DEBRIS.indexOf(d);if(i>=0)DEBRIS.splice(i,1);scene.remove(d.grp)}F.halves=null}}
 // a half of a robot cut in two: it tumbles as a body, and once it lies still it stays where it is
-function halfTick(d,dt){const g=d.grp;if(d.rest)return;/* the two halves measure themselves in different frames */if(!d.pts){if(d.t<(d.sg<0?-1.45:-1.6))return;d.pts=hullPts(g)}let on=false;
+function halfTick(d,dt){const g=d.grp;if(d.rest)return;/* the pieces measure themselves in different frames */if(!d.pts){if(d.t<-1.6+.12*(1-d.sg))return;d.pts=hullPts(g)}let on=false;
   if(d.rb){const v=d.rb.rb.linvel(),w=d.rb.rb.angvel();if(d.t>2||d.t>-1.2&&Math.hypot(v.x,v.y,v.z)<1.6&&Math.hypot(w.x,w.y,w.z)<1.6){d.ly={x:w.x,z:w.z,t:0,gy:-1e9,v:Math.min(0,v.y)};physDel(d.rb)}}
   else on=lieRoll(d,d.pts,g,dt);// the box it tumbled in is gone: from here it goes by its own shape
-  if(on){d.rest=true;d.fp=hullFoot(d.pts,g,d.ly.gy)}g.updateMatrixWorld(true);if(d.cut)d.cut.plane.copy(d.cut.local).applyMatrix4(g.matrixWorld)}
+  if(on){d.rest=true;d.fp=hullFoot(d.pts,g,d.ly.gy)}g.updateMatrixWorld(true);if(d.cut)cutRide(d)}
 // nobody walks through a fallen robot: the living go round it (not on the roof of a train, there is no room)
 function corpseKeep(dt){for(const C of FIGHTERS){if(C.P.hp>0)continue;const L=C.wreck?[C.wreck]:C.halves;if(!L||C.tn)continue;for(const W of L){const f=W.fp;if(!f)continue;
     for(const A of FIGHTERS){const a=A.P;if(a.hp<=0||a.thr||a.held||a.state==='down'||A.tn||!A.H.root.visible||a.climbW>0||a.cpO>time||Math.abs(a.pos.y-f.y)>2.5)continue;const dx=a.pos.x-f.x,dz=a.pos.z-f.z,u=dx*f.ux+dz*f.uz,k=clamp(u,-f.l,f.l);let nx=dx-f.ux*k,nz=dz-f.uz*k;const d=Math.hypot(nx,nz),R=f.r+(a.mode==='car'?1.1:.7)*A.H.HSC;if(d>=R)continue;

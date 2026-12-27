@@ -137,6 +137,8 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
       hx=F.xfH[0]+(hx-F.xfH[0])*w;hy=F.xfH[1]+(hy-F.xfH[1])*w;hz=F.xfH[2]+(hz-F.xfH[2])*w}}
   else F.xfK=null;
   if(clipOn==='limb'&&P.st>.05&&P.st<.32){const t=T['sh-1'];T['sh-1']=[t[0]-LIMB_ARM*Math.sin(PI*(P.st-.05)/.27),t[1],t[2]]}// low cut: the left arm is lifted over its own thigh and knee as it swings through
+  // the flat cuts: the blade in front goes high, the one behind it low, so two cuts are seen, one through the chest, one through the waist
+  if(clipOn==='slashL'&&P.st>.1&&P.st<.34){const w=ss(.1,.17,P.st)*(1-ss(.24,.34,P.st)),q=(P.ms||SMV[P.mv].s)<0?1:-1;for(const k of[1,-1]){const t=T['sh'+k];T['sh'+k]=[t[0]+(k===q?-TWIN_ARM[0]:TWIN_ARM[1])*w,t[1],t[2]]}}
   // critically damped springs per joint (no sudden starts/stops); distal joints respond a little later than proximal ones
   const W0=rate*1.6,spr=(o,t,f)=>{const a=AN.get(o);if(!a)return;const om=W0*f,e=Math.exp(-om*dt);
     for(const c of[0,1,2]){const kx=c===0?'x':c===1?'y':'z',kv='v'+kx,x=a[kx],v=a[kv]||0,d=x-t[c],cc=v+om*d;a[kx]=t[c]+(d+cc*dt)*e;a[kv]=(v-om*cc*dt)*e}};
@@ -145,7 +147,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   for(const s of[1,-1]){spr(bn.sh[s],T['sh'+s],1);spr(bn.el[s],T['el'+s],.88);spr(bn.hand[s],T['hand'+s],.7);spr(bn.th[s],T['th'+s],1.05);spr(bn.kn[s],T['kn'+s],.95);spr(bn.ft[s],T['ft'+s],.82)}
   {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}
   {const om=W0*1.1,e=Math.exp(-om*dt);let d=(F.hxC||0)-hx,v=F.hxV||0,cc=v+om*d;F.hxC=hx+(d+cc*dt)*e;F.hxV=(v-om*cc*dt)*e;d=(F.hzC||0)-hz;v=F.hzV||0;cc=v+om*d;F.hzC=hz+(d+cc*dt)*e;F.hzV=(v-om*cc*dt)*e}}
-const DASH_LEG=.12,LIMB_ARM=.65,BLADE_ARM=.06;
+const DASH_LEG=.12,LIMB_ARM=.65,TWIN_ARM=[.22,.4],BLADE_ARM=.06;
 const invR=new THREE.Matrix4(),offM=new THREE.Matrix4(),pp=new V3(),pq=new Q4(),ps=new V3(),_ap=new V3(),_aq=new Q4();
 const _dv2=new V3(),_UP=new V3(0,1,0),_t0=new V3(),_t1=new V3(),_t2=new V3(),_t3=new V3(),_dp=new V3(),_dq=new Q4(),_fm=new THREE.Matrix4(),_fp=new V3(),_fq=new Q4(),_fs=new V3(),_robP=new V3(),_q0=new Q4(),_q1=new Q4(),_dv=new V3(),_e0=new THREE.Euler();
 const _hA=new THREE.Matrix4(),_hB=new THREE.Matrix4(),_hC=new THREE.Matrix4(),_h1=new V3(),_h2=new V3(),_hs1=new V3(),_hs2=new V3(),_hq1=new Q4(),_hq2=new Q4();
