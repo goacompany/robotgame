@@ -650,6 +650,52 @@ def slab_moves():
         (.86, P(nk, hips=(.12, 0, 0), hp=(0, -.76, .1)), 'B'),
         (1.05, P(fist(-.9, .2, -.8, 0), hips=(.08, 0, 0), waist=(.12, 0, 0), chest=(.25, 0, 0), neck=(-.12, 0, 0), head=(-.08, 0, 0), hp=(0, -.5, .1), fR=foot(.3, .55, yaw=.15), fL=foot(.3, -.3, yaw=.25)), 'B'),
         (1.3, P(st, neck=(-.08, 0, 0), head=(-.04, 0, 0)), 'B')], lag={'el': .02, 'chest': -.012, 'hp': -.012})
+    # ---- the three finishers (V405, src/15d) ----
+    # treads on the one who lies (.3), the fists go up while his trunk jerks up, both come down on it (.8)
+    lv = dict(neck=(-.1, 0, 0), head=(-.06, 0, 0))
+    C['hvPin'] = clip(1.6, [
+        (0, P(st, lv), 'O'),
+        (.16, P(lv, both(-.5, .36, -1.1), hips=(-.08, 0, 0), waist=(-.04, 0, 0), chest=(.02, 0, 0), hp=(-.04, -.1, -.1), fR=foot(.2, .35, y=.95), fL=foot(.26, -.1, yaw=.2)), 'I'),
+        (.3, P(nk, both(-1.05, .42, -1.0), hips=(.18, 0, 0), waist=(0, 0, 0), chest=(.07, 0, 0), hp=(0, -.3, .16), fR=foot(.14, .55, y=.4), fL=foot(.3, -.5, .1, .35)), 'O'),
+        (.42, P(nk, both(-1.05, .4, -1.05), hips=(.18, 0, 0), waist=(0, 0, 0), chest=(.06, 0, 0), hp=(0, -.34, .14)), 'IO'),
+        (.6, P(fist(-2.2, .28, -.95, 0), hips=(-.16, 0, 0), waist=(-.05, 0, 0), chest=(-.05, 0, 0), neck=(.1, 0, 0), head=(.04, 0, 0), hp=(0, .0, -.02), fL=foot(.3, -.5, .1, .35)), 'IO'),
+        (.68, P(fist(-2.2, .28, -.8, 0), hips=(-.12, 0, 0), hp=(0, -.06, .04)), 'I'),
+        (.79, P(fist(-1.3, .1, -.24, .45), nk, hips=(.24, 0, 0), waist=(.08, 0, 0), chest=(.32, 0, 0), hp=(0, -.58, .14), fL=foot(.5, -.62, .2, .45)), 'O'),
+        (.87, P(fist(-1.28, .08, -.2, .45), nk, hips=(.26, 0, 0), waist=(.08, 0, 0), chest=(.32, 0, 0), hp=(0, -.64, .1)), 'IO'),
+        (1.08, P(fist(-1.28, .08, -.24, .45), nk, hips=(.25, 0, 0), hp=(0, -.62, .1)), 'B'),
+        (1.3, P(nk, fist(-1.0, .26, -.8, 0), hips=(.06, 0, 0), waist=(.12, 0, 0), chest=(.24, 0, 0), hp=(0, -.4, .06), fR=foot(.2, .5, y=.2), fL=foot(.3, -.4, yaw=.3)), 'B'),
+        (1.6, P(st, neck=(-.08, 0, 0), head=(-.04, 0, 0)), 'B')], lag={'el': .02, 'chest': -.012, 'hp': -.012})
+    # both hands take the forearms (.28), up and apart (.52), the head goes back (.7) and into his face (.84). Hands in metres of holds.py (x 1.4)
+    import holds as ho
+    def hands(t, y, z, hx, w, c, xyz, ease, b=.0, sx=0, **k):     # sx: how far to his left the two hands are, together
+        tr = dict(hp=(0, y, z), hips=(hx, 0, 0), waist=(w, 0, 0), chest=(c, 0, 0)); x, Y, Z = xyz
+        r, l = [ho.reach(True, dict(tr, _wide=1), v * 1.4, Y * 1.4, Z * 1.4, b=b) for v in (x - sx, x + sx)]
+        return (t, P(tr, dict(shR=r['shR'], elR=r['elR'], shL=l['shL'], elL=l['elL']), k), ease)
+    br = dict(fR=foot(.3, -.5, yaw=.35), fL=foot(.26, .55, yaw=.1))
+    C['hvBreak'] = clip(1.5, [
+        (0, P(st, lv), 'O'),
+        (.14, P(lv, both(-.7, .4, -.8), hips=(-.04, 0, 0), waist=(.02, 0, 0), chest=(.06, 0, 0), hp=(0, -.2, -.05), **br), 'I'),
+        hands(.28, -.52, .2, .1, .2, .34, (.95, 3.2, 1.92), 'O', **nk, **br),
+        hands(.36, -.52, .1, .08, .18, .3, (1.0, 3.4, 1.85), 'I', sx=.1, **nk, **br),
+        hands(.52, -.12, -.1, -.08, -.04, .02, (1.7, 4.38, 1.72), 'O', sx=.32, **lv, **br),
+        hands(.66, -.1, -.22, -.16, -.06, -.06, (1.8, 4.38, 1.7), 'I', sx=.32, neck=(.12, 0, 0), head=(.08, 0, 0), **br),
+        hands(.81, -.34, .32, .28, .25, .38, (1.8, 4.3, 1.8), 'O', sx=.32, neck=(.26, 0, 0), head=(.2, 0, 0), **br),
+        hands(.9, -.38, .34, .3, .26, .38, (1.8, 4.2, 1.8), 'IO', sx=.32, neck=(.1, 0, 0), head=(.06, 0, 0), **br),
+        (1.12, P(nk, both(-.7, .36, -.6), hips=(.08, 0, 0), waist=(.12, 0, 0), chest=(.24, 0, 0), hp=(0, -.34, .1)), 'B'),
+        (1.5, P(st, neck=(-.08, 0, 0), head=(-.04, 0, 0)), 'B')], lag={'chest': -.012, 'hp': -.012})
+    # out of a jump: he hangs with the fists behind his head (to .24), then the whole weight goes down (.41 = the road)
+    air = dict(ikR=0, ikL=0)
+    C['hvDropA'] = clip(.41, [
+        (0, P(both(-1.6, .3, -1.0), air, thR=(-.7, 0, .14), knR=1.1, ftR=.1, thL=(-.35, 0, .14), knL=1.0, ftL=.1, chest=(.05, 0, 0), waist=(0, 0, 0), neck=(-.06, 0, 0), head=(-.04, 0, 0), hp=(0, 0, 0)), 'O'),
+        (.24, P(fist(-2.25, .28, -1.1, 0), air, hips=(-.2, 0, 0), waist=(-.06, 0, 0), chest=(-.06, 0, 0), neck=(.12, 0, 0), head=(.06, 0, 0), thR=(-.62, 0, .16), knR=1.1, thL=(-.38, 0, .16), knL=1.0, ftR=.1, ftL=.1), 'I'),
+        (.34, P(fist(-1.9, .2, -.7, .2), air, hips=(.12, 0, 0), waist=(.14, 0, 0), chest=(.26, 0, 0), neck=(-.12, 0, 0), head=(-.1, 0, 0), thR=(-.6, 0, .18), knR=.7, thL=(-.25, 0, .2), knL=.7, ftR=0, ftL=0), 'L'),
+        (.41, P(fist(-1.35, .1, -.35, .45), air, hips=(.16, 0, 0), waist=(.28, 0, 0), chest=(.46, 0, 0), neck=(-.16, 0, 0), head=(-.16, 0, 0), thR=(-.7, 0, .2), knR=.8, thL=(-.3, 0, .24), knL=.8, ftR=-.1, ftL=.1), 'B')], hold=True)
+    C['hvDropB'] = clip(1.25, [
+        (0, P(fist(-1.3, .08, -.3, .45), nk, hips=(.14, 0, 0), waist=(.28, 0, 0), chest=(.46, 0, 0), hp=(0, -.55, .1), fR=foot(.46, .18, yaw=.3), fL=foot(.5, -.55, .25, .45)), 'O'),
+        (.08, P(fist(-1.24, .06, -.28, .45), nk, hips=(.1, 0, 0), waist=(.27, 0, 0), chest=(.45, 0, 0), hp=(0, -.76, .1), fR=foot(.5, .16, yaw=.35), fL=foot(.56, -.6, .3, .5)), 'IO'),
+        (.4, P(fist(-1.22, .06, -.3, .45), nk, hp=(0, -.74, .1)), 'IO'),
+        (.72, P(nk, fist(-.8, .24, -.8, 0), hips=(.08, 0, 0), waist=(.14, 0, 0), chest=(.26, 0, 0), hp=(0, -.45, .06), fR=foot(.4, .1, yaw=.25), fL=foot(.4, -.5, .2, .4)), 'B'),
+        (1.25, P(st, neck=(-.08, 0, 0), head=(-.04, 0, 0)), 'B')], lag={'el': .02}, hold=True)
     return C
 
 
@@ -839,6 +885,25 @@ def misc(hv, ty, k=1.0):
         (0, P(both(-.8, .3, -.9), hang, thR=(-.5, 0, .08), thL=(-.35, 0, .1), knR=.5, knL=.4, chest=(.3, 0, 0), waist=(.15, 0, 0), neck=(.4, 0, 0)), 'O'),
         (.12, P(both(-1.1, .5, -.5), hang, thR=(-.3, 0, .1), thL=(-.12, 0, .14), knR=.55, knL=.35, chest=(.42, 0, 0), waist=(.2, 0, 0), neck=(-.15, 0, 0), head=(-.1, 0, 0)), 'IO'),
         (.6, P(both(-1.0, .55, -.6), hang, thR=(-.2, 0, .1), thL=(-.28, 0, .14), knR=.5, knL=.5, chest=(.36, 0, 0), waist=(.18, 0, 0), neck=(-.05, 0, 0), head=(-.05, 0, 0)), 'B')],
+        hold=True, mirror=False, gaze=False, head=False)
+    # Slabshot's foot on his legs (V405): the trunk jerks up over the hips, two fists drive it flat again (.5)
+    flat = dict(ikR=0, ikL=0, ftR=.2, ftL=.2, _nog=1)
+    C['vSit'] = clip(1.0, [
+        (0, P(both(-.4, 1.3, -.2), flat, thR=(-.2, 0, .26), knR=.4, thL=(-.22, 0, .26), knL=.35, neck=(.3, 0, 0)), 'O'),
+        (.2, P(both(-.3, 1.2, -.35), flat, hp=(0, 0, .3), hips=(.95, 0, 0), thR=(-.86, 0, .22), knR=.12, thL=(-.86, 0, .22), knL=.12, waist=(.24, 0, 0), chest=(.34, 0, 0), neck=(.05, 0, 0), head=(0, 0, 0)), 'IO'),
+        (.48, P(both(-.35, 1.25, -.4), flat, hp=(0, 0, .36), hips=(1.12, 0, 0), thR=(-1.0, 0, .22), thL=(-1.0, 0, .22), waist=(.26, 0, 0), chest=(.36, 0, 0), neck=(-.12, 0, 0), head=(-.06, 0, 0)), 'I'),
+        (.58, P(both(-.6, 1.4, -.3), flat, hp=(0, 0, 0), hips=(.1, 0, 0), thR=(-.2, 0, .26), knR=.3, thL=(-.24, 0, .28), knL=.3, waist=(0, 0, 0), chest=(0, 0, 0), neck=(.02, 0, 0), head=(0, 0, 0)), 'O'),
+        (.72, P(both(-.5, 1.3, -.2), flat, hips=(0, 0, 0), thR=(-.4, 0, .28), knR=.75, thL=(-.42, 0, .3), knL=.7, chest=(-.05, 0, 0), neck=(.08, 0, 0), head=(0, 0, 0)), 'IO'),
+        (1.0, P(both(-.35, 1.35, -.2), flat, thR=(-.25, 0, .3), knR=.7, thL=(-.25, 0, .3), knL=.4, neck=(.3, 0, 0)), 'B')],
+        hold=True, mirror=False, gaze=False, head=False)
+    # held by both forearms (.28), torn open and lifted (.52), the head is struck back (.84); the arms themselves are led by the game (15d armTo)
+    C['vOpen'] = clip(1.1, [
+        (0, P(both(-.9, .3, -1.2), chest=(.08, 0, 0), hp=(0, -.12, 0), fR=foot(.1, -.25, yaw=.2), fL=foot(.1, .25, yaw=.1), _nog=1), 'O'),
+        (.3, P(both(-.9, .3, -1.0), hang, thR=(-.2, 0, .08), thL=(-.3, 0, .08), knR=.35, knL=.45, chest=(.15, 0, 0), waist=(.06, 0, 0), neck=(.1, 0, 0), head=(0, 0, 0)), 'IO'),
+        (.52, P(both(-.8, 1.3, -.5), hang, thR=(-.55, 0, .14), thL=(-.35, 0, .16), knR=.8, knL=.6, chest=(-.12, 0, 0), waist=(-.05, 0, 0), neck=(-.1, 0, 0), head=(-.06, 0, 0)), 'O'),
+        (.7, P(both(-.8, 1.35, -.4), hang, thR=(-.15, 0, .12), thL=(-.05, 0, .14), knR=.45, knL=.35, chest=(-.1, 0, 0), neck=(.02, 0, 0), head=(0, 0, 0)), 'IO'),
+        (.84, P(both(-.8, 1.35, -.4), hang, thR=(-.25, 0, .12), thL=(-.15, 0, .14), knR=.5, knL=.45, chest=(.14, 0, 0), waist=(.06, 0, 0), neck=(.12, 0, 0), head=(0, 0, 0)), 'B'),
+        (1.1, P(both(-.8, 1.35, -.4), hang, thR=(-.6, 0, .12), thL=(-.5, 0, .14), chest=(-.2, 0, 0), neck=(-.45, 0, 0), head=(-.2, 0, 0)), 'B')],
         hold=True, mirror=False, gaze=False, head=False)
     C['down_push'] = clip(.5, [(0, P(both(-1.3, .3, -.2), ikR=0, ikL=0, thR=-1.0, knR=.5, ftR=0, thL=-1.0, knL=.5, ftL=0, chest=(.9, 0, 0),
                                       waist=(.4, 0, 0), neck=(.3, 0, 0), _nog=1), 'B'),

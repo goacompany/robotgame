@@ -14,7 +14,7 @@ const AFP={jab:{r:'L',k:'step',f:.62},cross:{r:'R',k:'push',f:.62,pv:[-.05,.6]},
   slashL:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashR:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashDown:{r:'R',k:'leap',f:.7,b:.62},cleave:{r:'R',k:'leap',f:.68,b:.62},heart:{r:'R',k:'pass',f:.85,b:.95,t0:.2},limb:{r:'A',k:'cut',f:.75,b:1.05,pv:[.1,.7]},
   ultS:{r:-1,k:'pass',f:.8,b:.75,t0:.2},ultD:{r:-1,k:'pass',f:.8,x:.3,b:.75,h:.9,t0:.1,st:1},brace:{r:1,k:'brace',f:1.4,b:1.74},gun:{r:1,k:'brace',f:.36,b:.46},tfHit:{r:1,k:'leap',f:.8,b:.95},
   hvSwat:{r:'R',k:'push',f:.62,pv:[-.1,.55]},hvBack:{r:'S',k:'step',f:.62},hvSlam:{r:'R',k:'pass',f:.72,x:.42,b:.6,h:1.3,t0:.3,st:.4},
-  hvRam:{r:-1,k:'push',f:.7,b:.7},hvPow:{r:'S',k:'pow',f:.78,b:.72,pv:[-.1,.6]}};
+  hvRam:{r:-1,k:'push',f:.7,b:.7},hvPin:{r:'R',k:'pass',f:.62,x:.1,b:.62,h:1.5,t0:.08,st:1},hvBreak:{r:'L',k:'step',f:.6,b:.62},hvDrop:{r:1,k:'drop',f:.62,x:.42,b:.6},hvPow:{r:'S',k:'pow',f:.78,b:.72,pv:[-.1,.6]}};
 const AFM={ultS:{a:.3,d:.6,s:-1,lunge:7,reach:0},ultD:{a:.3,d:.6,s:-1,lunge:7,reach:0},brace:{a:.3,d:9,s:1,lunge:0,reach:0},gun:{a:.3,d:9,s:1,lunge:0,reach:0},tfHit:{a:.8,d:1.3,s:1,lunge:0,reach:0}};
 // name of the footwork this robot is in (null: none), and the numbers of the move behind it
 const aftN=F=>{const P=F.P;return P.state==='atkH'||P.state==='atkS'?AFP[P.mv]&&!(P.rm&&P.rm.k<2&&!(P.rm.tell>0))?P.mv:null:P.state==='atkT'?'tfHit':P.state==='ultAtk'?P.uv==='side'?'ultS':'ultD':P.state==='ult'&&(F.H.MIX?Math.hypot(P.vel.x,P.vel.z)<3:F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<.6)?'brace':P.state==='move'&&F.gunStand?'gun':null},aftM=(P,n)=>AFM[n]||(P.state==='atkS'?SMV:HMV)[n];
@@ -50,6 +50,7 @@ function aftPlan(F){const P=F.P,A=aftOf(F),U=aftU(F),nm=aftN(F),D=AFP[nm],sw=P.s
   else if(k==='kick'){eO.push({t0:0,t1:a*.72,z:f,x:.02,yw:D.sy*.5,h:.14});eS.push({fk:1,t0:D.fk[0],t1:D.fk[1]},{t0:D.fk[1],t1:D.fk[2],z:b,x:bx,yw:.4,h:.06,alt:[f+.25,fx,.1]});eO.push({t0:D.fk[2]-.01,t1:D.fk[2]+.13,z:f+.15,x:fx,yw:.1,h:.12,c:.4,alt:[b,bx,.42]})}
   else if(k==='fly'){eO.push({fk:1,t0:D.fo[0],t1:D.fo[1]},{t0:D.fo[1],t1:a-.005,z:f,x:fx,yw:.1,h:.05,st:.5});eS.push({fk:1,t0:D.fk[0],t1:D.fk[1]},{t0:D.fk[1],t1:D.fk[2],z:b,x:bx,yw:.4,h:.1,alt:[f,fx,.1]});eO.push({t0:D.fk[2],t1:D.fk[2]+.15,z:f,x:fx,yw:.1,h:.12,c:.4,alt:[b,bx,.42]})}
   else if(k==='brace'){const B=nm==='brace',p=BRF[1],q=BRF[-1];eS.push({t0:.02,t1:.2,z:f,x:B?p.x:.16,yw:B?p.yw:.12,h:.14});eO.push({t0:.18,t1:B?.38:.36,z:b,x:B?q.x:.22,yw:B?q.yw:.4,h:.14})}
+  else if(k==='drop'){eS.push({fk:1,t0:0,t1:9,land:[f,fx,.2]});eO.push({fk:1,t0:0,t1:9,land:[b,.14,.42]})}
   else if(k==='leap'){eS.push({fk:1,t0:M.a*.35,t1:9,land:[f,fx,.08]});eO.push({fk:1,t0:M.a*.35,t1:9,land:[b,bx,.42]})}
   A.S=S;A.alt=false;A.D=D;A.a=a;A.pv=(k==='step'&&nm!=='hook')||k==='pass'?null:D.pv;A.f[S].ev=eS;A.f[O].ev=eO;for(const q of[1,-1]){A.f[q].pv0=null;A.f[q].wasSw=!!A.f[q].sw;A.f[q].sw=null}
   // a foot still in the air comes down first
@@ -70,7 +71,7 @@ function aftFoot(F,s,u,dt){const P=F.P,A=aftOf(F),U=A.U,H=F.H,r=H.root,f=A.f[s],
     if(u>=e.t1||down){f.ev.shift();f.sw=null;if(down){at(e.land[1],e.land[0]);f.x=_afO.x;f.z=_afO.z;f.y=0;f.p=0;f.yw=yaw+s*e.land[2];f.fk=0;f.hit=1}else return aftFoot(F,s,u,dt)}
     return}
   f.fk=Math.max(0,f.fk-dt/.05);
-  if(e){const t=clamp((u-f.t0)/Math.max(.02,e.t1-f.t0),0,1),q=t-.75*Math.sin(2*PI*t)/(2*PI),left=Math.max(0,e.t1-u);at(e.x,e.z);const sb=e.st&&A.mv&&A.mv.startsWith('stomp')&&P.stp,tx=sb?sb.T.P.pos.x+sb.x:_afO.x+P.vel.x*left,tz=sb?sb.T.P.pos.z+sb.z:_afO.z+P.vel.z*left,hy=sb?Math.max(0,sb.T.P.pos.y+sb.y-r.position.y-.16*U):0,D=Math.hypot(tx-f.x0,tz-f.z0)/U;
+  if(e){const t=clamp((u-f.t0)/Math.max(.02,e.t1-f.t0),0,1),q=t-.75*Math.sin(2*PI*t)/(2*PI),left=Math.max(0,e.t1-u);at(e.x,e.z);const sb=e.st&&A.mv&&/^(stomp|hvPin)/.test(A.mv)&&P.stp,tx=sb?sb.T.P.pos.x+sb.x:_afO.x+P.vel.x*left,tz=sb?sb.T.P.pos.z+sb.z:_afO.z+P.vel.z*left,hy=sb?Math.max(0,sb.T.P.pos.y+sb.y-r.position.y-.16*U):0,D=Math.hypot(tx-f.x0,tz-f.z0)/U;
     f.x=f.x0+(tx-f.x0)*q;f.z=f.z0+(tz-f.z0)*q;f.y=f.y0*(1-ss(0,1,t))+hy*ss(0,.7,t)+(e.h+Math.min(.16,D*.05))*U*Math.sin(PI*Math.pow(t,e.h>.5?hv?1.9:1.25:.9));
     {const o=aftRel(F,s,_afO),z=Math.max(o.z,hv?e.z<-1?e.z:-1:-1.45);if(z!==o.z){at(o.x,z);f.x=_afO.x;f.z=_afO.z}}// never further behind than the leg is long
     let d=yaw+s*e.yw-f.yw0;d=Math.atan2(Math.sin(d),Math.cos(d));f.yw=f.yw0+d*ss(.1,.9,t);
@@ -106,7 +107,7 @@ function aftStep(F,dt){const P=F.P,H=F.H,A=F.aft,nm=P.mode==='robot'&&P.K>.95&&!
 const LUNGE={x:[-.95,.3],z:.75,kn:1.42,th:1.5,ext:.75,tilt:.12};
 function aftAnk(H,L){for(const s of[1,-1]){const ft=H.bn.ft[s];_afE.setFromQuaternion(ft.quaternion,'XYZ');ft.quaternion.setFromEuler(_afE.set(clamp(_afE.x,L.x[0],L.x[1]),_afE.y,clamp(_afE.z,-L.z,L.z)));ft.updateMatrixWorld(true)}}
 function aftLegs(F,dt){const P=F.P,H=F.H,bn=H.bn,A=F.aft,w0=ss(0,1,A.w),k=A.k,FT=stairFoot(H),T=_afT,gy=H.root.position.y,PM=H.MIX?.5:1,hv=H.MIX,on=A.on&&A.mv&&A.mv.startsWith('brace');A.lg=clamp((A.lg||0)+(on?dt/.18:-dt/.2),0,1);
-  const G=hv?ss(0,1,A.lg):0,mx=(a,b)=>a+(b-a)*G,L0=ANKLIM[H.type]||ANKLIM.base,LM=G?{x:[mx(L0.x[0],LUNGE.x[0]),mx(L0.x[1],LUNGE.x[1])],z:mx(L0.z,LUNGE.z)}:L0,kM=H.MIX?mx(STK.mixer,LUNGE.kn):1.58,slam=hv&&A.on&&A.mv&&A.mv.startsWith('hvSlam')/* both fists down: deeper on the rear leg, the thighs no higher than the lamp plates under the bent cab leave room for */;
+  const G=hv?ss(0,1,A.lg):0,mx=(a,b)=>a+(b-a)*G,L0=ANKLIM[H.type]||ANKLIM.base,LM=G?{x:[mx(L0.x[0],LUNGE.x[0]),mx(L0.x[1],LUNGE.x[1])],z:mx(L0.z,LUNGE.z)}:L0,kM=H.MIX?mx(STK.mixer,LUNGE.kn):1.58,slam=hv&&A.on&&A.mv&&(/^hv(Slam|Drop)/.test(A.mv)||A.mv.startsWith('hvPin')&&P.st>.42)/* both fists down: deeper on the rear leg, the thighs no higher than the lamp plates under the bent cab leave room for */;
   const ank=(s,p)=>{const f=A.f[s],M=FT[s],c=Math.cos(p),n=Math.sin(p),ay=p>=0?M.ank*c+M.toe*n:M.ank*c-M.heel*n,az=p>=0?M.toe-M.toe*c+M.ank*n:M.heel*c+M.ank*n-M.heel;return T[s].set(f.x+Math.sin(f.yw)*az,gy+f.y+ay,f.z+Math.cos(f.yw)*az)};
   if(G){const q=LUNGE.tilt*G*w0,X=_afW.set(1,0,0);bn.hips.quaternion.multiply(_afQ.setFromAxisAngle(X,q));bn.waist.quaternion.premultiply(_afQ.setFromAxisAngle(X,-q*.5));bn.hips.updateMatrixWorld(true)}
   // hips: never higher than the planted legs reach (the rear one with its heel up)

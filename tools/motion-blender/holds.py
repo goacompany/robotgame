@@ -20,7 +20,8 @@ def chest_frame(hv, tr):
     b = B[hv]; k = 3.4 / 2.79 if hv else 1.; c = tr.get('chest', (0, 0, 0)); w = tr.get('waist', (0, 0, 0)); h = tr.get('hips', (0, 0, 0)); hp = tr.get('hp', (0, 0, 0))
     wy = 0 if hv else .2
     w = [w[0] + c[0] * .14, w[1] + c[1] * wy, w[2] + c[2] * .15]; h = [h[0], h[1] + c[1] * .07, h[2]]; c = [c[0] * .86, c[1] * (1 - wy - .07), c[2] * .85]
-    if hv: w = [max(-.06, min(.06, v)) for v in w]; c = [max(-.08, min(.2, c[0])), max(-.36, min(.36, c[1])), max(-.15, min(.15, c[2]))]
+    if hv and tr.get('_wide'): w = [max(-.06, min(.34, w[0])), w[1], w[2]]; c = [max(-.08, min(.44, c[0])), c[1], c[2]]     # his own big moves (19a, BENDJ)
+    elif hv: w = [max(-.06, min(.06, v)) for v in w]; c = [max(-.08, min(.2, c[0])), max(-.36, min(.36, c[1])), max(-.15, min(.15, c[2]))]
     else: w[0] = max(-.3, min(.33, w[0]))
     M = rot(h); p = np.array([hp[0] * k, b['hip'] + hp[1] * k, hp[2] * k]); p = p + M @ np.array([0, b['wa'], 0]); M = M @ rot(w); p = p + M @ np.array([0, b['ch'], 0]); M = M @ rot(c)
     return M, p

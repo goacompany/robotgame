@@ -21,6 +21,10 @@ const HMV={
   hvSlam:{d:1.3,a:.5, b:1.0,s:1, reach:2.2,hy:2.2,r:2.5,pow:42,dmg:138,kind:'down',react:'crush',lunge:8,arm:1,wide:1,hold:1},
   // the shoulder charge and the wound-up blow (15c); stop: the step in ends in front of him
   hvRam: {d:1.15,a:.6,b:.6, s:-1,reach:2.1,hy:3.1,r:2.2,pow:34,dmg:72,kind:'heavy',react:'body',lunge:0,hold:1},
+  // the three of 15d
+  hvPin: {d:1.6,a:.3, b:1.25,s:1, reach:1.9,hy:.5,r:2.2,pow:22,dmg:46,kind:'heavy',react:'stomp',lunge:0,low:1,hold:1},
+  hvBreak:{d:1.5,a:.28,b:1.05,s:1, reach:2.1,hy:3.0,r:2.2,pow:40,dmg:175,kind:'down',react:'push',lunge:0,arm:1,hold:1},
+  hvDrop:{d:1.6,a:99,b:9, s:1, reach:2.1,hy:2.2,r:2.5,pow:44,dmg:150,kind:'down',react:'crush',lunge:0,arm:1,hold:1},
   hvPow: {d:1.3,a:.6, b:1.1,s:1, reach:2.5,hy:3.0,r:2.4,pow:44,dmg:215,kind:'down',react:'push',lunge:19,arm:1,hold:1,stop:1},
   air:   {d:.6, a:.1, b:.6, s:1, reach:1.6,hy:1.0,r:2.3,pow:28,dmg:76,kind:'down',react:'push',lunge:0,air:1}};
 const HCHAIN={close:[['jab','knee','smash'],['hook','knee','upper']],mid:[['jab','cross','hook','drive'],['jab','cross','lowkick','smash']],far:[['cross','hook','drive'],['front','hook','smash']]};
@@ -28,13 +32,13 @@ const HVCH=['hvSwat','hvBack','hvSlam'];
 // worth ripping an arm off? (an arm already beaten up, or the robot is nearly finished)
 function canRip(O){return false;if(!O||!canSever(O))return false;const LB=limbState(O);return (!LB.arm1.cut&&LB.arm1.d>90)||(!LB['arm-1'].cut&&LB['arm-1'].d>90)||(O.P.hp<O.S.hp*.3&&!(LB.arm1.cut&&LB['arm-1'].cut))}
 function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade)return startSword(F);if(!enUse(F,1))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
-  let ch;if(air)ch=['air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=['stomp','stomp'];else if(ramOk(F,d,sp))ch=['hvRam'];else if(!F.H.MIX&&sp>F.S.walk*1.15&&d>3)ch=['front','hook','drive'];else if(O&&O.P.state==='guard')ch=['lowkick',F.H.MIX?'hvSlam':'smash'];
+  let ch;if(air)ch=[F.H.MIX&&!P.legLost?'hvDrop':'air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=pinOk(F,O)?['hvPin']:['stomp','stomp'];else if(ramOk(F,d,sp))ch=['hvRam'];else if(O&&brkOk(F,O,d))ch=['hvBreak'];else if(!F.H.MIX&&sp>F.S.walk*1.15&&d>3)ch=['front','hook','drive'];else if(O&&O.P.state==='guard')ch=['lowkick',F.H.MIX?'hvSlam':'smash'];
   else if(F.H.MIX)ch=HVCH.slice();
   else{const set=d<2.7?HCHAIN.close:d<4.4?HCHAIN.mid:HCHAIN.far;ch=set[(P.combo|0)%2===0?0:Math.random()<.5?0:1].slice()}
   if(ch[ch.length-1]!=='drive'&&ch.length>2&&canRip(O)&&Math.random()<.65)ch[ch.length-1]='rip';
-  if(!air&&legArm(F))ch=['legHit'];P.state='atkH';P.chain=ch;P.step=0;P.mv=ch[0];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;P.hvHit=false;P.hvQ=0;P.rm=null;P.pwH=P.mv==='hvSwat'&&!!F.inp.ah;P.pwK=0;steerFace(F);if(P.mv==='hvRam')ramStart(F);atkSide(F);aimBlow(F);heroWhoosh(P.mv);if(air){P.vy=Math.min(P.vy,-14)}}
+  if(!air&&legArm(F))ch=['legHit'];P.state='atkH';P.chain=ch;P.step=0;P.mv=ch[0];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;P.hvHit=false;P.hvQ=0;P.rm=null;P.pwH=P.mv==='hvSwat'&&!!F.inp.ah;P.pwK=0;steerFace(F);if(P.mv==='hvRam')ramStart(F);atkSide(F);aimBlow(F);if(F.H.MIX)finStart(F);P.aiBrk=0;heroWhoosh(P.mv);if(P.mv==='hvDrop'){P.vy=Math.max(P.vy,7);P.chT=P.slamT=0;P.dpx=null}else if(air){P.vy=Math.min(P.vy,-14)}}
 function heroWhoosh(mv){try{const M=HMV[mv];if(M.arm)sfx.swing();else{bnoise(.14,.16,1800,2);tone(150,.12,'sine',.05,90)}}catch(e){}}
-function updHero(F,dt){if(F.P.mv==='hvRam'){if(F.P.rm)ramUpd(F,dt);else F.P.state='move';return}if(F.H.MIX&&powUpd(F,dt))return;const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fwd(F),/* an enemy's first blow is drawn back long enough to be seen (.3 s); the clip runs on the same clock */tell=CB.on&&!F.isPlayer&&P.step===0&&P.st<M.a&&M.a<.3?M.a/.3:1;P.st+=dt*tell*(P.mv==='hvSlam'&&!P.hvHit&&!F.isPlayer&&P.st>M.a+.08&&P.st<M.b?.5:1);/* an enemy who has struck beside him stays down there a while: the moment to hit him */const u=P.st;
+function updHero(F,dt){if(F.P.mv==='hvRam'){if(F.P.rm)ramUpd(F,dt);else F.P.state='move';return}if(F.H.MIX&&(finUpd(F,dt)||powUpd(F,dt)))return;const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fwd(F),/* an enemy's first blow is drawn back long enough to be seen (.3 s); the clip runs on the same clock */tell=CB.on&&!F.isPlayer&&P.step===0&&P.st<M.a&&M.a<.3?M.a/.3:1;P.st+=dt*tell*(P.mv==='hvSlam'&&!P.hvHit&&!F.isPlayer&&P.st>M.a+.08&&P.st<M.b?.5:1);/* an enemy who has struck beside him stays down there a while: the moment to hit him */const u=P.st;
   if(M.air){if(u<.45){P.vel.x=f.x*15*s;P.vel.z=f.z*15*s;P.vy=Math.min(P.vy,-12)}else P.vel.multiplyScalar(Math.pow(.02,dt))}
   else if(P.stp&&u<M.b&&stompGo(F,dt,M.a-u)){}
   else if(P.bnc>time)P.vel.multiplyScalar(Math.pow(.02,dt));

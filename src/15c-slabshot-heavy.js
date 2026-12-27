@@ -80,7 +80,11 @@ function powUpd(F,dt){const P=F.P,s=F.H.HSC,i=F.inp;if(P.mv==='hvSwat'){if(P.ste
   else{P.pwK=clamp(P.pw/POW.full,.45,1);P.st=POW.h;P.thrT=-99;fxDust(P.pos.x-Math.sin(P.face)*s,P.gy+.05,P.pos.z-Math.cos(P.face)*s,4,.8);try{sfx.swing()}catch(e){}return false}
   return true}
 // the enemy Slabshot: from some way off the charge (he scrapes the ground first), close by now and then the long wind-up
-function hvAI(F,d,dt){const P=F.P,a=F.ai,i=F.inp;if(F.kit!=='mixer'||F.isPlayer||P.mode!=='robot')return;a.hvT=(a.hvT??4)-dt;if(a.pwT>0){a.pwT-=dt;i.ah=true}if(P.state!=='move'||P.wasAir||P.K<.95||a.wait||a.hvT>0||G.state!=='fight')return;const s=F.H.HSC,O=opp(F);
+function hvAI(F,d,dt){const P=F.P,a=F.ai,i=F.inp;if(F.kit!=='mixer'||F.isPlayer||P.mode!=='robot')return;a.hvT=(a.hvT??4)-dt;if(a.pwT>0){a.pwT-=dt;i.ah=true}
+  if(a.dpT>0){a.dpT-=dt;if(P.state==='move'&&P.pos.y>(P.gy||0)+3&&P.vy<9){a.dpT=0;i.a=1;return}}/* off the ground: now he lets himself fall (15d) */
+  if(P.state!=='move'||P.wasAir||P.K<.95||a.wait||a.hvT>0||G.state!=='fight')return;const s=F.H.HSC,O=opp(F);
+  if(O.P.mode==='robot'&&O.P.state!=='down'&&d>3.4*s&&d<8*s&&(a.hvK=(a.hvK||0)+1)%2===0){i.j=1;i.a=0;a.dpT=.8;a.hvT=7+Math.random()*4;return}
   if(O.P.mode==='robot'&&O.P.state!=='down'&&d>4.6*s&&d<12*s){const f=[(O.P.pos.x-P.pos.x)/d,(O.P.pos.z-P.pos.z)/d];let ok=Math.abs(O.P.pos.y-P.pos.y)<1.5;for(let q=2*s;ok&&q<d-2;q+=1.5)nearCols(P.pos.x+f[0]*q,P.pos.z+f[1]*q,c=>{if(ok&&!c.cam&&(c.h??1.8)>P.pos.y+1&&(c.y0||0)<P.pos.y+8&&colOver(c,P.pos.x+f[0]*q,P.pos.z+f[1]*q,2))ok=false});
     if(ok){P.aiRam=1;i.a=1;a.hvT=8+Math.random()*5}else a.hvT=1}
+  else if(d<3.2*s&&brkFit(F,O)&&Math.random()<dt*1.2){P.aiBrk=1;i.a=1;a.hvT=7+Math.random()*4}
   else if(d<4*s&&Math.random()<dt*1.5){i.a=1;i.ah=true;a.pwT=1.15;a.hvT=8+Math.random()*4}}

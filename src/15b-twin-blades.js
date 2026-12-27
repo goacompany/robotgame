@@ -14,7 +14,7 @@ const EDGE={blade:(H,q,a,b)=>{const M=H.bn.el[q].matrixWorld;a.set(q*BAY.px,-1,0
 const twinEdge=(F,q,o)=>{EDGE.blade(F.H,q,o.a,o.b);return o};
 // which limbs a move strikes with
 function hitLimbs(A){const P=A.P,m=P.mv;if(cutArm(A)&&/^atk[HSA]$/.test(P.state)&&!(P.state==='atkH'&&HMV[m]&&!HMV[m].arm))return['blade'];
-  if(P.state==='atkH'){const M=HMV[m];return m==='hvRam'?['fore','up']:M&&M.fore?['fore']:M&&M.arm?['hand']:m==='knee'?['kn']:['ft']}return P.state==='atkA'?['hand']:['hand','ft']}
+  if(P.state==='atkH'){const M=HMV[m];return m==='hvPin'?[P.pn&&P.pn.n>1?'hand':'ft']:m==='hvRam'?['fore','up']:M&&M.fore?['fore']:M&&M.arm?['hand']:m==='knee'?['kn']:['ft']}return P.state==='atkA'?['hand']:['hand','ft']}
 // the point of T's surface nearest to the stretch a-b: {d, p on the body}. Only meshes close by are looked at, by up to 500 of their points; best: nothing farther than this matters
 function bodyNear(T,a,b,best=1e9,roots){/* roots: only these parts (his shields) */const O={d:best,p:null},dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=dx*dx+dy*dy+dz*dz||1e-9,far=(x,y,z)=>{const t=clamp(((x-a.x)*dx+(y-a.y)*dy+(z-a.z)*dz)/l,0,1);return Math.hypot(a.x+dx*t-x,a.y+dy*t-y,a.z+dz*t-z)},L=[];
   const rec=o=>{if(!o.visible)return;if(o.isMesh&&o.geometry.attributes.position&&!(o.material&&o.material.transparent)){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();_twC.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);L.push([far(_twC.x,_twC.y,_twC.z)-g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis(),o])}for(const c of o.children)rec(c)};
