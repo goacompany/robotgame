@@ -19,9 +19,9 @@ function meleeSparks(x,y,z,dx,dy,dz,amt,cut,T){const tv=T&&T.P&&T.P.hp>0?[T.P.ve
 let exLight=null;const _exV=new V3();
 // smoke (or fire) at a place with a speed; sz its size when it is fully open
 function exSprite(x,y,z,vx,vy,vz,sz,life,smoke){return smoke?fxSmoke(x,y,z,sz*.95,life*1.25,{v:[vx,vy,vz]}):fxAdd('boom',x,y,z,sz*.75,life*2.2,{v:[vx,vy,vz]})}
-function updExplo(dt){fxTick(dt);stnTick(dt)}
+function updExplo(dt){fxTick(dt);stnTick(dt);brkTick(dt)}
 // warm-up (runs once at load): adding a light or first using an effect material later would compile shaders mid-fight and freeze a frame
-function fxWarmup(){try{if(!exLight){exLight=new THREE.PointLight(0xffa040,0,60,2);exLight.position.set(0,-500,0);scene.add(exLight)}fxInit();stnInit();fxStones(camera.position.x,camera.position.y,camera.position.z,1,0,.01);stnTick(.001);
+function fxWarmup(){try{if(!exLight){exLight=new THREE.PointLight(0xffa040,0,60,2);exLight.position.set(0,-500,0);scene.add(exLight)}fxInit();stnInit();brkInit();roadBreak(camera.position.x,camera.position.y-3,camera.position.z,.01,.5);brkTick(.001);fxStones(camera.position.x,camera.position.y,camera.position.z,1,0,.01);stnTick(.001);
   const c=camera.position,f=new V3();camera.getWorldDirection(f);const x=c.x+f.x*6,y=c.y+f.y*6,z=c.z+f.z*6;
   for(const b in FXK)fxAdd(b,x,y,z,.01,9);fxSpark(x,y,z,0,0,0,9,.001,{g:0,gy:-1e4});fxTick(.001);fxDraw();chipInit()}catch(e){}}
 // every shader variant the fight can need (dented = vertex colours, cut in half = clipping plane, both) on tiny hidden boxes: compiled in the

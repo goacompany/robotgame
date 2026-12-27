@@ -594,6 +594,44 @@ def can_fire():
         (1.65, P(aimed), 'B'), (1.9, P(aimed, hold((.16, -.62, .77), (.02, .6, .8)), hp=(0, -.5, .1)), 'B')], mirror=False, rate=60, lag={'neck': .02, 'head': .03})
 
 
+def slab_moves():
+    """Slabshot's own blows (V403): no boxing. The whole trunk swings the arm (the drums leave the shoulder no room to the side), then
+    both fists come down with the bent waist behind them. sh y_out turns the bent forearm out (+) or across the chest (-)."""
+    st = P(both(-.35, .22, -.7), fR=foot(.24, -.3, yaw=.25), fL=foot(.24, .34, yaw=.12), hp=(0, -.24, 0), chest=(.12, 0, 0), waist=(.04, 0, 0), hips=(0, 0, 0))
+    lunge = dict(fR=foot(.26, -.45, .3, .35), fL=foot(.24, .6, yaw=.1))
+    C = {}
+    C['hvSwat'] = clip(.86, [
+        (0, P(st), 'O'),
+        (.2, dict(hips=(.02, .72, 0), waist=(.04, .05, 0), chest=(.1, .36, .05), shR=(-1.05, .36, .36), elR=-1.1, shL=(-.95, 0, .2), elL=-1.2, hp=(.14, -.42, -.12)), 'IO'),
+        (.28, dict(hips=(.04, .6, 0), shR=(-1.12, .32, .34), elR=-1.0), 'I'),
+        (.36, P(lunge, hips=(.12, -.35, 0), waist=(.2, -.03, 0), chest=(.34, -.2, -.04), shR=(-1.2, -.4, .12), elR=-.45, shL=(-.4, 0, .4), elL=-1.3, hp=(-.04, -.5, .26)), 'O'),
+        (.46, dict(hips=(.14, -.82, 0), chest=(.36, -.24, -.06), shR=(-1.15, -.6, .08), elR=-.7, hp=(-.12, -.54, .3)), 'IO'),
+        (.58, dict(hips=(.12, -.7, 0), chest=(.32, -.2, -.04), hp=(-.1, -.48, .24)), 'B'),
+        (.86, P(st), 'B')], lag={'el': .02, 'chest': -.012, 'hips': -.03})
+    C['hvBack'] = clip(.84, [
+        (0, P(st, lunge, hips=(.12, -.7, 0), waist=(.18, -.03, 0), chest=(.32, -.2, -.04), shR=(-1.15, -.6, .08), elR=-.8, hp=(-.1, -.48, .24)), 'O'),
+        (.14, dict(hips=(.12, -.92, 0), chest=(.36, -.22, -.06), shR=(-1.05, -.62, .1), elR=-1.0, shL=(-.1, 0, .4), elL=-1.2, hp=(-.14, -.6, .16)), 'I'),
+        (.27, P(hips=(.06, .1, 0), waist=(.2, .03, 0), chest=(.36, .1, .04), shR=(-.98, .0, .3), elR=-.2, shL=(.1, 0, .4), elL=-1.2, hp=(.06, -.55, .3),
+                fR=foot(.26, .55, yaw=.05), fL=foot(.26, -.4, .3, .35)), 'O'),
+        (.38, dict(hips=(.0, .92, 0), waist=(.18, .05, 0), chest=(.32, .13, .05), shR=(-.9, .3, .38), elR=-.3, shL=(-.5, 0, .35), hp=(.16, -.48, .22)), 'IO'),
+        (.5, dict(hips=(.0, .8, 0), hp=(.14, -.42, .16)), 'B'),
+        (.84, P(st), 'B')], lag={'el': .02, 'chest': -.012, 'hips': -.03})
+    # the forearms lean in at the elbow (z_out -): turning the shoulders would push the right one into the cannon
+    fist = lambda x, z, e, i: dict(shR=(x, 0, z), shL=(x, 0, z), elR=(e, 0, -i), elL=(e, 0, -i))
+    nk = dict(neck=(-.16, 0, 0), head=(-.16, 0, 0))
+    C['hvSlam'] = clip(1.3, [
+        (0, P(st, chest=(.16, 0, 0), hp=(0, -.4, 0)), 'O'),
+        (.26, P(fist(-2.2, .28, -1.0, 0), hips=(-.2, 0, 0), waist=(-.05, 0, 0), chest=(-.06, 0, 0), neck=(.2, 0, 0), head=(.06, 0, 0), hp=(0, .02, -.16), fR=foot(.24, .1, -.1, .1, .35), fL=foot(.26, -.05, yaw=.2)), 'IO'),
+        (.4, P(fist(-2.2, .28, -.75, 0), hips=(-.24, 0, 0), hp=(0, .06, -.05), fR=foot(.24, .4, -.1, .1, .45)), 'I'),
+        (.5, P(fist(-1.5, .1, -.4, .5), hips=(.08, 0, 0), waist=(.24, 0, 0), chest=(.44, 0, 0), neck=(-.12, 0, 0), head=(-.12, 0, 0), hp=(0, -.6, .2), fR=foot(.4, .5, yaw=.25), fL=foot(.5, -.5, .1, .4)), 'O'),
+        (.58, P(fist(-1.27, .05, -.3, .5), nk, hips=(.12, 0, 0), waist=(.28, 0, 0), chest=(.46, 0, 0), hp=(0, -.72, .1), fR=foot(.55, .3, yaw=.35), fL=foot(.6, -.55, .2, .5)), 'IO'),
+        (.72, P(nk, hp=(0, -.8, .1)), 'IO'),
+        (.86, P(nk, hips=(.12, 0, 0), hp=(0, -.76, .1)), 'B'),
+        (1.05, P(fist(-.9, .2, -.8, 0), hips=(.08, 0, 0), waist=(.12, 0, 0), chest=(.25, 0, 0), neck=(-.12, 0, 0), head=(-.08, 0, 0), hp=(0, -.5, .1), fR=foot(.3, .55, yaw=.15), fL=foot(.3, -.3, yaw=.25)), 'B'),
+        (1.3, P(st, neck=(-.08, 0, 0), head=(-.04, 0, 0)), 'B')], lag={'el': .02, 'chest': -.012, 'hp': -.012})
+    return C
+
+
 def misc(hv, ty, k=1.0):
     C = {}
     st = STAND if not hv else P(STAND, fR=foot(.1, .1, yaw=.15), fL=foot(.1, -.08, yaw=.15), shR=(-.03, 0, .24), shL=(-.03, 0, .24), hp=(0, -.06, 0))
@@ -790,6 +828,7 @@ def make(skel, ty='speed'):
         C[kind] = loco(kind, hv, k, 2.79)
     for kind in STAIRS: C[kind] = stairs(kind, hv, k, 2.79)
     C.update(hero_moves(hv))
+    if hv: C.update(slab_moves())
     if not hv: C.update(sword_moves())
     C.update(misc(hv, ty, k))
     import climb as cl     # walls (V365)
