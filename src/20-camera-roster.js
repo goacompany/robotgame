@@ -33,7 +33,7 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
   if(!SET.shake)shake=0;if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*1.8)}
   _cl.copy(camT);if(started&&typeof SET!=='undefined'&&SET.auto){const la=(P.mode==='car'?5.5:3)*s;_cl.x-=Math.sin(camYawV)*la;_cl.z-=Math.cos(camYawV)*la;_cl.y+=.4*s}{const ly=camL.y;camL.lerp(_cl,snap?1:1-Math.exp(-10*dt));camL.y=snap?_cl.y:lerp(ly,_cl.y,1-Math.exp(-35*dt))}
   camera.lookAt(camL);
-  const fov=60+spdFov(PL);if(snap){camera.fov=fov;camera.updateProjectionMatrix()}else if(Math.abs(camera.fov-fov)>.05){camera.fov=lerp(camera.fov,fov,1-Math.exp(-(fov>camera.fov?4:2.6)*dt));camera.updateProjectionMatrix()}
+  const fov=60+spdFov(PL)+(camera.aspect<1?14:0);/* upright: more of the street to the sides */if(snap){camera.fov=fov;camera.updateProjectionMatrix()}else if(Math.abs(camera.fov-fov)>.05){camera.fov=lerp(camera.fov,fov,1-Math.exp(-(fov>camera.fov?4:2.6)*dt));camera.updateProjectionMatrix()}
   if(eng){const on=P.mode==='car'||P.K<.98;eng.g.gain.setTargetAtTime(on?.035+P.carSpd*.0008:0,AC.currentTime,.1);eng.o.frequency.setTargetAtTime(38+P.carSpd*2.6,AC.currentTime,.08)}
   skyDome.position.copy(camera.position);worldTick(camera.position,dt);updParked(camera.position,dt);$('spd').textContent=(P.carSpd<-.5?'R ':'')+Math.round(Math.abs(P.carSpd)*4.2)+' km/h'}
 // ---------- both robots exist from the start; the start screen decides who plays whom ----------

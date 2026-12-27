@@ -14,8 +14,6 @@
 *{box-sizing:border-box}
 :root{--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--vw:1vw;--vh:1vh}
 /* rotated page: its left edge lies along the screen top (status bar: inside an app frame env() reads 0, so keep a status-bar-high margin), its top along the screen right, and its width is the screen height */
-html.frot{--sal:max(env(safe-area-inset-top,0px),34px);--sat:env(safe-area-inset-right,0px);--sar:env(safe-area-inset-bottom,0px);--sab:env(safe-area-inset-left,0px);--vw:1vh;--vh:1vw}
-html.frot{position:fixed;top:0;left:100vw;width:100vh;height:100vw;padding:0!important;margin:0;transform-origin:0 0;transform:rotate(90deg)}
 html,body{margin:0;height:100%;overflow:hidden;background:#1a1714;color:#fff;font-family:'Noto Sans KR',system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #game{position:fixed;inset:0}
 #game canvas{display:block}
@@ -116,6 +114,8 @@ body.car #bA{display:none!important}
 body.car #pad{pointer-events:none}body.car #pad .b{pointer-events:auto}
 
 body.car #bA{background:#d9781ad9!important}
+html.up #hud,html.up #fs,html.up #mode,html.up #combo,html.up #enBar,html.up #mini,html.up #exitBtn,html.up #hint{margin-top:var(--sat)}html.up body.squadBattle #exitBtn{top:62px!important;bottom:auto!important}
+html.up #joyHint{left:calc(var(--sal) + 18px);bottom:26px}html.up .mm .go.alt,html.up .battleStart+button{margin-top:8px}
 html.short #pad{transform:scale(.82)}html.short #joyHint{width:90px;height:90px;bottom:20px}
 @media (hover:hover) and (pointer:fine){#pad,#joyHint{display:none}}
 .ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:linear-gradient(90deg,#120f0ce6 0%,#120f0c99 45%,#120f0c10 75%)}

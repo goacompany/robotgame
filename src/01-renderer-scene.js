@@ -1,19 +1,4 @@
 // ---------- renderer / scene ----------
-// ---------- last resort for a device held upright whose browser refuses to turn the screen (iOS, embedding frame): from the first tap on
-// the page itself is turned 90deg (layout, 21); window size and pointer coordinates are remapped so the game sees a landscape screen ----------
-const FROT={on:false};
-(()=>{const rw=Object.getOwnPropertyDescriptor(window,'innerWidth'),rh=Object.getOwnPropertyDescriptor(window,'innerHeight');
-  const gw=()=>rw&&rw.get?rw.get.call(window):window.innerWidth;const gh=()=>rh&&rh.get?rh.get.call(window):window.innerHeight;
-  const W0=Object.getOwnPropertyDescriptor(window,'innerWidth'),H0=Object.getOwnPropertyDescriptor(window,'innerHeight');
-  const vw=()=>document.documentElement.clientWidth||gw(),vh=()=>window.visualViewport?window.visualViewport.height:gh();
-  FROT.rw=()=>W0&&W0.get?W0.get.call(window):0;
-  try{Object.defineProperty(window,'innerWidth',{configurable:true,get:()=>FROT.on?(H0&&H0.get?H0.get.call(window):0):(W0&&W0.get?W0.get.call(window):0)});
-    Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>FROT.on?(W0&&W0.get?W0.get.call(window):0):(H0&&H0.get?H0.get.call(window):0)})}catch(_){}
-  const realW=()=>W0&&W0.get?W0.get.call(window):0;
-  const remap=(P,kx,ky)=>{const dx=Object.getOwnPropertyDescriptor(P,kx),dy=Object.getOwnPropertyDescriptor(P,ky);if(!dx||!dy||!dx.get)return;
-    Object.defineProperty(P,kx,{configurable:true,get(){return FROT.on?dy.get.call(this):dx.get.call(this)}});
-    Object.defineProperty(P,ky,{configurable:true,get(){return FROT.on?realW()-dx.get.call(this):dy.get.call(this)}})};
-  for(const [P,a,b] of[[MouseEvent.prototype,'clientX','clientY'],[MouseEvent.prototype,'pageX','pageY'],[MouseEvent.prototype,'screenX','screenY'],[typeof Touch!=='undefined'?Touch.prototype:null,'clientX','clientY'],[typeof Touch!=='undefined'?Touch.prototype:null,'pageX','pageY']])if(P)remap(P,a,b)})();
 // the logarithmic depth buffer writes its own depth, so the GPU's polygonOffset does nothing: the same offset is added in the shader instead
 // (zOff, in log2 of the distance: each step is a fixed share of the distance, so it holds at every range). Read from the material when it is used.
 {const S=THREE.ShaderChunk,c='log2( vFragDepth ) * logDepthBufFC';if(S.logdepthbuf_fragment.includes(c)){S.logdepthbuf_fragment=S.logdepthbuf_fragment.replace(c,'( log2( vFragDepth ) + zOff ) * logDepthBufFC');

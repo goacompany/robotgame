@@ -1,23 +1,20 @@
 // ---------- layout / fullscreen ----------
-// The game is played in landscape and sees to that by itself: a phone or tablet held upright goes fullscreen with the orientation locked at the
-// first tap (goFull). Only the menu before that tap is upright. Where the browser refuses the lock, the page is turned instead (FROT, 01).
-const touchDev=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);let portrait=false,landOn=false,landT=0;
-function layout(){const up=!FROT.on?innerHeight>innerWidth:innerWidth>innerHeight,want=touchDev&&up&&landOn;
-  if(want!==FROT.on){FROT.on=want;document.documentElement.classList.toggle('frot',want)}document.documentElement.classList.toggle('short',innerHeight<=380);
+// The page is NEVER drawn turned by 90 degrees (the user's rule). At a tap the game asks for fullscreen and landscape (goFull); where the
+// browser or the app refuses, it is played upright (body class `up`) until the device is turned.
+let portrait=false;
+function layout(){const up=innerHeight>innerWidth;document.documentElement.classList.toggle('short',!up&&innerHeight<=380);document.documentElement.classList.toggle('up',up);
   renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
-// the browser had its chance to turn the screen (or refused at once): is it still upright, the page turns
-const landNow=()=>{landOn=true;layout()},landSoon=()=>{if(!landOn&&!landT)landT=setTimeout(()=>{landT=0;landNow()},700)};
 addEventListener('resize',layout);layout();new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 // fullscreen is only offered where the page may use it (an embedding frame without allow=fullscreen refuses it)
 const canFs=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)&&(document.fullscreenEnabled!==false||document.webkitFullscreenEnabled===true);
-const lockLand=no=>{try{const o=screen.orientation.lock('landscape');if(o&&o.catch)o.catch(no||(()=>{}))}catch(_){if(no)no()}};
+const lockLand=()=>{try{const o=screen.orientation.lock('landscape');if(o&&o.catch)o.catch(()=>{})}catch(_){}};
 let fsT=-1e9;/* one request at a time: a second one would be refused */
-function goFull(){landSoon();if(performance.now()-fsT<500)return;fsT=performance.now();if(fsEl()){lockLand(landNow);return}const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f){landNow();return}
-  try{const r=f.call(el),lk=()=>lockLand(landNow);if(r&&r.then)r.then(lk).catch(landNow);else lk()}catch(_){landNow()}}
+function goFull(){if(performance.now()-fsT<500)return;fsT=performance.now();if(fsEl()){lockLand();return}const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f){lockLand();return}
+  try{const r=f.call(el);if(r&&r.then)r.then(lockLand).catch(lockLand);else lockLand()}catch(_){lockLand()}}
 function fsState(){document.body.classList.toggle('isfs',!!fsEl());document.body.classList.toggle('nofs',!canFs);setTimeout(layout,150)}
 document.addEventListener('fullscreenchange',fsState);document.addEventListener('webkitfullscreenchange',fsState);fsState();lockLand();/* an installed page may turn at once */
-let fsTry=0;['pointerup','click','keydown'].forEach(t=>document.addEventListener(t,()=>{/* in the menu the click counts: turned any earlier, it would miss its button */if(t==='pointerup'&&!$('start').classList.contains('hide'))return;if(!canFs){if(!landOn)landNow();return}if(fsEl()||fsTry>=4)return;fsTry++;goFull()},true));
+let fsTry=0;['pointerup','click','keydown'].forEach(t=>document.addEventListener(t,()=>{/* in the menu the click counts: turned any earlier, it would miss its button */if(t==='pointerup'&&!$('start').classList.contains('hide'))return;if(fsEl()||!canFs||fsTry>=4)return;fsTry++;goFull()},true));
 $('fs').addEventListener('pointerdown',e=>{e.stopPropagation();goFull()});
 let pick='speed';
 /*pick handled by menu*/
