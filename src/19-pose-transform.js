@@ -48,8 +48,8 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   // the charge (V409): the whole body runs, fists clenched (clip hvRun); close to the one he runs at the forearm and the bent trunk of hvRam come in (P.rm.s), the
   // knees then no higher than the lamps under the bent cab leave room for
   const ramRun=()=>{const c=mclip(F,'hvRun'),q=P.rm.s||0,w=ss(0,1,q),K={};for(const b in T)K[b]=T[b];P.cyc=((P.cyc||0)+spd/(c.stride*(F.H.root.scale.x||1))*dt)%1;P.ph=P.cyc*2*PI;const sp=Math.sin(P.ph),st=Math.sign(sp);F.stp=sp;if(st!==F.lastStep){F.lastStep=st;sfx.step(true);if(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30)shake=Math.max(shake,.12)}
-    use('hvRun',P.cyc,false);for(const b in K)if(!/^(th|kn|ft)/.test(b)){const a=T[b],e=K[b];for(let i=0;i<3;i++)a[i]=(a[i]||0)+((e[i]||0)-(a[i]||0))*w}
-    const lim=lerp(-RAM.kn,-.5,w);for(const j of[1,-1]){const t=T['th'+j],f=T['ft'+j];T['th'+j]=[Math.max(t[0],lim),t[1]*.3,t[2]];T['ft'+j]=[f[0],f[1]*.3,f[2]]}clipOn=P.mv;rate=60};
+    use('hvRun',P.cyc,false);T.chest=[T.chest[0],clamp(T.chest[1],-.28,.28),T.chest[2]];for(const b in K)if(!/^(th|kn|ft)/.test(b)){const a=T[b],e=K[b];for(let i=0;i<3;i++)a[i]=(a[i]||0)+((e[i]||0)-(a[i]||0))*w}
+    const lim=lerp(-RAM.kn,-.5,Math.max(w,ss(RAM.max-.2,RAM.max-.05,P.rm.t)));for(const j of[1,-1]){const t=T['th'+j],f=T['ft'+j];T['th'+j]=[Math.max(t[0],lim),t[1]*.3,t[2]];T['ft'+j]=[f[0],f[1]*.3,f[2]]}clipOn=P.mv;rate=60};
   if(legOne(F,air))legPose(F,use,spd,dt);// one leg gone (19a2)
   else if(P.state==='atkS'){const M=SMV[P.mv]||SMV.slashR;rate=44;
     if(!(M.air?use(P.hitDone?'airSlamB':P.chT?'airSlamC':'airSlamA',P.hitDone?P.st-(P.slamT||0):P.chT?P.st-P.chT:P.st,false):use(P.mv==='slashR'?'slashL':P.mv,P.st,(P.ms||M.s)<0)))hy=swordPose(F,setT)}

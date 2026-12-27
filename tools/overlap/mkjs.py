@@ -1,3 +1,4 @@
+# (mr: the table is read the other way round on the left side)
 # yield.json -> src/08m-yield-data.js : which panels move out of the way, by how much at which joint angle, and the joint limits
 import json,os
 H=os.path.dirname(os.path.abspath(__file__));C=json.load(open(H+'/yield.json'))
@@ -8,12 +9,13 @@ def idx(g,p,s):
     if g=='speed':i=int(p[4:]);m={a:b for a,b in C['speed']['mir']};return i if s>0 else m.get(i)
     L=M if g=='mixer' else G;n=p+('R' if s>0 else 'L')
     if g=='mixer' and n in CUT:return CUT[n]
+    if g=='mixer' and p[:3]=='cut':return int(p[3:]) if s>0 else None
     return L.index(n) if n in L else L.index(p) if p in L and s>0 else None
 O={}
 for g,c in C.items():
     o=O[g]={'sh':[],'p':{},'st':{},'jl':c['jl']}
     for e in c['y']:
-        f=lambda s:[e['b'],s,'xyz'.index(e['ax']),e['t']]+([e['d']] if 'd' in e else [e['h'],'xyz'.index(e['ra'])])
+        f=lambda s:[e['b'],s,'xyz'.index(e['ax']),[[-a,v] for a,v in e['t'][::-1]] if e.get('mr') and s<0 else e['t']]+([e['d']] if 'd' in e else [e['h'],'xyz'.index(e['ra'])])
         if e['p']=='sh':o['sh'].append(f(1));continue
         for s in(1,-1):
             i=idx(g,e['p'],s)
