@@ -47,7 +47,7 @@ function panelForms(H){const D=typeof PFORM!=='undefined'&&PFORM[H.type];if(!D)r
           for(const q of[...o.children])W(q)};
       W(p.g);p.fw=0}}}
 // the bent share w of a panel: 0 in the car, 1 on the robot
-function formSet(p,w){p.fw=w;if(DENTQ&&DENTQ.length)dentFlush(J=>p.form.some(e=>J.has(e.m)));for(const e of p.form){if(e.s){e.s.position.lerpVectors(e.a,e.b,w);continue}
+function formSet(p,w){p.fw=w;if(DENTQ&&DENTQ.length)dentFlush(J=>p.form.some(e=>e.m&&J.has(e.m)));for(const e of p.form){if(e.s){e.s.position.lerpVectors(e.a,e.b,w);continue}
     const mix=(at,a,b)=>{const o=at.array,n=e.n;for(let i=0;i<n;i++)o[i]=a[i]+(b[i]-a[i])*w;at.updateRange.offset=0;at.updateRange.count=n<o.length?n:-1;at.needsUpdate=true};
     mix(e.G.attributes.position,e.Pc,e.Pr);if(e.Nr)mix(e.G.attributes.normal,e.Nc,e.Nr);
     // a dented copy keeps its dents: its points follow the same bending (in two steps, it is the dearer way)

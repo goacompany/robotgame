@@ -90,7 +90,7 @@ function cbStart(mov){if(CB.tr)return tbStart(mov);const A=FIGHTERS[0],E=FIGHTER
   G.timer=0;G.state='intro';G.t=0;G.winner=-1;G.scored=false;slowmo=1;CB.sl=0;CB.ev=0;CB.S=null;CB.kills=0;CB.skip=false;CB.bt=0;CB.side=1;CB.won=null;CB.nx=5;
   document.body.classList.remove('free','car');document.body.classList.add('squadBattle','playing','cityb','ow2w');document.body.classList.toggle('cbmov',CB.mov);$('modeT').textContent='자동차';$('bA').textContent='공격1';$('bB').classList.remove('on2');
   $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=E[0].S.name;camYaw=camYawV=GAV.a;camPitch=camPitchV=.2;banner('')}
-function cbStop(){if(!CB.on)return;cbMend();cbCars(false);if(CBK.G)CBK.G.visible=false;CB.on=CB.mov=CB.tr=false;slowmo=1;FIGHTERS[0].isAI=false;OW2W.on=false;document.body.classList.remove('cityb','ow2w','cbmov','cbcut');ow2Set(false);camera.fov=60;camera.updateProjectionMatrix()}
+function cbStop(){if(!CB.on)return;cbMend();cbCars(false);if(CBK.G)CBK.G.visible=false;CB.on=CB.mov=CB.tr=false;slowmo=1;FIGHTERS[0].isAI=false;OW2W.on=false;document.body.classList.remove('cityb','ow2w','cbmov','cbcut','cbtap');ow2Set(false);camera.fov=60;camera.updateProjectionMatrix()}
 function cbSlow(t,k){CB.sl=Math.max(CB.sl||0,t);CB.sv=k}
 function cbIntro(){const A=FIGHTERS[0],E=FIGHTERS.slice(1),t=G.t;if(CB.skip&&CB.ev<4){while(CB.ev<3)step(CB.ev++);for(const F of FIGHTERS){if(F.P.mode==='car')toggleTf(F);F.P.carSpd=0}G.t=7.2}
   function step(e){if(e===0){cbMove(A,1262,0);A.P.carSpd=30;cbShot('hero0')}
@@ -123,6 +123,44 @@ const CBC={p:new V3(),l:new V3()};
 function cbShot(k){CB.S={k,t:0,L:k==='fall'?4.2:k==='kill'?2.2:2.4+Math.random()*1.8,cut:true,a:Math.random()*6.283};CB.shots=(CB.shots||0)+1}
 // a robot right in front of the lens
 function cbClose(p){for(const F of FIGHTERS)if(F.H.root.visible&&Math.hypot(F.P.pos.x-p.x,F.P.pos.y+4-p.y,F.P.pos.z-p.z)<9.5)return true;return false}
+// Nobody is cut off by the frame or the black bars: the two the shot is about, and everyone else who would stand across an edge, are fitted in whole.
+// First the lens turns, then it backs away (as far as the way behind it is free), then it opens.
+const CBAR=.077,_cfP=[],_cfE=[0,0,0,0,0],_cfB=new V3(),_cfF=new V3(),_cfR=new V3(),_cfU=new V3();
+function cbPts(F){const H=F.H,P=F.P,r=H.root.position,L=[];if(P.mode==='car'&&P.K<.05){L.push([P.pos.x,P.pos.y+1.1,P.pos.z,2.6*H.HSC]);return L}
+  for(const b of H.POSB){if(!b.visible)continue;const e=b.matrixWorld.elements,m=H.root.matrixWorld.elements,x=e[12]-m[12],y=e[13]-m[13],z=e[14]-m[14];if(x*x+y*y+z*z<200*H.HSC*H.HSC)L.push([r.x+x,r.y+y,r.z+z,(b===H.bn.head?1.15:b===H.bn.sh[1]||b===H.bn.sh[-1]?1.3:.8)*H.HSC])}
+  if(H.MIX&&L.length){const e=H.bn.chest.matrixWorld.elements,m=H.root.matrixWorld.elements;for(const k of[2,3.7])L.push([r.x+e[12]-m[12]-e[8]*k,r.y+e[13]-m[13]-e[9]*k+.6,r.z+e[14]-m[14]-e[10]*k,1.4*H.HSC])}/* the drum on the back */return L}
+// extents of a robot in the picture, as tangents: left, right, down, up, nearest depth
+function cfExt(L,E){E[0]=E[2]=1e9;E[1]=E[3]=-1e9;E[4]=1e9;for(const q of L){const x=q[0]-camera.position.x,y=q[1]-camera.position.y,z=q[2]-camera.position.z,d=x*_cfF.x+y*_cfF.y+z*_cfF.z;E[4]=Math.min(E[4],d-q[3]);const w=Math.max(d,.5),a=(x*_cfR.x+z*_cfR.z)/w,b=(x*_cfU.x+y*_cfU.y+z*_cfU.z)/w,r=q[3]/w;E[0]=Math.min(E[0],a-r);E[1]=Math.max(E[1],a+r);E[2]=Math.min(E[2],b-r);E[3]=Math.max(E[3],b+r)}return E}
+function cfAim(y,p){const c=Math.cos(p);_cfF.set(Math.sin(y)*c,Math.sin(p),Math.cos(y)*c);_cfR.set(-Math.cos(y),0,Math.sin(y));_cfU.crossVectors(_cfR,_cfF)}
+const _cfO=new V3();
+function cbWay(S,l,dir,max){let s=0;if(S.k==='high'&&dir.y>.1)s=Math.min(max*.9,Math.max(0,(GAV.Y0+13-l.y)/dir.y));return s+rayDist(_cfO.copy(l).addScaledVector(dir,s),dir,max-s)}
+function cbFit(S,l,fov,dt,main){const cut=S.fit===undefined;
+  // the lens swings round the scene no faster than a camera crane, also when the two run past each other
+  {const v=_cfB.copy(camera.position).sub(l),d=v.length()||1;v.multiplyScalar(1/d);if(cut)S.dir=v.clone();else{const a=S.dir.angleTo(v),m=1.3*dt;if(a>m)S.dir.lerp(v,Math.min(1,m/a)).normalize();else S.dir.copy(v)}
+    const r=cbWay(S,l,S.dir,d+1.2)-1.2;camera.position.copy(l).addScaledVector(S.dir,CB.tr?d:Math.max(7,Math.min(d,r)));if(!CB.tr)camera.position.y=Math.max(camera.position.y,cbFloor(camera.position.x,camera.position.z)+1.5,GAV.Y0+1.5)}
+  if(cut){S.fit=0;S.ay=S.ap=S.af=0;S.inc=new Set()}
+  const live=F=>F.H.root.visible&&!F.P.exploded&&!F.split,B=_cfB.copy(camera.position),bx=B.x-l.x,by=B.y-l.y,bz=B.z-l.z,d0=Math.hypot(bx,by,bz)||1,y0=Math.atan2(-bx,-bz),p0=Math.asin(clamp(-by/d0,-1,1));camDir.set(bx/d0,by/d0,bz/d0);
+  const free=Math.max(d0,Math.min(92,cbWay(S,l,camDir,92)-1.2)),fl=CB.tr?-1e9:GAV.Y0+1.5,T0=Math.tan(fov*PI/360),asp=camera.aspect;let pull=0,ay=0,ap=0,k=1;
+  const place=q=>{const d=d0+q;camera.position.set(l.x+camDir.x*d,Math.max(l.y+camDir.y*d,Math.min(B.y,fl),CB.tr?-1e9:cbFloor(l.x+camDir.x*d,l.z+camDir.z*d)+1.5),l.z+camDir.z*d)};
+  const solve=(fix,q)=>{pull=q;k=1;ay=ap=0;for(let n=0;n<7;n++){place(pull);cfAim(y0+ay,p0+ap);const lx=T0*asp*.95*k,ly=T0*(1-2*CBAR)*.95*k,E=cfExt(_cfP,_cfE);
+      if(!fix&&E[4]<3&&d0+pull<free){pull=Math.min(free-d0,pull+3-E[4]);continue}
+      const w=E[1]-E[0],h=E[3]-E[2],m=Math.max(w/(2*lx),h/(2*ly));if(m>1.01){if(!fix&&d0+pull<free-.05)pull=Math.min(free-d0,pull+(m-1)*Math.max(E[4]+2,5));else k=Math.min(k*m,1.75/T0>1?Math.min(1.75,.95/T0):1.2)}
+      ay-=w>2*lx?(E[0]+E[1])/2:E[1]>lx?E[1]-lx:E[0]<-lx?E[0]+lx:0;ap=clamp(ap+(h>2*ly?(E[2]+E[3])/2:E[3]>ly?E[3]-ly:E[2]<-ly?E[2]+ly:0),-1.2-p0,1.2-p0)}};
+  const fill=()=>{_cfP.length=0;for(const F of FIGHTERS)if(live(F)&&(main.includes(F)||S.inc.has(F)))_cfP.push(...cbPts(F))};
+  for(let g=0;g<4;g++){fill();if(_cfP.length)solve(false,0);else{place(0);cfAim(y0,p0)}let more=false;const lx=T0*asp*k,ly=T0*(1-2*CBAR)*k;
+    for(const F of FIGHTERS){if(main.includes(F)||S.inc.has(F)||!live(F)||F.P.mode==='car'&&F.P.K<.05||Math.hypot(F.P.pos.x-B.x,F.P.pos.z-B.z)>170)continue;const E=cfExt(cbPts(F),_cfE);if(E[4]<-1.5||E[1]<-lx||E[0]>lx||E[3]<-ly||E[2]>ly)continue;if(E[4]<1||E[0]<-lx||E[1]>lx||E[2]<-ly||E[3]>ly){S.inc.add(F);more=true}}
+    if(!more)break}
+  if(!_cfP.length){pull=ay=ap=0;k=1}const e=cut?1:1-Math.exp(-dt*(pull>S.fit?18:2.5));S.fit+=(pull-S.fit)*e;const was=S.fit;S.fit=Math.min(S.fit,free-d0);const snap=!cut&&(was-S.fit>2||S.wd&&d0<S.wd-4);S.wd=d0;if(_cfP.length)solve(true,S.fit);
+  // no room behind the lens to get everyone in: another shot, at once or after a moment
+  {const E=_cfP.length?(cfAim(y0+ay,p0+ap),cfExt(_cfP,_cfE)):null,bad=E&&(k>1.22||E[4]<1||E[1]-E[0]>2.06*T0*asp*k||E[3]-E[2]>2.06*T0*(1-2*CBAR)*k);S.no=bad?(S.no||0)+dt:0;
+    const kl=S.k==='kill';
+    // a fallen slab between the lens and the two of them is no better than an edge
+    let hid=false;if((G.state==='fight'||cut&&G.state==='fin')&&!CB.tr&&main.length)for(const F of main){if(!live(F))continue;_cbW.set(F.P.pos.x,F.P.pos.y+3.4*F.H.HSC,F.P.pos.z).sub(camera.position);const d=_cbW.length();if(rayDist(camera.position,_cbW.multiplyScalar(1/d),d)<d-1.5)hid=true}
+    S.hd=hid?(S.hd||0)+dt:0;if((bad||snap||hid&&(cut||S.hd>.5))&&(G.state==='fight'||kl||G.state==='fin'&&cut)){if((cut||S.t>.4&&(snap||S.no>.1||S.hd>.5))&&(S.try||0)<8){const n=S.try||0,L=CB.tr?['rear','front','orbit','side']:['orbit','wide','high','high'],fn=G.state==='fin';cbShot(kl||fn?S.k:n>3?(CB.tr?'rear':'high'):L[n]);CB.S.try=n+1;CB.S.n=n;if(kl||fn){CB.S.L=S.L-S.t;CB.S.a=S.a+(n%2?-1:1)*(n+1)*.75;CB.S.da=(n%2?-1:1)*(n+2>>1)*.6}return CB.tr?tbCam(0):cbCam(0)}}}
+  const c=cut?1:1-Math.exp(-dt*16);S.ay+=(ay-S.ay)*c;S.ap+=(ap-S.ap)*c;S.af+=(k-1-S.af)*c;
+  place(S.fit);cfAim(y0+S.ay,p0+S.ap);_cbW.copy(camera.position).add(_cfF);
+  if(!SET.shake)shake=0;if(shake>0){for(const q of['x','y','z']){const j=(Math.random()-.5)*Math.min(shake,.5)*.5;camera.position[q]+=j;_cbW[q]+=j}shake=Math.max(0,shake-dt*1.8)}
+  camera.lookAt(_cbW);fov=Math.atan(T0*(1+S.af))*360/PI;if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}return true}
 function cbCam(dt){const A=FIGHTERS[0],st=G.state,run=st==='intro'||st==='fin'||(CB.mov&&(st==='fight'||st==='end'));document.body.classList.toggle('cbcut',run&&st!=='end');if(!run)return false;if(CB.tr)return tbCam(dt);
   if(!CB.S)cbShot(st==='intro'?'column':'wide');let S=CB.S;S.t+=dt;const E=opp(A),dead=CB.dead;
   if(st==='fight'&&S.t>S.L){const L=['low','shoulder','hero','wide','orbit','foe'].filter(k=>k!==S.k);if(CB.shots%4===0)CB.side*=-1;cbShot(L[Math.random()*L.length|0]);S=CB.S}
@@ -135,26 +173,29 @@ function cbCam(dt){const A=FIGHTERS[0],st=G.state,run=st==='intro'||st==='fin'||
     case'face':{const [r,u]=cbR(h.x,h.z),a=cbP(r+15-S.t*.8,u+6.5),b=cbP(r-34,u*.4-3);at(p,a[0],h.y+3.4,a[1]);at(l,b[0],Y+9,b[1]);fov=52;break}
     case'low':at(p,mx+nx*(13+D*.62)+dx*(S.t-1.5)*1.6,Y+1.9,mz+nz*(13+D*.62)+dz*(S.t-1.5)*1.6);at(l,mx,Y+5,mz);fov=46;break;
     case'shoulder':at(p,h.x-dx*13+nx*6,h.y+7.5,h.z-dz*13+nz*6);at(l,e.x,e.y+4,e.z);break;
-    case'hero':{const w=st==='fin'||st==='end',f=A.P.face+.45,R=w?21-Math.min(3,S.t*.6):0;if(w)at(p,h.x+Math.sin(f)*R,h.y+2.4,h.z+Math.cos(f)*R);else at(p,h.x+dx*13+nx*9,h.y+2.2,h.z+dz*13+nz*9);at(l,h.x,h.y+5.4,h.z);fov=44;break}
+    case'hero':{const w=st==='fin'||st==='end',f=A.P.face+.45+(S.da||0),R=w?21-Math.min(3,S.t*.6):0;if(w)at(p,h.x+Math.sin(f)*R,h.y+2.4,h.z+Math.cos(f)*R);else at(p,h.x+dx*13+nx*9,h.y+2.2,h.z+dz*13+nz*9);at(l,h.x,h.y+5.4,h.z);fov=44;break}
     case'foe':at(p,e.x-dx*12+nx*10,e.y+2.2,e.z-dz*12+nz*10);at(l,e.x,e.y+5,e.z);fov=46;break;
     case'orbit':{const a=S.a+S.t*.42,R=17+D*.6;at(p,mx+Math.sin(a)*R,Y+6,mz+Math.cos(a)*R);at(l,mx,Y+4.6,mz);break}
+    // over the slabs, from the length of the avenue: there is always room up there
+    case'high':{const a=(CB.side>0?CBIN:CBOUT)+((S.n||0)%3-1)*.45+S.t*.05,R=17+D*.5;at(p,mx+Math.sin(a)*R,Y+15+D*.4,mz+Math.cos(a)*R);at(l,mx,Y+3.5,mz);fov=48;break}
     case'fall':{const q=CB.last,r=cbBay(q),a=cbP(r+52-S.t*1.5,-q.e*14),b=cbP(r,q.e*lerp(30,12,clamp(S.t/3.5,0,1)));at(p,a[0],Y+3,a[1]);at(l,b[0],Y+lerp(27,8,ss(1,3.6,S.t)),b[1]);fov=56;break}
     case'kill':{const q=(dead||A).P.pos,a=S.a+S.t*.3;at(p,q.x+Math.sin(a)*19,Y+3,q.z+Math.cos(a)*19);at(l,q.x,Math.max(Y,q.y)+4.6,q.z);fov=46;break}
     default:at(p,mx+CBS*(34+D*.7),Y+13,mz+CBS*(34+D*.7));at(l,mx-CBS*6,Y+11,mz-CBS*6);fov=52}
   if(S.cut){CBC.p.copy(p);CBC.l.copy(l)}else{const k=1-Math.exp(-7*dt);CBC.p.lerp(p,k);CBC.l.lerp(l,k)}
   // nothing solid between the lens and what it looks at
-  camDir.copy(CBC.p).sub(CBC.l);const d=camDir.length();camDir.multiplyScalar(1/d);const o=_cbW.copy(CBC.l),rd=rayDist(o,camDir,d);if(S.cut&&(rd<d*.55||cbClose(CBC.p))&&st==='fight'&&(S.try||0)<5&&S.k!=='fall'&&S.k!=='kill'){const n=S.try||0;cbShot(['orbit','wide','shoulder'][n%3]);CB.S.try=n+1;return cbCam(0)}if(!S.cut&&st==='fight'&&S.t>1&&S.k!=='fall'&&S.k!=='kill'&&(cbClose(camera.position)||rd<Math.min(d*.6,12)))S.t=99;S.cut=false;
+  camDir.copy(CBC.p).sub(CBC.l);const d=camDir.length();camDir.multiplyScalar(1/d);const rd=cbWay(S,CBC.l,camDir,d);if(S.cut&&(rd<d*.55||cbClose(CBC.p))&&st==='fight'&&(S.try||0)<5&&S.k!=='fall'&&S.k!=='kill'){const n=S.try||0;cbShot(['orbit','wide','shoulder'][n%3]);CB.S.try=n+1;return cbCam(0)}if(!S.cut&&st==='fight'&&S.t>1&&S.k!=='fall'&&S.k!=='kill'&&(cbClose(camera.position)||rd<Math.min(d*.6,12)))S.t=99;S.cut=false;
   camera.position.copy(CBC.l).addScaledVector(camDir,Math.max(7,rd<d?rd-1.2:d));camera.position.y=Math.max(camera.position.y,cbFloor(camera.position.x,camera.position.z)+1.5,Y+1.5);
-  if(!SET.shake)shake=0;if(shake>0){for(const k of['x','y','z'])camera.position[k]+=(Math.random()-.5)*shake*1.3;shake=Math.max(0,shake-dt*1.8)}
-  camera.lookAt(CBC.l);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}return true}
+  const kk=S.k;return cbFit(S,CBC.l,fov,dt,kk==='column'||kk==='fall'?[]:kk==='kill'?[dead||A]:st!=='fight'||kk==='hero'&&!E?[A]:E&&E.P.hp>0?[A,E]:[A])}
 // ---- menu: where to fight, and the scene that plays by itself ----
 {const st=document.createElement('style');st.textContent=`#cbPlace{display:flex;gap:8px;margin-bottom:8px}#cbPlace button{flex:1;font:800 14px 'Noto Sans KR',sans-serif;color:#fff;background:#ffffff18;border:2px solid #fff4;border-radius:12px;padding:9px 6px}#cbPlace button.sel{background:#ffcf3f;color:#2a1600;border-color:#ffcf3f}
 body.cityb #ow2m,body.cityb #ow2ud,body.cityb #mini{display:none!important}body.cityb #exitBtn{display:block}
-body.cbcut #hud,body.cbcut #combo,body.cbcut #pad,body.cbcut #joy,body.cbcut #joyHint,body.cbcut #mode,body.cbcut #hint{visibility:hidden}
-body.cbcut::before,body.cbcut::after{content:'';position:fixed;left:0;right:0;height:9vh;background:#000;z-index:5;pointer-events:none}body.cbcut::before{top:0}body.cbcut::after{bottom:0}`;document.head.appendChild(st);
+body.cbcut #hud,body.cbcut #combo,body.cbcut #pad,body.cbcut #joy,body.cbcut #joyHint,body.cbcut #mode,body.cbcut #hint,body.cbcut #exitBtn,body.cbmov #exitBtn{visibility:hidden!important}body.cbmov.cbtap #exitBtn{visibility:visible!important;bottom:auto!important;top:calc(7.7vh + 8px)!important;z-index:6}
+body.cbcut::before,body.cbcut::after{content:'';position:fixed;left:0;right:0;height:7.7vh;/* CBAR */background:#000;z-index:5;pointer-events:none}body.cbcut::before{top:0}body.cbcut::after{bottom:0}`;document.head.appendChild(st);
   let place='city';const bs=$('battleStart');bs.insertAdjacentHTML('beforebegin','<div class="sg">전투 장소</div><div id="cbPlace"><button data-p="city" class="sel">금탑 대로</button><button data-p="train">공중열차 위</button><button data-p="arena">경기장</button></div>');bs.insertAdjacentHTML('afterend','<button class="go alt" id="cbMovie">액션씬 보기 (자동 카메라)</button>');
   document.querySelectorAll('#cbPlace button').forEach(b=>b.addEventListener('click',()=>{place=b.dataset.p;document.querySelectorAll('#cbPlace button').forEach(c=>c.classList.toggle('sel',c===b));$('cbMovie').style.display=place==='arena'?'none':''}));CB.city=()=>place!=='arena';CB.place=()=>place;
   $('cbMovie').addEventListener('click',()=>cbPlay(true));
-  document.addEventListener('pointerdown',e=>{if(CB.on&&G.state==='intro'&&G.t>.6&&!(e.target.closest&&e.target.closest('button')))CB.skip=true})}
+  document.addEventListener('pointerdown',e=>{if(CB.on&&G.state==='intro'&&G.t>.6&&!(e.target.closest&&e.target.closest('button')))CB.skip=true;
+    // the scene to watch has no buttons; a touch brings the way out back for three seconds
+    if(CB.mov){document.body.classList.add('cbtap');clearTimeout(CB.tap);CB.tap=setTimeout(()=>document.body.classList.remove('cbtap'),3000)}})}
 async function cbPlay(mov){initAudio();goFull();if(BOOT.want)return;if(!BOOT.done.fight){ldSet(.02,'전투 준비 중');$('ld').classList.remove('hide');BOOT.want='fight';try{await bootRun('fight',p=>ldSet(p*.3))}finally{BOOT.want=null}}
   if(!await bootNeed('free2'))return;PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');CB.tr=CB.place()==='train';cbStart(mov)}

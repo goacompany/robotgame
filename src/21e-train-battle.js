@@ -48,5 +48,4 @@ function tbCam(dt){const A=FIGHTERS[0],st=G.state;if(!CB.S)cbShot(st==='intro'?'
     case'hero':{const a=A.P.face+.45,R=19-Math.min(3,S.t*.6);p.set(h.x+Math.sin(a)*R,h.y+4.2,h.z+Math.cos(a)*R);l.set(h.x,h.y+4.4,h.z);fov=44;break}
     default:{const a=S.a+S.t*.42,R=15+D*.5;p.set(mx+Math.sin(a)*R,Y+8,mz+Math.cos(a)*R);l.set(mx,Y+3.4,mz)}}
   if(S.cut){CBC.p.copy(p);CBC.l.copy(l);S.cut=false}else{const k=1-Math.exp(-7*dt);CBC.p.lerp(p,k);CBC.l.lerp(l,k)}
-  camera.position.copy(CBC.p);if(!SET.shake)shake=0;if(shake>0){for(const k of['x','y','z'])camera.position[k]+=(Math.random()-.5)*shake*1.1;shake=Math.max(0,shake-dt*1.8)}
-  camera.lookAt(CBC.l);if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}return true}
+  camera.position.copy(CBC.p);{const k=S.k,D=CB.dead||A;return cbFit(S,CBC.l,fov,dt,k==='kill'?[D]:st!=='fight'||E===A||!E||!(E.P.hp>0)?[A]:[A,E])}}
