@@ -330,5 +330,5 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   {const g=P.state==='guard';P.dfa=appr(P.dfa||0,g||P.dop>0?1:0,dt*4.5);P.dop=appr(P.dop||0,g&&P.dfa>.999?1:0,dt*(g?4:10))}
   const sp=P.mode==='car'&&K<.5?P.carSpd:0;
   for(const w of wheels){w.w.sp.rotation.x+=sp*dt/(.42*(w.w.st.scale.x||1)*s);w.w.st.rotation.y=w.front?P.turn*.45*(1-K):0}
-  if(F.isPlayer){sun.position.set(P.pos.x-40,P.pos.y+70,P.pos.z+28);sun.target.position.copy(P.pos)}}
+  if(F.isPlayer)sunFollow(F,dt)}
 

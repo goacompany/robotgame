@@ -209,6 +209,9 @@ Checked old against new in one frozen frame, transforming, turned back, settled:
 **V386, limbs that were cut off are drawn in groups too.** `sever` (`14`) gives a limb groups of its own (`rbAdd` with `half`), 3 to 36 draw calls fewer per limb. A loose body (limb or half) that has not stirred for 90 frames is no longer worked out each frame (`rbQuiet`, `20d`).
 Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by at most 5 of 255.
 
+**V393, shadows stay on the wheels** (`src/10a-ground-shade.js`). The sun's shadow map covers 96 m round the player, so a car near its rim kept only a cut-off piece of shadow beside it. `sunFollow` moves the map's middle up to 18 m towards the nearest opponent further than 34 m, on whole texels; the rim fades over 6 % (`01`) instead of cutting.
+`gsTick` lays a soft dark patch under every car at any distance (footprint and wheels, one plane per fighter); it fades while the car transforms or leaves the ground.
+
 **V392, smooth bumpers, a clean truck.** Chugo's chest is the one from V390 again (the V of V391 is gone).
 - Chugo's front bumper (`tools/car-blender/build_car.py`) and those of g1-g5 (`tools/car2-blender/gcar_bumper.py`) are one painted cover that runs over into bonnet and wings with the body's own normals and paint coordinates, so no seam shows; intake, ducts, lamps and grille are sunk into it. Each car keeps its own face. No number plates, front or rear; Chugo's tail is closed behind the place where the plate was.
 - Slabshot's truck is modelled anew in `tools/mixer-blender/build_mixer.py`: smooth cab, hexagonal grille, bumper bent round the corners with inset lamps, doors with one shut line, plain tanks, round mudguards, drum with two seams. The wheels lost the long rods through the hub (`08`, now only on other cars).

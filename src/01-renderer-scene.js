@@ -98,6 +98,8 @@ Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:
   S.shadowmap_vertex=S.shadowmap_vertex.replace(c,'vec4( mvPosition.xyz + normalize( transformedNormal ) * directionalLightShadows[ i ].shadowNormalBias, 1. )');
   const sh=sun.shadow,W=new THREE.Matrix4(),up=sh.updateMatrices;let cm=null;sh.updateMatrices=function(l){up.call(sh,l);W.copy(sh.matrix);if(cm)sh.matrix.multiply(cm.matrixWorld)};
   scene.onBeforeRender=(r,s,c)=>{cm=c;sh.matrix.multiplyMatrices(W,c.matrixWorld)}}}
+// the shadow map's rim fades over 6 % instead of cutting shadows off in a straight line
+{const S=THREE.ShaderChunk,k='shadowmap_pars_fragment',a='return shadow;';if(S[k].includes(a))S[k]=S[k].replace(a,'vec2 sRim = min( shadowCoord.xy, 1.0 - shadowCoord.xy ); return mix( 1.0, shadow, smoothstep( 0.0, 0.06, min( sRim.x, sRim.y ) ) );')}
 scene.add(sun,sun.target);
 // sky dome: gradient, soft clouds and hazy far mountains painted on a sphere that follows the camera
 const skyDome=(()=>{const W=2048,H=1024,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
