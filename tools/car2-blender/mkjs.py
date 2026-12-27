@@ -6,7 +6,7 @@ L=["// ---------- Blender-built car bodies (tools/car2-blender): Chugo's body sk
    "// mass-production cars (g1_* .. g5_*, wheels gw_*). Right halves in car space; the game mirrors each piece for the left.",
    "// k:'g' = surface grid (quantised points + one byte per cell naming its 'part|material', 0 = hole): triangulated here",
    "// with smooth normals; k:'m' = Blender mesh with its own normals (modifiers applied).",
-   r"""function car2Buf(s){const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer}
+   r"""function car2Buf(s){return txU8(s).buffer}
 // grid points (right half); r:'key',o:off = the points of grid 'key' moved o along its outward normals
 function car2Pts(T,k){const d=T[k];if(d._p)return d._p;let pf;
   if(d.r){const R=car2Pts(T,d.r),nu=d.nu,nv=d.nv,at=(j,i)=>(Math.min(nv-1,Math.max(0,j))*nu+Math.min(nu-1,Math.max(0,i)))*3;pf=new Float32Array(R.length);
@@ -40,7 +40,8 @@ function car2Geos(T,k,mir){const d=T[k];if(!d)return{};const key=mir?'_gm':'_g';
     // centre line: the surface is symmetric, so its normal has no sideways part (no lighting seam between the two halves)
     const N=g0.attributes.normal,ua=new THREE.BufferAttribute(uv,2);for(let i=0;i<N.count;i++)if(Math.abs(pf[i*3])<3e-4){const y=N.getY(i),z=N.getZ(i),l=Math.hypot(y,z)||1;N.setXYZ(i,0,y/l,z/l)}
     d.L.forEach((l,n)=>{if(!per[n].length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',pa);g.setAttribute('normal',N);g.setAttribute('uv',ua);g.setIndex(per[n]);g.computeBoundingSphere();out[l]=g})}
-  else{const g=bakedMeshGeo(T,k,mir);if(g)out[d.L]=g}
+  else if(d.k==='h'){if(!mir){const[pf,xf,w,lf,y2,cf,y1]=d.b,hi=(t,r)=>t<=-r?0:t>=r?t:(t+r)*(t+r)/(4*r);/* honeycomb on the front face, bent the way endshape() bends it */out[d.L]=ccHex(d.P,...d.z,d.R,.0016,(x,y)=>{x=Math.abs(x);return-(pf*hi(x-xf,.1)+w*x+lf*hi(y-y2,.07)+cf*hi(y1-y,.05))})}}
+  else{const g=bakedMeshGeo(T,k,mir);if(g)out[d.L]=/_fcov$/.test(k)?skinUv(g):g}
   d[key]=out;return out}""",
    "const CAR2_MESH={"]
 for f in sys.argv[1:]:
@@ -50,6 +51,8 @@ for f in sys.argv[1:]:
             L.append(' "%s":{k:"g",a:%g,nu:%d,nv:%d,f:%d,r:"%s",o:%g,c:"%s",L:%s},'%(k,v.get('a',0),v['nu'],v['nv'],v['f'],v['r'],v['o'],v['c'],json.dumps(v['L'])))
         elif v['k']=='g':
             L.append(' "%s":{k:"g",a:%g,nu:%d,nv:%d,f:%d,s:%g,p:"%s",c:"%s",L:%s},'%(k,v.get('a',0),v['nu'],v['nv'],v['f'],v['s'],v['p'],v['c'],json.dumps(v['L'])))
+        elif v['k']=='h':
+            L.append(' "%s":%s,'%(k,json.dumps(v,separators=(',',':'))))
         else:
             L.append(' "%s":{k:"m",L:"%s",m:"%s",s:%g,w:%d,p:"%s",n:"%s",i:"%s"},'%(k,v['L'],v['L'].split('|')[1],v['s'],v['w'],v['p'],v['n'],v['i']))
 L.append("};")

@@ -14,6 +14,7 @@ const gcarMats=(()=>{const C={};let shared=null;
       lens:ds(mCarLens),smoke:ccMat({color:0x1c0808,metalness:.1,roughness:.03,transparent:true,opacity:.62,envMapIntensity:1.6,depthWrite:false,side:THREE.DoubleSide}),
       tail:basic(0xff2a2a),drl:basic(0xeaf4ff),light:basic(0xd8e8ff),amber:basic(0xffa024),
       plate:ccMat({color:0xe9e6da,metalness:.05,roughness:.5,side:THREE.DoubleSide}),
+      carbon:ds(mCarbon),
       gun:ccMat({color:0x2e3136,metalness:.85,roughness:.32,clearcoat:.4,clearcoatRoughness:.2,side:THREE.DoubleSide}),
       alloy:ccMat({color:0xb4b9c0,metalness:1,roughness:.28,clearcoat:.5,clearcoatRoughness:.2,envMapIntensity:1.2,side:THREE.DoubleSide}),
       rec:ccMat({color:0x22252a,metalness:.7,roughness:.5,envMapIntensity:.6,side:THREE.DoubleSide}),

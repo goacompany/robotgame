@@ -608,7 +608,7 @@ if(!MIX){const BP=BODYP[VR?VR.style:'speed'],NM=['nose','floorF','cabin','rearWi
       else if(kind==='roof'&&q.y>.44){const u=Math.min(1,Math.abs(X)/.91),qq=(Z+.25)/.4;q.y=1.59+.045*(1-u*u)-.025*qq*qq-cy+(q.y-.49)}}})}
 for(const w of wheels){const sp=w.w.sp,st=w.w.st;
   for(let k=0;k<18;k++){const a=k/18*2*PI;mk(new THREE.BoxGeometry(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
-  for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
+  if(!MIX)/* the truck's wheels have their own nuts */for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
 if(!VR&&!MIX&&typeof chugoCar==='function'){chugoCar(root,parts,wheels,bn);Object.assign(BL,root.userData.BL)}// arm blades: 19c
 if(VR&&typeof gruntCar==='function')gruntCar(root,parts,wheels,VR,type);
 if(VR&&typeof gruntBot==='function')gruntBot(root,parts,wheels,bn,VR);
@@ -702,8 +702,7 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
 for(const p of parts)if(p.parkM&&KZ!==1)p.parkM.elements[14]*=KZ;
 setCarPose();
 for(const p of parts){if(p.parkOff)p.parkM=new THREE.Matrix4().makeTranslation(...p.parkOff).multiply(p.carM);if(p.host)p.hM=new THREE.Matrix4().copy(p.host.matrixWorld).invert().multiply(p.carM);const inv=new THREE.Matrix4().copy(p.bone.matrixWorld).invert();new THREE.Matrix4().multiplyMatrices(inv,p.carM).decompose(p.pC,p.qC,p.sC);
-  if(p.parkM){p.pk={p:new V3(),q:new Q4(),s:new V3()};new THREE.Matrix4().multiplyMatrices(inv,p.parkM).decompose(p.pk.p,p.pk.q,p.pk.s)}
-  else if(p.pkB){p.pk={p:new V3(),q:new Q4(),s:new V3()};p.pkB.decompose(p.pk.p,p.pk.q,p.pk.s)}/* first stop, given in the frame of the bone */}
+  if(p.parkM){p.pk={p:new V3(),q:new Q4(),s:new V3()};new THREE.Matrix4().multiplyMatrices(inv,p.parkM).decompose(p.pk.p,p.pk.q,p.pk.s)}}
 for(const p of parts)if(p.follow){const f=p.follow;p.L=new THREE.Matrix4().compose(f.pC,f.qC,f.sC).invert().multiply(new THREE.Matrix4().compose(p.pC,p.qC,p.sC))}
 // robot height in proportion to the car it folds out of (the mini stands shorter); 1 = Chugo's height
 const RSC=VR&&VR.rs||1;

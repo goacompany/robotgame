@@ -85,38 +85,156 @@ def hexgrid(acc,x0,x1,y0,y1,z0,z1,R=.02,t=.0016):
 ZF=2.326  # the lamp band stands proud of the nose cap (z 2.30), so no body paint shows inside the lamps and grille bays
 if want('front'):
     g='front'
-    # upper lamp band: chamfered black housing with four lamp pockets and a recessed grille bay
-    hb=cbox(-.75,.75,.58,.75,ZF-.035,ZF+.016,.012)
+    # The bumper is one skin with the car (V392): from the front face it rolls over into the bonnet and round the corner into the wings and meets both along their own
+    # tangents, so there is no edge between bumper and body. Lamp band, intake and corner ducts are sunk into it; the flat cap of the body (z 2.30) closes the hollows.
+    # Laid out flat as (u, v, o) - u: way from the middle, v: height, above VT the way over the edge to the bonnet, o: height over the skin - cut there, then put on the car by skin().
+    bow=lambda x:.026-.035*(x/.75)**2                         # how far the flat layout (plane ZF) is pushed forward
+    XC,ZS_,ZT,LC,VT,VE=.745,2.10,2.095,.26,.752,.892           # start of the corner, where the bumper runs into wing and bonnet, lengths of corner and roll-over in the layout
+    PR=[(.300,-.022),(.318,-.004),(.345,.010),(.470,.014),(.484,.021),(.498,.031),(.560,.032),(.574,.027),(.588,.023),(VT,.021)]
+    prof=lambda y:next((a[1]+(b[1]-a[1])*(y-a[0])/(b[0]-a[0]) for a,b in zip(PR,PR[1:]) if y<=b[0]+1e-9),PR[-1][1])
+    bz=lambda a,b,c,d,t:tuple(a[q]*(1-t)**3+3*b[q]*t*(1-t)**2+3*c[q]*t*t*(1-t)+d[q]*t**3 for q in range(3))
+    def side(z,k):                                            # point on the body's section at z: k 0 the flank at height VT, 1 the bonnet at x = XC
+        P=[(ccX(z,VT),VT)]+[p for p in ccSc(z) if p[1]>VT+.002 and p[0]>.70*ccA(z)]; P=[p for p in P if p[0]>=min(XC,.86*ccA(z))]; P.append((min(XC,.86*ccA(z)),ccY(z,min(XC,.86*ccA(z))))); L=[0]
+        for a,b in zip(P,P[1:]): L.append(L[-1]+math.hypot(b[0]-a[0],b[1]-a[1]))
+        t=k*L[-1]
+        for q in range(len(P)-1):
+            if t<=L[q+1]+1e-9: f=(t-L[q])/((L[q+1]-L[q]) or 1); return (P[q][0]+(P[q+1][0]-P[q][0])*f,P[q][1]+(P[q+1][1]-P[q][1])*f,z)
+    def front(t,y):                                           # t 0..1 flat front, 1..2 round the corner to the wing
+        if t<=1: x=XC*t; return (x,y,ZF+bow(x)+prof(y))
+        a=front(1,y); f=lambda z:(ccX(z,max(.302,y))+.0006,y,z); d=f(ZS_); e=f(ZS_-.02); sl=(d[0]-e[0])/.02; r=.115
+        return bz(a,(a[0]+.085,y,a[2]-.012),(d[0]+sl*r,y,d[2]+r),d,t-1)
+    def top(t):                                               # where the roll-over ends on the body, and the direction the body has there (forward)
+        if t<=1:
+            x=XC*t*.985; f=lambda z:(x,ccY(z,min(x,.86*ccA(z)))+.0006,z); return f(ZT),tuple((p-q)/.02 for p,q in zip(f(ZT),f(ZT-.02)))
+        k=1-(t-1); f=lambda z:side(z,k); z=ZT+(ZS_-ZT)*(t-1); g_=tuple((p-q)/.02 for p,q in zip(f(z),f(z-.02))); p=f(z); return (p[0]+.0006*(1-k),p[1]+.0006*k,p[2]),g_
+    def skin0(u,v):
+        s=-1 if u<0 else 1; u=abs(u); t=u/XC if u<=XC else 1+min(1,(u-XC)/LC)
+        if v<=VT: p=front(t,v)
+        else:
+            a=front(t,VT); a0=front(t,VT-.01); d,g_=top(t); L=math.dist(a,d); h=tuple((p-q)/.01 for p,q in zip(a,a0)); w=(v-VT)/(VE-VT)
+            p=bz(a,tuple(a[q]+h[q]*L*.40 for q in range(3)),tuple(d[q]+g_[q]*L*.42 for q in range(3)),d,w) if L>1e-4 else a
+        return (s*p[0],p[1],p[2])
+    def skin(u,v,o=0):
+        p=skin0(u,v)
+        if abs(o)<1e-6: return p
+        e=.006; a=skin0(u+e,v);b=skin0(u-e,v);c=skin0(u,min(v+e,VE));d=skin0(u,v-e); n=Vector([a[q]-b[q] for q in range(3)]).cross(Vector([c[q]-d[q] for q in range(3)])); n=n.normalized() if n.length>1e-9 else Vector((0,0,1))
+        if o<0 and abs(u)<=XC: n=Vector((0,0,1))
+        q=[p[k]+n[k]*o for k in range(3)]
+        if o<0 and abs(u)<=XC:
+            q[2]=max(q[2],2.301)
+            if v>VT: q[1]-=.085*((v-VT)/(VE-VT))**.6          # the back of the skin stays under the roll-over: level with its end it would stand out over the bonnet's front
+        return tuple(q)
+    U=[0,.12,.24,.36,.48,.60,.68,XC]+[XC+LC*k/12 for k in range(1,13)]; U=[-u for u in reversed(U[1:])]+U; V=[.300,.309,.318,.331,.345,.41,.470,.484,.498,.53,.560,.574,.588,.67,VT]+[VT+(VE-VT)*k/9 for k in range(1,10)]
+    bm=bmesh.new(); A=[[bm.verts.new((u,v,0)) for u in U] for v in V]; B=[[bm.verts.new((u,v,-.09)) for u in U] for v in V]; n,m=len(V),len(U)
+    for j in range(n-1):
+        for i in range(m-1): bm.faces.new((A[j][i],A[j][i+1],A[j+1][i+1],A[j+1][i])); bm.faces.new((B[j][i],B[j+1][i],B[j+1][i+1],B[j][i+1]))
+    for i in range(m-1): bm.faces.new((A[0][i],B[0][i],B[0][i+1],A[0][i+1])); bm.faces.new((A[-1][i],A[-1][i+1],B[-1][i+1],B[-1][i]))
+    for j in range(n-1): bm.faces.new((A[j][0],A[j+1][0],B[j+1][0],B[j][0])); bm.faces.new((A[j][-1],B[j][-1],B[j+1][-1],A[j+1][-1]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces); cov=link('cov',bm)
+    def fpr(P,g=.036):
+        cx=sum(p[0] for p in P)/len(P); cy=sum(p[1] for p in P)/len(P); hx_=max(abs(p[0]-cx) for p in P); hy_=max(abs(p[1]-cy) for p in P); bm=bmesh.new(); n=len(P)
+        A=[bm.verts.new((x,y,-.07)) for x,y in P]; B=[bm.verts.new((cx+(x-cx)*(1+g*.3/hx_),cy+(y-cy)*(1+g*.3/hy_),.03)) for x,y in P]; bm.faces.new(A[::-1]); bm.faces.new(B)
+        for i in range(n): bm.faces.new((A[i],A[(i+1)%n],B[(i+1)%n],B[i]))
+        bmesh.ops.recalc_face_normals(bm,faces=bm.faces); return link('fpr',bm)
+    def rnd_(P,r=.016,n=4):                                   # opening with rounded corners
+        o=[]
+        for i,b in enumerate(P):
+            a,c=P[i-1],P[(i+1)%len(P)]; la,lc=math.dist(a,b),math.dist(c,b); q=min(r,la*.45,lc*.45)
+            for k in range(n+1): t=k/n; o.append(tuple((b[z]+(a[z]-b[z])/la*q)*(1-t)**2+2*b[z]*t*(1-t)+(b[z]+(c[z]-b[z])/lc*q)*t*t for z in (0,1)))
+        return o
+    oct_=lambda x0,x1,y0,y1,c:[(x0+c,y0),(x1-c,y0),(x1,y0+c),(x1,y1-c),(x1-c,y1),(x0+c,y1),(x0,y1-c),(x0,y0+c)]
+    INT=[(-.47,.468),(.47,.468),(.522,.350),(-.522,.350)]; DUC=[(.556,.466),(.728,.480),(.712,.350),(.606,.350)]; INT=rnd_(INT,.02); DUC=rnd_(DUC,.02); BAND=rnd_([(-.738,.585),(.738,.585),(.738,.747),(-.738,.747)],.022)
+    for P in [BAND,INT]+[[(s*x,y) for x,y in DUC] for s in (1,-1)]: boolean(cov,fpr(P))
+    m_=cov.modifiers.new('bv','BEVEL'); m_.width=.0055; m_.segments=3; m_.limit_method='ANGLE'; m_.angle_limit=math.radians(40); m_.use_clamp_overlap=True; C.view_layer.objects.active=cov; bpy.ops.object.modifier_apply(modifier='bv')
+    bm=bmesh.new(); bm.from_mesh(cov.data)
+    kill=[f for f in bm.faces if all(v.co.z<-.069 for v in f.verts) or all(abs(v.co.y-.300)<1e-5 and v.co.z<=0 for v in f.verts) or all(abs(v.co.y-VE)<1e-5 for v in f.verts) or all(abs(abs(v.co.x)-XC-LC)<1e-5 for v in f.verts) or (max(v.co.z for v in f.verts)<-.03 and min(v.co.y for v in f.verts)<.3005) or min(v.co.z for v in f.verts)<-.0701]
+    bmesh.ops.delete(bm,geom=kill,context='FACES'); bmesh.ops.triangulate(bm,faces=bm.faces)
+    uvo=bm.verts.layers.float_vector.new('uvo')
+    for v in bm.verts: v[uvo]=v.co; v.co=G(*skin(*v.co))
+    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=2e-5); bm.normal_update(); bm.to_mesh(cov.data); bm.free()
+    bpy.ops.object.select_all(action='DESELECT'); cov.select_set(True); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(50))
+    # the light runs over the joint as well: the bumper's surface has the normals of its true shape, which at its edges are those of bonnet and wing
+    def nrm_(u,v):
+        e=.002; u0,u1=max(-XC-LC,u-e),min(XC+LC,u+e); v0,v1=max(.300,v-e),min(VE,v+e); a,b,c,d=(Vector(skin0(*q)) for q in ((u1,v),(u0,v),(u,v1),(u,v0))); n=(a-b).cross(c-d); return n.normalized() if n.length>1e-12 else None
+    me=cov.data; at_=me.attributes['uvo'].data; cn=[tuple(q.vector) for q in me.corner_normals]; AN={}
+    for i,q in enumerate(at_):
+        u,v,o=q.vector
+        if o>-1e-5:
+            n=nrm_(u,v)
+            if n is not None: AN[i]=tuple(G(*n))
+    me.normals_split_custom_set([AN.get(l.vertex_index,cn[l.index]) if (Vector(AN.get(l.vertex_index,cn[l.index])).dot(Vector(cn[l.index]))>.7) else cn[l.index] for l in me.loops]); me.attributes.remove(me.attributes['uvo'])
+    put(g,'paint',cov)
+    def bent(o):                                              # flat layout -> bowed
+        bm=bmesh.new(); bm.from_mesh(o.data)
+        xs=[v.co.x for v in bm.verts]
+        if max(xs)-min(xs)>.15:
+            for k in range(-7,8): bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(k*.1,0,0),plane_no=(1,0,0),dist=1e-5)
+        for v in bm.verts: v.co.y-=bow(v.co.x)
+        bm.to_mesh(o.data); bm.free(); return o
+    N0={k:len(v) for k,v in BUCKET.items()}
+    # lamp band: black housing with four lamp pockets and a recessed grille bay
+    hb=hl([(x,y,z) for x,y in rnd_([(-.735,.588),(.735,.588),(.735,.744),(-.735,.744)],.021) for z in (ZF-.035,ZF+.012)])
     for s in (1,-1):
         for x in (.5,.65): boolean(hb,cyl_z(.064,ZF-.02,ZF+.05,s*x,.665,24))
-    boolean(hb,cbox(-.335,.335,.607,.723,ZF-.012,ZF+.05,.006))
+    boolean(hb,hl([(x,y,z) for x,y in oct_(-.372,.372,.603,.729,.014) for z in (ZF-.018,ZF+.05)]))
     finish(hb,.004,1); put(g,'black',hb)
-    a=Acc(); hexgrid(a,-.33,.33,.61,.72,ZF-.012,ZF-.002); put(g,'trim',a.obj())
-    bp=box(-.335,.335,.607,.723,ZF-.014,ZF-.012); put(g,'black',bp)
+    # (the honeycombs of grille and intake are the same cell over and over: the game makes them itself, ccHex in src/08c-chugo-car.js)
+    put(g,'black',box(-.37,.37,.605,.727,ZF-.020,ZF-.018))
     # four projector lamps: stepped chrome bezel, reflector bowl, projector lens, LED emitter, halo ring
     for s in (1,-1):
         for x in (.5,.65):
             cx=s*x
-            put(g,'chrome',lathe_z([(.066,.0),(.066,.004),(.061,.009),(.055,.009),(.053,.004),(.05,-.004)],24,cx,.665,ZF+.012))
+            put(g,'chrome',lathe_z([(.066,.0),(.066,.004),(.061,.009),(.055,.009),(.053,.004),(.05,-.004)],24,cx,.665,ZF+.008))
             put(g,'chrome',lathe_z([(.05,-.004),(.046,-.012),(.036,-.022),(.022,-.03),(0,-.031)],24,cx,.665,ZF+.012))
             put(g,'black',lathe_z([(.03,-.02),(.031,-.008),(.031,-.004),(.026,-.004)],32,cx,.665,ZF+.012))
             put(g,'lens',lathe_z([(.027,-.004),(.025,.004),(.019,.010),(.01,.0135),(0,.0145)],32,cx,.665,ZF+.012))
             put(g,'light',lathe_z([(.016,-.006),(0,-.006)],24,cx,.665,ZF+.012))
-            put(g,'drl',lathe_z([(.0585,.0105),(.0555,.0105),(.0555,.012),(.0585,.012)],32,cx,.665,ZF+.012))
-    # hex badge between the lamps
-    bd=hl([(.032*math.cos(math.pi/6+k*math.pi/3),.665+.032*math.sin(math.pi/6+k*math.pi/3),z) for z in (ZF-.006,ZF+.01) for k in range(6)]); finish(bd,.003,1); put(g,'chrome',bd)
+            put(g,'drl',lathe_z([(.0585,.0105),(.0555,.0105),(.0555,.012),(.0585,.012)],32,cx,.665,ZF+.008))
+    # hex badge in the middle of the grille
+    hx=lambda r,z:[(r*math.cos(math.pi/6+k*math.pi/3),.665+r*math.sin(math.pi/6+k*math.pi/3),z) for k in range(6)]
+    bd=hl(hx(.036,ZF+.001)+hx(.036,ZF+.007)+hx(.031,ZF+.011)); put(g,'chrome',bd); put(g,'black',hl(hx(.024,ZF-.017)+hx(.028,ZF+.001))); put(g,'black',hl(hx(.025,ZF+.010)+hx(.024,ZF+.0125))); put(g,'chrome',hl(hx(.015,ZF+.011)+hx(.010,ZF+.018)))
     # LED strips under the outer lamps
-    for s in (1,-1): put(g,'drl',cbox(s*.575-.13,s*.575+.13,.594,.606,ZF+.006,ZF+.02,.004))
-    # lower intake: housing, honeycomb, two cross slats
-    lb=cbox(-.65,.65,.38,.48,ZF-.03,ZF+.02,.01); boolean(lb,cbox(-.6,.6,.395,.465,ZF-.01,ZF+.05,.006)); finish(lb,.004,1); put(g,'black',lb)
-    a=Acc(); hexgrid(a,-.595,.595,.398,.462,ZF-.01,ZF); put(g,'trim',a.obj())
-    put(g,'black',box(-.6,.6,.395,.465,ZF-.012,ZF-.01))
-    for s in (1,-1): sl=cbox(s*.36-.2,s*.36+.2,.425,.435,ZF-.004,ZF+.014,.004); put(g,'piano',sl)
-    # carbon splitter with end fences and small dive planes
-    sp=hl([(x,y,z) for x in (-.81,.81) for (y,z) in ((.303,ZF-.18),(.328,ZF-.18),(.328,ZF+.02),(.31,ZF+.05),(.303,ZF+.04))]); finish(sp,.004,1); put(g,'carbon',sp)
+    for s in (1,-1): put(g,'drl',cbox(s*.575-.13,s*.575+.13,.5945,.6035,ZF+.002,ZF+.015,.003))
+    for k,v in BUCKET.items():
+        for o in v[N0.get(k,0):]: bent(o)
+    # lower intake: fine honeycomb deep inside, two aero blades across it, a thin gloss lip round the mouth
+    def inp(P,x):                                             # y range of a convex polygon at x
+        Y=[]
+        for a_,b_ in zip(P,P[1:]+P[:1]):
+            if a_[0]!=b_[0] and min(a_[0],b_[0])<=x<=max(a_[0],b_[0]): Y.append(a_[1]+(b_[1]-a_[1])*(x-a_[0])/(b_[0]-a_[0]))
+        return (min(Y),max(Y)) if len(Y)>1 else (0,0)
+    put(g,'black',hl([(x,y,z) for x,y in INT for z in (2.301,2.3045)]))
+    def bar(prof,x0,x1,n,zf):                                 # beam along x: prof [(y, z)] round its section, z follows zf(x)
+        R=[[(x0+(x1-x0)*i/n,y,z+zf(x0+(x1-x0)*i/n)) for y,z in prof] for i in range(n+1)]; bm=bmesh.new(); V=[[bm.verts.new(G(*p)) for p in r] for r in R]; m=len(prof)
+        for a_,b_ in zip(V,V[1:]):
+            for k in range(m): bm.faces.new((a_[k],a_[(k+1)%m],b_[(k+1)%m],b_[k]))
+        bm.faces.new(V[0]); bm.faces.new(V[-1][::-1]); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); return link('bar',bm)
+    for yb in (.389,.428):
+        w=.522-(yb-.366)*(.046/.089)+.004
+        b=bar([(yb-.0045,ZF-.002),(yb+.0035,ZF-.002),(yb+.0055,ZF+.006),(yb+.0005,ZF+.013),(yb-.0055,ZF+.011)],-w,w,16,bow); put(g,'piano',b)
+    # corner ducts: deep, with two upright vanes
     for s in (1,-1):
-        put(g,'black',hl([(s*x,y,z) for x in (.79,.81) for (y,z) in ((.31,ZF-.16),(.36,ZF-.12),(.36,ZF+.02),(.31,ZF+.05))]))
-        cn=hl([(s*x,y,z) for x in (.66,.78) for (y,z) in ((.5,ZF-.07),(.507,ZF-.07),(.515,ZF+.01),(.508,ZF+.01))]); put(g,'carbon',cn)
+        P=[(s*x,y) for x,y in DUC]; put(g,'black',hl([(x,y,z) for x,y in P for z in (2.301,2.3045)]))
+        for xv in (.625,.672):
+            y0,y1=inp(DUC,xv); v=hl([(s*(xv+dx+(y-.35)*.10),y,z+bow(xv)) for y in (y0-.004,y1+.004) for dx,z in ((-.003,ZF-.028),(.003,ZF-.028),(.0045,ZF+.0),(.0,ZF+.007))]); put(g,'piano',v)
+    # chin splitter: a carbon blade that follows the bumper round the corner and runs out along the wing, tucked in under the valance
+    def strip(rows,mat):
+        bm=bmesh.new(); R=[[bm.verts.new(G(*p)) for p in r] for r in rows]; n=len(R)
+        for a_,b_ in zip(R,R[1:]+R[:1]):
+            for i in range(len(a_)-1): bm.faces.new((a_[i],a_[i+1],b_[i+1],b_[i]))
+        bm.faces.new([r[0] for r in R]); bm.faces.new([r[-1] for r in R][::-1]); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); o=link('strip',bm); C.view_layer.objects.active=o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.shade_smooth_by_angle(angle=math.radians(38)); put(g,mat,o)
+    UL=[0,.15,.3,.45,.6,.7,XC]+[XC+LC*k/12 for k in range(1,12)]; UL=[-u for u in reversed(UL[1:])]+UL; k_=lambda u:max(0,(abs(u)-XC)/LC)
+    def off_(u,o,y):                                          # o out of the skin, in plan
+        p=skin(u,.302); a=skin(u+.004,.302); b=skin(u-.004,.302); t=Vector((a[0]-b[0],0,a[2]-b[2])).normalized(); return (p[0]-t.z*o,y+.010*k_(u)**2,p[2]+t.x*o)
+    f_=lambda u:1-.9*k_(u)**2.2
+    strip([[off_(u,o*(f_(u) if o>0 else 1),y) for u in UL] for o,y in ((-.03,.287),(.036,.287),(.043,.291),(.044,.296),(.036,.301),(-.008,.309),(-.03,.309))],'carbon')
+    put(g,'carbon',hl([(x,y,z) for x in (-.70,.70) for (y,z) in ((.289,ZF-.17),(.299,ZF-.17),(.299,ZF-.05),(.289,ZF-.05))]))
+    # dive planes: slim carbon blades that grow out of the corner
+    for s in (1,-1):
+        UD=[XC-.02+.17*k/9 for k in range(10)]; h=[math.sin(math.pi*k/9)**.8*.024 if 0<k<9 else 0 for k in range(10)]
+        def dp(k,o,y):
+            u=UD[k]; p=skin(u,y); a=skin(u+.004,y); b=skin(u-.004,y); t=Vector((a[0]-b[0],0,a[2]-b[2])).normalized(); return (s*(p[0]-t.z*o),y,p[2]+t.x*o)
+        strip([[dp(k,o(k),.326+k*.0028+dy) for k in range(10)] for o,dy in ((lambda k:-.008,0),(lambda k:h[k]+.001,.0015),(lambda k:h[k]+.001,.0045),(lambda k:-.008,.006))],'carbon')
 
 # ============================ REAR ============================
 ZR=-2.284

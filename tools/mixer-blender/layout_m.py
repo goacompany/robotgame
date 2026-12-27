@@ -35,7 +35,7 @@ LAYOUT={
  'frameF':('chest',(0,-1.6,-.148),[('x',-90)]),
  'frameTR':('thR',(-.4,-.72,-.432),[('x',-90)]),
  'frameKR':('knR',(-.4,.4,-.4525),[('x',-90)]),
- 'frameER':('elR',(-.4,-1.35,-.452),[('x',-90)]),
+ 'frameER':('elR',(-.365,-1.35,-.452),[('x',-90)]),
  'frameAR':('waist',(.01,.08,-.32),[('t',(2.5,0,0)),('y',90)]),
 }
 # chassis cut planes in truck space; the legs/arms get the right (x>=0) or left half

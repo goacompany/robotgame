@@ -44,32 +44,28 @@ def mid(q): return (sum(p[0] for p in q)/len(q),sum(p[1] for p in q)/len(q))
 def badge(P,part,K,y,r=.03,off=.02,mat='chrome'):
     # a small upright shield, flat with a folded middle
     M=Mesh(K+'bd',part+'|'+mat,smooth=15); o=[(0,y-r),(r*.55,y-r*.45),(r*.75,y+r*.55),(r*.4,y+r),(0,y+r*.8)]; M.f([P(q[0],q[1],off) for q in o]); wall(M,P,(0,y),o,0,off)
-def plate_(P,part,K,y0,y1,w=.17,off=.012):
-    M=Mesh(K+'pl',part+'|plate',smooth=False); o=[(0,y0),(w,y0),(w,y1),(0,y1)]; rpatch(M,P,(w/2,(y0+y1)/2),o,off,nr=1); Ms=Mesh(K+'ps',part+'|black',smooth=False); wall(Ms,P,(w/2,(y0+y1)/2),o,0,off)
 def led(P,part,K,pts,w=.0045,off=.010,mat='drl'):
     """thin light line laid on the body in a slim black channel"""
     pts=[lerp(a+(0,),b+(0,),i/n)[:2] for a,b in zip(pts,pts[1:]) for n in [max(1,math.ceil(abs(b[0]-a[0])/.04))] for i in range(n)]+[pts[-1]]      # short steps: the face is bent afterwards
     pts=dens(P,pts,False); M=Mesh(K+'lc',part+'|piano',smooth=False); bars(M,P,pts,w*4.6,off-.003,-.002); M=Mesh(K+'ll',part+'|'+mat,smooth=False); bars(M,P,pts,w*2,off,-.002)
 def px(x0,x1,y,h,n,em='light',g=.35):
     """a row of n light pixels"""
-    d=(x1-x0)/n; return [('fill',[(x0+d*i,y-h),(x0+d*(i+1-g),y-h),(x0+d*(i+1-g),y+h),(x0+d*i,y+h)],(x0+d*(i+.5-g/2),y),em) for i in range(n)]
+    d=(x1-x0)/n; return [('cup',[(x0+d*i,y-h),(x0+d*(i+1-g),y-h),(x0+d*(i+1-g),y+h),(x0+d*i,y+h)],(x0+d*(i+.5-g/2),y),em) for i in range(n)]
 def front_g1(c,P,K):   # upright slatted grille, slim three-eye lamps, wide lower intake
     a,b,w=OXc(c),IX(c),FW(c)
     grille(c,P,'nose',K+'gr',pl((0,.62),(a-.03,.62),(a,.655),(a,.775),(a-.03,.805),(0,.805)),(.2,.71),'v',.042,frame='gun',bars='gun',back='piano',fw=.014)
     lamp(c,P,'nose',K+'hl',pl((b,.715),(w,.725),(w,.772),(b,.772)),((b+w)/2,.746),px(b+.03,w-.03,.745,.013,5)+[('strip',[(b+.012,.763),(w-.010,.763),(w-.010,.735)],.004)],bezel='piano')
     led(P,'nose',K,[(0,.826),(w-.01,.826)])
-    grille(c,P,'nose',K+'in',pl((0,.445),(a,.445),(a,.575),(0,.575)),(.2,.51),'h',.032,frame='black',bars='gun',fw=.010)
-    grille(c,P,'nose',K+'av',pl((b+.03,.445),(w-.02,.445),(w-.02,.575),(b+.09,.575)),((b+w)/2+.02,.51),'h',.032,frame='gun',bars='black',fw=.010)
-    plate_(P,'nose',K,.475,.545,off=.034); badge(P,'nose',K,.71,.034,.045)
+    bumper(c,K,pl((0,.392),(a-.03,.392),(a,.425),(a-.015,.565),(0,.565)),pl((b+.045,.405),(w-.05,.405),(w-.045,.555),(b+.095,.555)),top=.608,vanes=('h',3)); badge(P,'nose',K,.71,.034,.045)
 def rear_g1(c,P,K):
     a,b,w=OXc(c),IX(c),FW(c)
     lamp(c,P,'tail',K+'tl',pl((b,.765),(w,.765),(w+.01,.80),(w,.845),(b,.845)),((b+w)/2,.805),
          [('strip',[(b+.01,.832),(w-.012,.832),(w-.004,.80),(w-.012,.777),(b+.01,.777)],.0055,'tail'),('strip',[(b+.02,.805),(w-.07,.805)],.005,'tail'),('strip',[(w-.055,.805),(w-.03,.805)],.007,'light')],lens='smoke',bezel='piano')
     Ms=Mesh(K+'cb','tail|smoke',smooth=False); o=[(0,.79),(a,.79),(a,.82),(0,.82)]; rpatch(Ms,P,(a/2,.805),o,.010,nr=1); M=Mesh(K+'cl','tail|tail',smooth=False); ribbon(M,P,[(0,.805),(a,.805)],.0045,.012)
-    plate_(P,'tail',K,.655,.735); badge(P,'tail',K,.88,.022,.008)
+    badge(P,'tail',K,.88,.022,.008)
     grille(c,P,'tail',K+'df',pl((0,.435),(a,.435),(a,.50),(0,.50)),(.2,.467),'v',.09,frame='black',bars='black',fw=.010)
     led(P,'tail',K+'x',[(b+.04,.467),(w-.04,.467)],.005,mat='tail')      # slim reflectors where the exhausts used to be
-def pix(cx,cy,s,em='drl'): return ('fill',[(cx-s,cy-s),(cx+s,cy-s),(cx+s,cy+s),(cx-s,cy+s)],(cx,cy),em)
+def pix(cx,cy,s,em='drl'): return ('cup' if em=='light' else 'fill',[(cx-s,cy-s),(cx+s,cy-s),(cx+s,cy+s),(cx-s,cy+s)],(cx,cy),em)
 def front_g2(c,P,K):   # closed electric face: one black visor with square lights
     a,b,w=OXc(c),IX(c),FW(c)
     for nm,x0,x1 in (('va',0,a),):
@@ -77,31 +73,27 @@ def front_g2(c,P,K):   # closed electric face: one black visor with square light
     lamp(c,P,'nose',K+'hl',pl((b-.02,.66),(w,.66),(w,.73),(w-.03,.76),(b-.02,.76)),((b+w)/2,.708),
          [pix(b+.07,.71,.026,'light'),pix(b+.145,.71,.026,'light'),('strip',[(b+.20,.735),(w-.02,.735)],.006),('strip',[(b+.20,.685),(w-.02,.685)],.006,'amber')],bezel='piano',house='piano')
     M=Mesh(K+'ln','nose|drl',smooth=False); ribbon(M,P,[(.055,.71),(a,.71)],.0045,.011)
-    grille(c,P,'nose',K+'in',pl((0,.44),(a-.03,.44),(a,.47),(a,.565),(0,.565)),(.2,.50),'mesh',.045,frame='black',bars='gun',fw=.012)
-    grille(c,P,'nose',K+'av',pl((b+.04,.445),(w-.03,.445),(w-.03,.55),(b+.10,.55)),((b+w)/2+.02,.50),'h',.035,frame='black',bars='black',fw=.010)
-    plate_(P,'nose',K,.475,.54,off=.032); badge(P,'nose',K,.71,.026,.012)
+    bumper(c,K,pl((0,.40),(a-.07,.40),(a,.45),(a,.565),(0,.565),r=.03),pl((b+.035,.425),(w-.045,.425),(w-.045,.55),(b+.035,.55),r=.028),top=.628,vanes=('v',2),blades=(.62,),hexR=.019,fog=None); badge(P,'nose',K,.71,.026,.012)
 def rear_g2(c,P,K):
     a,b,w=OXc(c),IX(c),FW(c)
     lamp(c,P,'tail',K+'tl',pl((w-.16,.70),(w,.70),(w+.01,.80),(w,.93),(w-.16,.93)),(w-.08,.815),
          [pix(w-.115,.90,.020,'tail'),pix(w-.055,.90,.020,'tail'),pix(w-.115,.845,.020,'tail'),pix(w-.055,.845,.020,'tail'),pix(w-.115,.79,.020,'light'),pix(w-.055,.79,.020,'tail'),('strip',[(w-.135,.735),(w-.03,.735)],.006,'tail')],lens='smoke',bezel='piano')
-    plate_(P,'tail',K,.66,.74); badge(P,'tail',K,.86,.022,.008)
+    badge(P,'tail',K,.86,.022,.008)
     led(P,'tail',K,[(0,.79),(w-.175,.79)],.005,mat='tail')
     grille(c,P,'tail',K+'bp',pl((0,.435),(a,.435),(a,.52),(0,.52)),(.2,.475),'h',.04,frame='black',bars='black',fw=.010)
     M=Mesh(K+'rf','tail|tail',smooth=False); ribbon(M,P,[(b+.06,.50),(w-.05,.50)],.007,.010)
 def front_g3(c,P,K):   # low sports face: big hexagon intake, thin blade lamps, cut side vents
     a,b,w=OXc(c),IX(c),FW(c)
-    grille(c,P,'nose',K+'gr',pl((0,.435),(a-.06,.435),(a,.50),(a,.59),(0,.59)),(.2,.52),'mesh',.042,frame='gun',bars='gun',fw=.014)
     M=Mesh(K+'sl','nose|black',smooth=False); o=[(0,.625),(a-.02,.625),(a-.05,.655),(0,.655)]; rpatch(M,P,(.2,.64),o,.004,nr=2); led(P,'nose',K,[(0,.64),(a-.045,.64)],.004)
     lamp(c,P,'nose',K+'hl',pl((b,.635),(w-.02,.665),(w,.70),(w,.745),(b+.10,.70),(b,.675)),((b+w)/2+.03,.69),
          px(b+.125,w-.045,.690,.011,4)+[('strip',[(b+.012,.647),(w-.03,.677),(w-.012,.703),(w-.012,.73)],.0055),('strip',[(b+.02,.665),(b+.10,.686)],.004,'amber')],bezel='black')
-    grille(c,P,'nose',K+'av',pl((b+.02,.435),(w-.02,.435),(w-.02,.575),(w-.09,.575)),((b+w)/2+.05,.49),'h',.034,frame='black',bars='black',fw=.012)
-    plate_(P,'nose',K,.465,.53,off=.034); badge(P,'nose',K,.70,.024,.010)
+    bumper(c,K,pl((0,.378),(a-.10,.378),(a+.02,.47),(a-.04,.578),(0,.578)),pl((b+.05,.395),(w-.045,.395),(w-.045,.57),(w-.095,.57)),top=.616,off=.032,vanes=('v',2),blades=(.30,),hexR=.0175,lipd=.060); badge(P,'nose',K,.70,.024,.010)
 def rear_g3(c,P,K):
     a,b,w=OXc(c),IX(c),FW(c)
     Ms=Mesh(K+'ls','tail|smoke',smooth=False); o=[(0,.765),(a,.765),(a,.80),(0,.80)]; rpatch(Ms,P,(a/2,.782),o,.012,nr=1); M=Mesh(K+'lb','tail|tail',smooth=False); ribbon(M,P,[(0,.783),(a,.783)],.005,.014)
     lamp(c,P,'tail',K+'tl',pl((b,.755),(w-.05,.715),(w,.72),(w+.005,.80),(w-.03,.825),(b,.81)),((b+w)/2+.03,.775),
          [('strip',[(b+.012,.785),(w-.05,.80),(w-.015,.785),(w-.02,.737),(w-.06,.735)],.0065,'tail'),('strip',[(b+.02,.77),(b+.14,.762)],.005,'light')],lens='smoke',bezel='black')
-    plate_(P,'tail',K,.64,.72); badge(P,'tail',K,.86,.022,.008)
+    badge(P,'tail',K,.86,.022,.008)
     grille(c,P,'tail',K+'df',pl((0,.435),(a,.435),(a,.53),(0,.53)),(.2,.48),'v',.08,frame='black',bars='black',fw=.010)
     for x in (b+.09,b+.21): lamp(c,P,'tail',K+'ex%d'%int(x*100),circle((x,.475),.045,8,a0=PI/8,a1=PI/8+2*PI),(x,.475),[('fill',circle((x,.475),.034,8,a0=PI/8,a1=PI/8+2*PI),(x,.475),'black')],lens='black',bezel='chrome',lift=.03)
 def front_g4(c,P,K):   # compact: six-sided barred grille joined to the lamps, L-shaped light
@@ -109,32 +101,28 @@ def front_g4(c,P,K):   # compact: six-sided barred grille joined to the lamps, L
     grille(c,P,'nose',K+'gr',pl((0,.62),(a-.08,.62),(a,.67),(a,.745),(0,.745)),(.2,.685),'h',.031,frame='gun',bars='gun',back='piano',fw=.010)
     lamp(c,P,'nose',K+'hl',pl((b,.67),(w-.06,.655),(w,.68),(w,.745),(b,.745)),((b+w)/2,.703),
          px(b+.03,w-.075,.705,.013,4)+[('strip',[(b+.012,.733),(w-.014,.733),(w-.014,.69),(w-.065,.669)],.0055)],bezel='black')
-    grille(c,P,'nose',K+'in',pl((0,.44),(a-.02,.44),(a,.47),(a,.56),(0,.56)),(.2,.50),'h',.034,frame='black',bars='black',fw=.010)
-    lamp(c,P,'nose',K+'fog',pl((b+.06,.45),(w-.04,.45),(w-.04,.54),(b+.11,.54)),((b+w)/2+.02,.495),[('strip',[(b+.12,.505),(w-.055,.505)],.007,'light')],lens='black',bezel='black',lift=.004)
-    plate_(P,'nose',K,.47,.535,off=.032); badge(P,'nose',K,.683,.028,.040); led(P,'nose',K,[(0,.772),(w-.01,.772)])
+    bumper(c,K,pl((0,.395),(a-.015,.395),(a-.05,.55),(0,.55)),pl((b+.03,.405),(w-.05,.405),(w-.07,.54),(b+.03,.54)),top=.600,vanes=('h',0),blades=(.5,),fog=(b+.115,.4725,.043)); badge(P,'nose',K,.683,.028,.040); led(P,'nose',K,[(0,.772),(w-.01,.772)])
 def rear_g4(c,P,K):
     a,b,w=OXc(c),IX(c),FW(c)
     lamp(c,P,'tail',K+'tl',pl((b+.02,.72),(w,.70),(w+.005,.78),(w,.83),(b+.05,.83)),((b+w)/2+.02,.77),
          [('strip',[(b+.06,.817),(w-.014,.817),(w-.014,.717),(b+.045,.733)],.0065,'tail'),('strip',[(b+.08,.775),(w-.13,.775)],.006,'light'),('strip',[(w-.11,.775),(w-.04,.775)],.006,'tail')],lens='smoke',bezel='black')
-    plate_(P,'tail',K,.65,.73); badge(P,'tail',K,.86,.022,.008)
+    badge(P,'tail',K,.86,.022,.008)
     led(P,'tail',K,[(0,.775),(b+.02,.775)],.005,mat='tail')
     grille(c,P,'tail',K+'df',pl((0,.435),(a,.435),(a,.51),(0,.51)),(.2,.47),'v',.10,frame='black',bars='black',fw=.010)
     led(P,'tail',K+'x',[(b+.05,.467),(w-.05,.467)],.005,mat='tail')
 def front_g5(c,P,K):   # grand: grille over two storeys, four-eye lamps
     a,b,w=OXc(c),IX(c),FW(c)
     grille(c,P,'nose',K+'gr',pl((0,.614),(a-.02,.614),(a-.02,.76),(a-.05,.79),(0,.79)),(.2,.70),'h',.030,frame='gun',bars='gun',back='piano',fw=.012)
-    grille(c,P,'nose',K+'gl',pl((0,.445),(a-.06,.445),(a-.02,.49),(a-.02,.585),(0,.585)),(.2,.515),'h',.030,frame='gun',bars='gun',back='piano',fw=.012)
     lamp(c,P,'nose',K+'hl',pl((b-.01,.705),(w-.02,.705),(w,.725),(w,.775),(b-.01,.775)),((b+w)/2,.74),
          px(b+.02,w-.03,.735,.012,6)+[('strip',[(b+.005,.764),(w-.012,.764),(w-.012,.73)],.0045)],bezel='piano'); led(P,'nose',K,[(0,.812),(w-.01,.812)])
-    grille(c,P,'nose',K+'av',pl((b+.04,.445),(w-.03,.445),(w-.03,.565),(b+.08,.565)),((b+w)/2+.01,.505),'v',.045,frame='gun',bars='black',fw=.010)
-    plate_(P,'nose',K,.475,.54,off=.045); badge(P,'nose',K,.705,.034,.045)
+    bumper(c,K,pl((0,.392),(a-.05,.392),(a-.015,.43),(a-.015,.566),(0,.566)),pl((b+.03,.405),(w-.055,.405),(w-.045,.555),(b+.03,.555)),top=.602,vanes=('v',3),blades=(),slats=5); badge(P,'nose',K,.705,.034,.045)
 def rear_g5(c,P,K):
     a,b,w=OXc(c),IX(c),FW(c)
     lamp(c,P,'tail',K+'tl',pl((b-.01,.75),(w,.75),(w+.01,.79),(w,.83),(b-.01,.83)),((b+w)/2,.79),
          [('strip',[(b+.005,.812),(w-.012,.812)],.006,'tail'),('strip',[(b+.005,.768),(w-.012,.768)],.006,'tail'),('strip',[(b+.03,.79),(b+.13,.79)],.005,'light')],lens='smoke',bezel='piano')
     for q,y in enumerate((.812,.768)): M=Mesh(K+'lb%d'%q,'tail|tail',smooth=False); ribbon(M,P,[(0,y),(a,y)],.0045,.012)
     Ms=Mesh(K+'ls','tail|smoke',smooth=False); rpatch(Ms,P,(a/2,.79),[(0,.75),(a,.75),(a,.83),(0,.83)],.010,nr=1)
-    plate_(P,'tail',K,.64,.72); badge(P,'tail',K,.865,.022,.008)
+    badge(P,'tail',K,.865,.022,.008)
     grille(c,P,'tail',K+'df',pl((0,.435),(a,.435),(a,.50),(0,.50)),(.2,.467),'v',.085,frame='gun',bars='black',fw=.010)
     led(P,'tail',K+'x',[(b+.05,.467),(w-.05,.467)],.005,mat='tail')
 FR={'g1':(front_g1,rear_g1),'g2':(front_g2,rear_g2),'g3':(front_g3,rear_g3),'g4':(front_g4,rear_g4),'g5':(front_g5,rear_g5)}

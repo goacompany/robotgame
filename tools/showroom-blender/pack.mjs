@@ -1,6 +1,6 @@
 // Packs the Blender exports (out/b*.json + .bin) into src/09aa-sh-data.js:
 // every vertex/index buffer reordered and compressed with meshoptimizer, the whole pack deflated and base64 encoded.
-// Also writes src/09a8-sh-decode.js (tiny-inflate + meshoptimizer's pure-JS reference decoder, both MIT) once.
+// Also writes src/01a0-inflate.js (tiny-inflate + meshoptimizer's pure-JS reference decoder, both MIT) once.
 import fs from 'fs';import path from 'path';import zlib from 'zlib';import {fileURLToPath} from 'url';
 import {MeshoptEncoder as E} from 'meshoptimizer';
 const D=path.dirname(fileURLToPath(import.meta.url)),O=path.join(D,'out'),SRC=path.join(D,'..','..','src');
@@ -23,10 +23,10 @@ for(const f of files){const h=JSON.parse(fs.readFileSync(path.join(O,f)));const 
 const signs=process.env.PAT?[]:JSON.parse(fs.readFileSync(path.join(O,'_signs.json')));// PAT, DEST, NAME: pack only some models into a file of their own
 const hdr=Buffer.from(JSON.stringify({signs,b:B}));const len=Buffer.alloc(4);len.writeUInt32LE(hdr.length);
 const all=Buffer.concat([len,hdr,...bufs]);const z=zlib.deflateRawSync(all,{level:9});const b64=z.toString('base64');
-fs.writeFileSync(path.join(SRC,process.env.DEST||'09aa-sh-data.js'),`// ---------- showroom buildings modelled in Blender (tools/showroom-blender: kit.py, bNN_*.py -> pack.mjs) ----------\n// deflate(header json + meshoptimizer-compressed vertex/index buffers), decoded by shData() in 09a8-sh-decode.js\nconst ${process.env.NAME||'SH_DATA'}={n:${all.length},d:"${b64}"};\n`);
+fs.writeFileSync(path.join(SRC,process.env.DEST||'09aa-sh-data.js'),`// ---------- showroom buildings modelled in Blender (tools/showroom-blender: kit.py, bNN_*.py -> pack.mjs) ----------\n// deflate(header json + meshoptimizer-compressed vertex/index buffers), decoded by shData() in 01a0-inflate.js\nconst ${process.env.NAME||'SH_DATA'}={n:${all.length},d:"${b64}"};\n`);
 console.log('buildings',B.length,'raw',(rawT/1024|0)+'KB','meshopt',(all.length/1024|0)+'KB','deflate',(z.length/1024|0)+'KB','b64',(b64.length/1024|0)+'KB');
 // decoders (written once)
-const dec=path.join(SRC,'09a8-sh-decode.js');
+const dec=path.join(SRC,'01a0-inflate.js');
 if(!fs.existsSync(dec)||process.env.DEC){const ti=fs.readFileSync(path.join(D,'node_modules/tiny-inflate/index.js'),'utf8').replace('module.exports = tinf_uncompress;','return tinf_uncompress;');
   const md=fs.readFileSync(path.join(D,'node_modules/meshoptimizer/meshopt_decoder_reference.js'),'utf8').replace(/export \{ MeshoptDecoder \};?/,'return MeshoptDecoder;').replace(/^\/\/ for \(let k.*$/m,'');
   fs.writeFileSync(dec,`// ---------- decoders for the Blender showroom pack ----------\n// tiny-inflate 1.0.3 (MIT, Devon Govett, after Joergen Ibsen's tinf) and meshoptimizer's reference decoder (MIT, Arseny Kapoulkine / Jasper St. Pierre)\nconst SH_INFL=(function(){${ti}\n})();\nconst SH_MOPT=(function(){${md}\n})();\n`)}

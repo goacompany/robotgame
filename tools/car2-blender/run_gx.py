@@ -2,7 +2,7 @@ import os,sys
 D=os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(D,'run_g.py')).read())
 build_objects(mirror=True)
-out=export('',os.path.join(D,'gcars.json'),s=4)
+out=export('',os.path.join(D,'gcars.json'),s=4); extra(out); json.dump(out,open(os.path.join(D,'gcars.json'),'w'))
 tot={}
 for k,v in out.items():
     tot[k[:3]]=tot.get(k[:3],0)+len(v.get('p',''))+len(v.get('c',''))+len(v.get('n',''))+len(v.get('i',''))

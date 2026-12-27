@@ -7,10 +7,20 @@ for n,mt in sorted(PARTS.items()):
     grp=n.rsplit('_',1)[0]; off=(0,0,0)
     if grp.startswith('t_'): off=CP[grp[2:]]
     o=bpy.data.objects[n]; me=o.evaluated_get(dg).to_mesh(); me.calc_loop_triangles(); cn=me.corner_normals
-    V={};P=[];N=[];I=[]
+    V={};P=[];N=[];I=[]; WN={}
+    if grp.startswith('t_'):      # truck panels: a corner's normal is the mean of the faces that turn less than 40 degrees from its own, by size, so big flat faces stay flat up to their rounded edges
+        VF=[[] for _ in me.vertices]
+        for q in me.polygons:
+            for vi in q.vertices: VF[vi].append((q.normal.copy(),q.area))
+        for q in me.polygons:
+            for li,vi in zip(q.loop_indices,q.vertices):
+                n_=Vector((0,0,0))
+                for m_,ar in VF[vi]:
+                    if m_.dot(q.normal)>.766: n_+=m_*ar
+                WN[li]=n_.normalized() if n_.length>1e-12 else q.normal
     for t in me.loop_triangles:
         for li,vi in zip(t.loops,t.vertices):
-            co=me.vertices[vi].co; nn=cn[li].vector
+            co=me.vertices[vi].co; nn=WN.get(li) or cn[li].vector
             g=(co.x-off[0],co.z-off[1],-co.y-off[2]); gn=(nn.x,nn.z,-nn.y)
             q=(round(g[0]*32767/SC),round(g[1]*32767/SC),round(g[2]*32767/SC),round(gn[0]*127),round(gn[1]*127),round(gn[2]*127))
             k=V.get(q)

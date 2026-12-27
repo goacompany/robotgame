@@ -65,7 +65,7 @@ body.crease=32; body.label(lab)
 cap=Mesh('cb_caps','body|paint',smooth=False)
 for z in (zF,zR):
     s=sec(z); c=(0,(s[0][1]+s[-1][1])/2,z)
-    ring=s+[(0,s[0][1],z)]
+    ring=([] if z>0 else [(0,s[0][1],z)])+s   # the tail is closed down to the sill (the nose is closed by the bumper)
     for a,b in zip(ring,ring[1:]):
         cap.f([c,a,b] if z>0 else [c,b,a])
 for nm,ac in (('F',1.45),('R',-1.45)): arch('cb_',nm,'body|lip','body|well',ccX,lambda z: ccPts(z)[3][1],ccA(ac),ac,CC_AC,AR,CC_SILL,CC_AH)

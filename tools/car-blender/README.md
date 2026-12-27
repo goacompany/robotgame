@@ -3,6 +3,7 @@
 The car body itself (paint skin, glasshouse, cabin) is still lofted in `src/08c-chugo-car.js`. The detail parts on it are
 modelled in Blender from script and baked into `src/08b5-car-mesh.js` as `CAR_MESH`:
 
+- front bumper: one painted cover from the bonnet's edge to the splitter; its normals come from the body's true shape, its inner sheet stays below the bonnet
 - front: lamp band with four projector lamps (stepped chrome bezel, reflector bowl, lens, emitter, LED halo), 3D honeycomb
   grille bay, hex badge, lower honeycomb intake with slats, carbon splitter with end fences and dive planes
 - rear: LED light bar in a recessed channel, chevron lamp clusters under smoked lenses, finned carbon diffuser,

@@ -222,6 +222,9 @@ def lamp(car,P,lbl,name,outline,ctr,elems,lens='lens',bezel='chrome',house='blac
             Ms=Mesh(name+'_s%d'%len(PIECES),part+'|'+em,smooth=False); ribbon(Ms,P,pts,w,.009)
         elif e[0]=='blk':     # inner black blade / reflector divider
             _,pts,w=e[:3]; Mk=Mesh(name+'_k%d'%len(PIECES),part+'|black',smooth=False); ribbon(Mk,P,pts,w,.007)
+        elif e[0]=='cup':     # one light: a chrome reflector that narrows to a bright emitter
+            _,o,c,em=e[:4]; Mr=Mesh(name+'_c%d'%len(PIECES),part+'|chrome',smooth=20); q=o+[o[0]]; Mr.grid([[P(c[0]+(p[0]-c[0])*k,c[1]+(p[1]-c[1])*k,h) for p in q] for k,h in ((1,.0125),(.62,.005))])
+            Mf=Mesh(name+'_f%d'%len(PIECES),part+'|'+em,smooth=False); rpatch(Mf,P,c,[(c[0]+(p[0]-c[0])*.62,c[1]+(p[1]-c[1])*.62) for p in o],.005,nr=1)
         elif e[0]=='fill':    # emitter panel filling an outline
             _,o,c,em=e[:4]; Mf=Mesh(name+'_f%d'%len(PIECES),part+'|'+em,smooth=False); rpatch(Mf,P,c,o,.008,nr=2)
     Ml=Mesh(name+'_l',part+'|'+lens,smooth=60); rpatch(Ml,P,ctr,outline,lift,nr=5)

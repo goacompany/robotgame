@@ -108,6 +108,20 @@ const mCarLens=ccMat({color:0xffffff,metalness:0,roughness:.02,transparent:true,
 const mCarTail=new THREE.MeshBasicMaterial({color:0xff2a2a,toneMapped:false}),mCarDRL=new THREE.MeshBasicMaterial({color:0xeaf4ff,toneMapped:false});
 const mCarShadow=(()=>{const m=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.7,depthWrite:false});if(HAS_DOM){const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,128,256);x.filter='blur(16px)';x.fillStyle='#fff';x.fillRect(30,30,68,196);m.alphaMap=new THREE.CanvasTexture(c)}return m})();
 const mCarLip=redetail(mCar.clone());mCarLip.userData.lip=1;   // wheel-arch bands: same paint, kept apart because they stay on the car-mode panel only
+// the bumper takes the body skin's layout of the paint, so the paint runs on over the joint without a line
+function skinUv(g){const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<p.count;i++)u.setXY(i,p.getZ(i)*1.6,(p.getY(i)+p.getX(i))*1.6);return g}
+// honeycomb inside a convex opening P (anticlockwise): thin walls from z0 to z1 with a front lip t wide, R: size of a cell, zf(x): bow of the bumper
+function ccHex(P,z0,z1,R,t,zf){const p=[],n=[],w=Math.sqrt(3)*R,seen=new Set(),X=P.map(q=>q[0]),Y=P.map(q=>q[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y);
+  const quad=(a,b,c,d,m)=>{for(const q of[a,b,c,a,c,d]){p.push(q[0],q[1],q[2]+zf(q[0],q[1]));n.push(...m)}};
+  for(let j=0,cy=y0;cy<y1+R;j++,cy+=1.5*R)for(let cx=x0+(j%2?w/2:0);cx<x1+w;cx+=w)for(let k=0;k<6;k++){const V=a=>[cx+R*Math.cos((30+60*a)/180*PI),cy+R*Math.sin((30+60*a)/180*PI)];let a=V(k),b=V(k+1);
+    const key=((a[0]+b[0])*1e3|0)+','+((a[1]+b[1])*1e3|0);if(seen.has(key))continue;seen.add(key);let lo=0,hi=1;
+    for(let i=0;i<P.length;i++){const A=P[i],B=P[(i+1)%P.length],f=q=>(B[0]-A[0])*(q[1]-A[1])-(B[1]-A[1])*(q[0]-A[0]),u=f(a),v=f(b);if(u<0&&v<0){hi=-1;break}if(u<0)lo=Math.max(lo,u/(u-v));else if(v<0)hi=Math.min(hi,u/(u-v))}
+    if(hi-lo<.05)continue;const L=q=>[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q];[a,b]=[L(lo),L(hi)];const l=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l;
+    quad([...a,z0],[...b,z0],[...b,z1],[...a,z1],[nx,ny,0]);quad([a[0]-nx*t,a[1]-ny*t,z1],[b[0]-nx*t,b[1]-ny*t,z1],[b[0]+nx*t,b[1]+ny*t,z1],[a[0]+nx*t,a[1]+ny*t,z1],[0,0,1])}
+  // rim round the opening
+  for(let i=0;i<P.length;i++){const A=P[i],B=P[(i+1)%P.length],m=Math.ceil(Math.abs(B[0]-A[0])/.2)||1,l=Math.hypot(B[0]-A[0],B[1]-A[1]),nx=-(B[1]-A[1])/l,ny=(B[0]-A[0])/l,h=t*2.6,L=(k,d)=>[A[0]+(B[0]-A[0])*k/m+nx*d,A[1]+(B[1]-A[1])*k/m+ny*d];
+    for(let k=0;k<m;k++){quad([...L(k,h),z0],[...L(k+1,h),z0],[...L(k+1,h),z1],[...L(k,h),z1],[nx,ny,0]);quad([...L(k,-.004),z1],[...L(k+1,-.004),z1],[...L(k+1,h),z1],[...L(k,h),z1],[0,0,1])}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));return g}
 function chugoCar(root,parts,wheels,bn){
   const C=new THREE.Group();root.add(C);let CCR='body';const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=mk(geo,mat,C,x,y,z,rx,ry,rz);m.userData.cr=CCR;return m};const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};
   // Blender-built skin (src/08b8-car2-mesh.js): same surface as the loft below, plus pressed shut-line grooves, rolled arch lips and
@@ -182,7 +196,7 @@ function chugoCar(root,parts,wheels,bn){
   CCR='body';
   // --- Blender-made detail parts (src/08b5-car-mesh.js), added in car space before the car is cut into its panels ---
   const CMT={black:mCarBlack,trim:mCarTrim,chrome:mCarChrome,lens:mCarLens,tail:mCarTail,drl:mCarDRL,light:mLight,carbon:mCarbon,piano:mPiano,paint:mCar};
-  const carMesh=pre=>{for(const k in CAR_MESH)if(k.startsWith(pre+'_')){const m=add(bakedMeshGeo(CAR_MESH,k),CMT[CAR_MESH[k].m]||mCarBlack);m.userData.hard=1}};
+  const carMesh=pre=>{for(const k in CAR_MESH)if(k.startsWith(pre+'_')){const m=add(bakedMeshGeo(CAR_MESH,k),CMT[CAR_MESH[k].m]||mCarBlack);m.userData.hard=1;if(k==='front_paint')skinUv(m.geometry)}};
   // --- bonnet: shut lines and a louvred vent between the crests ---
   if(!C2)for(const s of[1,-1]){const pts=[];for(const z of ccZs(.66,2.1,.06))pts.push([s*.79,ccY(z,s*.79)+.002,z]);add(ccTube(pts,.004,30,5),mCarTrim)}
   if(!C2){const pts=[];for(let k=0;k<=16;k++){const x=-.79+1.58*k/16;pts.push([x,ccY(.66,x)+.003,.66])}add(ccTube(pts,.004,20,5),mCarTrim)}
@@ -190,9 +204,10 @@ function chugoCar(root,parts,wheels,bn){
   // --- nose: lamp band with four projector lamps and a honeycomb bay, lower honeycomb intake, carbon splitter ---
   {const zf=CC.zF+.004;carMesh('front');
     for(const s of[1,-1])for(const x of[.5,.65])glow(C,s*x,.665,zf+.07,.3,0xe2f0ff,.45);
-    add(new THREE.BoxGeometry(.36,.1,.01),mPlate,0,.53,zf+.008)}
+    const bow=x=>.026-.035*(x/.75)**2;add(ccHex([[-.368,.606],[.368,.606],[.368,.726],[-.368,.726]],2.312,2.327,.0185,.0016,bow),mCarTrim);
+    add(ccHex([[-.522,.348],[.522,.348],[.518,.362],[.474,.462],[.466,.470],[-.466,.470],[-.474,.462],[-.518,.362]],2.314,2.324,.0165,.0015,x=>bow(x)*.5),mCarTrim)}
   // --- tail: LED light bar, chevron lamp clusters under smoked lenses, finned diffuser with quad double-wall exhausts ---
-  {const zr=CC.zR-.004;carMesh('rear');add(new THREE.BoxGeometry(.36,.1,.01),mPlate,0,.6,zr-.005)}
+  carMesh('rear');
   // --- sides: door shut lines, flush handles; aero mirrors and wing gills come with the side parts ---
   for(const s of[1,-1]){
     if(!C2)for(const z of[.48,-.52]){const pts=[];for(let k=0;k<=14;k++){const y=.34+(ccH(z)-.08-.34)*k/14;pts.push([s*(ccX(z,y)+.0015),y,z])}add(ccTube(pts,.004,14,5),mCarTrim)}
@@ -343,7 +358,7 @@ function chugoCar(root,parts,wheels,bn){
     const comp=(pos,rot,scl=[1,1,1])=>new THREE.Matrix4().compose(new V3(...pos),new Q4().setFromEuler(new THREE.Euler(...rot)),new V3(...scl));
     for(const s of[1,-1]){const f=s>0?'R':'L';
       // bonnet halves lie flat on the chest top, flush with the bumper
-      {const h=P('hood'+f);E(h,[s*.44,1.05,.02],[0,0,0]);h.sR.set(1,1,.42);chvLay(s>0?P('nose'):parts[NL],h,s)}
+      {const h=P('hood'+f);E(h,[s*.44,1.05,.02],[0,0,0]);h.sR.set(1,1,.42)}
             // front wings come off the arms entirely: they stow edge-on inside the chest block
       {const p=P('fender'+f);p.bone=bn.chest;E(p,[s*.4,.6,-.1],[0,s*PI/2,0]);p.sR.set(.8,.55,.46)}
       // doors are the forearm shields: skin facing out, front edge toward the elbow; the side glass drops inside the door
@@ -426,8 +441,6 @@ function chugoCar(root,parts,wheels,bn){
       for(const s of[1,-1]){const A=new THREE.Group();bn.chest.add(A);A.visible=false;A.userData.kin=[.84,.93];root.userData.rob.push(A);const a=root.userData['arm'+s]=new THREE.Group();A.add(a);mech('warm',a,s<0)}
       // shoulder line round the neck with its blades (tools/mech-blender/build_traps.py)
       const Q=new THREE.Group();bn.chest.add(Q);Q.visible=false;Q.userData.kin=[.84,.93];root.userData.rob.push(Q);mech('trap',Q)}
-    {// steel column with the emblem between the halves of the opened front (08c2)
-      const Q=new THREE.Group(),q=new THREE.Group();bn.chest.add(Q);Q.add(q);q.visible=false;root.userData.chk=mech('keel',q);const L=[...chvParts(parts[0],1,mCarChrome,mPlate),...chvParts(parts[NL],-1,mCarChrome,mPlate)];root.userData.chv={q,L,K:-1};root.userData.noForm=L.filter(o=>o.k==='plate').map(o=>o.g)}
     // ---- neck: modelled in Blender: a faceted socket collar rises out of the chest top (fixed to the chest) around a column
     // of vertebra rings, overlapping chevron throat plates and side struts (moves with the neck); the head sits down on it with the neck tucked in ----
     const JM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},jm=(k,p,mir)=>{const m=mk(jointMeshGeo(k,mir),JM[JOINT_MESH[k].m]||mSk,p);m.userData.hard=1;return m};
