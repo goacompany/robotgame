@@ -517,16 +517,27 @@ def sword_moves():
         (.72, P(both(-.6, .4, -.1), chest=(.95, 0, 0), hp=(0, -.68, .2)), 'B'),
         (.86, P(both(-.75, .45, -.25), chest=(.55, 0, 0), waist=(.2, 0, 0), neck=(0, 0, 0), hp=(0, -.45, .1)), 'B'),
         (1.1, P(sb, fR=foot(.2, .55, yaw=.1), fL=foot(.2, -.55, yaw=.4)), 'B')], lag={'el': .02, 'chest': -.01})
-    # air slam: blades cocked high behind the head on the way up (A), then the landing hit, one knee down (B, time since the hit)
+    # air slam (V402): blades cocked high behind the head on the way up (A), the chop on the last stretch of the fall (C: through him from above), then the landing
+    # (B, time since the hit): a deep lunge, the blades low in front of him, held; then he stands up (knees 1.6, thighs 1.3, waist .33 are the limits of his panels)
     C['airSlamA'] = clip(.4, [
         (0, P(both(-2.6, .18, -.5), ikR=0, ikL=0, thR=(-.9, 0, .18), knR=1.5, ftR=-.2, thL=(-1.0, 0, .18), knL=1.6, ftL=-.3, chest=(-.3, 0, 0),
               waist=(-.1, 0, 0), neck=(.2, 0, 0), hp=(0, 0, 0)), 'B'),
         (.4, P(both(-2.9, .18, -.35), chest=(-.4, 0, 0), waist=(-.15, 0, 0), thR=(-1.0, 0, .18), knR=1.6), 'B')], hold=True)
-    C['airSlamB'] = clip(.6, [
-        (0, P(both(-1.05, .12, -.05), ikR=0, ikL=1, thR=(-1.35, 0, .15), knR=2.0, ftR=-.55, fL=foot(.12, -.75, .7), chest=(.85, 0, 0), waist=(.35, 0, 0),
-              neck=(-.4, 0, 0), hp=(0, -.95, 0)), 'O'),
-        (.12, P(both(-1.0, .14, -.08), chest=(.8, 0, 0), hp=(0, -.9, 0)), 'B'),
-        (.6, P(both(-1.0, .16, -.1), chest=(.7, 0, 0), hp=(0, -.85, 0)), 'B')], hold=True)
+    C['airSlamC'] = clip(.2, [
+        (0, P(both(-2.9, .18, -.35), ikR=0, ikL=0, thR=(-1.0, 0, .18), knR=1.6, ftR=-.2, thL=(-1.0, 0, .18), knL=1.6, ftL=-.3, chest=(-.4, 0, 0),
+              waist=(-.15, 0, 0), neck=(.2, 0, 0), hp=(0, 0, 0)), 'I'),
+        (.06, P(both(-2.5, .16, -.2), chest=(.05, 0, 0), waist=(.05, 0, 0), thR=(-1.0, 0, .16), knR=1.1, thL=(-.3, 0, .16), knL=1.2), 'L'),
+        (.13, P(both(-1.95, .14, -.08), chest=(.5, 0, 0), waist=(.25, 0, 0), hips=(.12, 0, 0), neck=(-.27, 0, 0), thR=(-1.1, 0, .16), knR=.9, ftR=-.1,
+                thL=(.2, 0, .16), knL=.9, ftL=.4), 'O'),
+        (.2, P(both(-1.85, .14, -.06), chest=(.6, 0, 0), waist=(.3, 0, 0), hips=(.18, 0, 0)), 'B')], hold=True)
+    C['airSlamB'] = clip(.75, [
+        (0, P(both(-1.75, .14, -.06), ikR=1, ikL=1, fR=foot(.2, .84), fL=foot(.2, -2.0, 1.15, y=.17), chest=(.62, 0, 0), waist=(.3, 0, 0), hips=(.05, 0, 0),
+              neck=(-.15, 0, 0), hp=(0, -.6, .05)), 'O'),
+        (.07, P(both(-1.68, .14, -.04), chest=(.68, 0, 0), waist=(.3, 0, 0), hips=(.05, 0, 0), hp=(0, -.76, -.04)), 'B'),
+        (.38, P(both(-1.66, .15, -.06), chest=(.65, 0, 0), waist=(.28, 0, 0), hips=(.05, 0, 0), hp=(0, -.74, -.04)), 'IO'),
+        (.56, P(both(-.95, .28, -.5), chest=(.35, 0, 0), waist=(.15, 0, 0), hips=(.03, 0, 0), neck=(-.2, 0, 0), hp=(0, -.5, 0), fL=heel(foot(.2, -1.3), .7)), 'B'),
+        (.75, P(both(-.4, .3, -.55), fR=foot(.2, .4, yaw=.1), fL=foot(.2, -.4, yaw=.3), chest=(.12, 0, 0), waist=(.05, 0, 0), hips=(0, 0, 0), neck=(-.05, 0, 0),
+                hp=(0, -.16, 0)), 'B')], hold=True)
     return C
 
 

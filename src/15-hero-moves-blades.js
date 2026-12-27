@@ -91,7 +91,7 @@ const SMV={
   cleave:{w:.08,d:1.1,a:.5, b:.86,s:-1,reach:2.7,hy:2.5,r:2.5,pow:42,dmg:170,kind:'down',react:'cleave',lunge:6,exec:1,leap:9}};
 function resolveSM(mv,O){if(mv==='cleave'&&!(O&&O.P.hp<=balExec(O)))return 'slashDown';return mv}
 function startSword(F){F.tgtForce=true;const P=F.P;if(P.K<.9||P.mode!=='robot')return;if(!enUse(F,1.5))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99;
-  if(P.pos.y>(P.gy||0)+1.2){if(!P.blade){P.blade=true;bladeSfx(1)}P.state='atkS';P.chain=['airSlam'];P.step=0;P.mv='airSlam';P.st=0;P.hitDone=false;P.queued=false;P.pin=null;P.slamT=0;P.vy=Math.max(P.vy,6);steerFace(F);P.ms=1;try{sfx.swing()}catch(e){}return}
+  if(P.pos.y>(P.gy||0)+1.2){if(!P.blade){P.blade=true;bladeSfx(1)}P.state='atkS';P.chain=['airSlam'];P.step=0;P.mv='airSlam';P.st=0;P.hitDone=false;P.queued=false;P.pin=null;P.slamT=0;P.chT=0;P.hitSet=null;P.vy=Math.max(P.vy,6);steerFace(F);P.ms=1;try{sfx.swing()}catch(e){}return}
   const around=opponentsOf(F).filter(T=>T.P.hp>0&&Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)<5.4*s).length;let ch;
   if(around>=2)ch=['sweep','slashDown'];
   else if(O&&O.P.hp<=balExec(O)&&d<5)ch=['slashR','cleave'];
@@ -107,7 +107,8 @@ function swordReach(F,M,T,f){const P=F.P,s=F.H.HSC,ts=T.H.HSC,dx=T.P.pos.x-P.pos
   if(P.mv==='slashDown'||P.mv==='cleave'){for(let k=0;k<=8;k++){const a=k/8*PI*.5,d=s+Math.sin(a)*(R-s),y=y0+(.5+4.3*Math.cos(a))*s;if(hitTest(T,P.pos.x+fx*d,y,P.pos.z+fz*d,r*1.1))return true}return false}
   for(let k=0;k<=10;k++){const a=-1.05+2.1*k/10;for(const dist of[R*.55,R]){const x=P.pos.x+(fx*Math.cos(a)+rx*Math.sin(a))*dist,z=P.pos.z+(fz*Math.cos(a)+rz*Math.sin(a))*dist;if(hitTest(T,x,y0+M.hy*s,z,r))return true}}return false}
 function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=F.inp;P.st+=dt;const u=P.st;P.bladeT=3.2;
-  if(M.air){if(!P.hitDone){faceOpp(F,.3);if(u<.22){P.vel.multiplyScalar(Math.pow(.05,dt));P.vy=Math.max(P.vy,2)}else{P.vy=Math.min(P.vy,-48*Math.sqrt(s));P.vel.x=f.x*7*s;P.vel.z=f.z*7*s}
+  if(M.air){if(!P.hitDone){faceOpp(F,.3);if(u<.22){P.vel.multiplyScalar(Math.pow(.05,dt));P.vy=Math.max(P.vy,2)}else{P.vy=Math.min(P.vy,-48*Math.sqrt(s));/* down in front of him, as far off as the blades reach; the chop is timed to end on the road */const tl=(P.pos.y-(P.gy||0))/-P.vy,v=O&&O.P.hp>0&&tl>.02?clamp((Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)-AIRD*s)/tl,-6*s,16*s):O?0:7*s;P.vel.x=f.x*v;P.vel.z=f.z*v;
+        if(!P.chT&&tl<.19)P.chT=u;if(P.chT)airChop(F,f)}
       if(u>.22&&P.pos.y<=(P.gy||0)+.08){P.hitDone=true;P.slamT=u;airSlamHit(F)}else if(u>3){P.state='move'}}
     else{P.vel.multiplyScalar(Math.pow(.002,dt));if(u-P.slamT>M.d)P.state='move'}return}
   if(M.leap&&!P.leapt&&u>M.a*.35){P.leapt=true;P.vy=M.leap*Math.sqrt(s);puff(P.pos.x,P.pos.y+.2,P.pos.z,8,5,1)}
@@ -139,10 +140,15 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
   if(u>=M.b&&P.queued&&!P.pin&&P.step<P.chain.length-1){P.step++;P.mv=resolveSM(P.chain[P.step],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;steerFace(F);atkSide(F);aimBlow(F);try{sfx.swing()}catch(e){}}
   else if(u>=M.d){P.state='move';P.step=0;P.pin=null}}
 // the jumping strike lands: one blade driven into the ground, shockwave, stones and a few sparks all around
-function airSlamHit(F){const P=F.P,s=F.H.HSC,f=fwd(F),M=SMV.airSlam,cx=P.pos.x+f.x*.8*s,cz=P.pos.z+f.z*.8*s,cy=P.pos.y;let any=false;
-  for(const T of opponentsOf(F)){const tp=T.P,dx=tp.pos.x-cx,dz=tp.pos.z-cz,d=Math.hypot(dx,dz);if(tp.hp<=0||d>M.r*s+1.1*T.H.HSC||Math.abs(tp.pos.y-cy)>4*s)continue;
+// the blow out of the air: whoever the falling blades touch is cut by them (sparks on both cuts, 15b); the others near the landing are thrown by the ground (airSlamHit)
+const AIRD=2.35;
+function airChop(F,f,land){const P=F.P,s=F.H.HSC,g=F.edg,M=SMV.airSlam;if(!P.hitSet)P.hitSet=new Set();if(!cutArm(F))return;for(const T of opponentsOf(F)){const t=T.P,ts=T.H.HSC,dx=t.pos.x-P.pos.x,dz=t.pos.z-P.pos.z,d=Math.hypot(dx,dz);if(P.hitSet.has(T)||t.hp<=0||d>4.2*s+ts||dx*f.x+dz*f.z<.3*d)continue;
+    let on=land&&d<(AIRD+.7)*s&&Math.abs(t.pos.y-P.pos.y)<3*s;if(!on&&g&&g.n&&g.n.blade1)for(const q of[1,-1])if(bodyNear(T,g.n['blade'+q].a,g.n['blade'+q].b,.5*ts).p){on=true;break}
+    if(!on)continue;P.hitSet.add(T);const cy=t.pos.y+3.4*ts,bl=blowBlocked(F,T,cy);if(damage(F,T,M.dmg*1.4,f,bl?'block':'down',t.pos.x,cy,t.pos.z,'push')){if(bl)backLater(F,T,f,3.2*s);hitstop=Math.max(hitstop,.09);shake=Math.max(shake,.5);bladeSfx(2);try{sfx.hit()}catch(e){}}}}
+function airSlamHit(F){airChop(F,fwd(F),1);const P=F.P,s=F.H.HSC,f=fwd(F),M=SMV.airSlam,cx=P.pos.x+f.x*.8*s,cz=P.pos.z+f.z*.8*s,cy=P.pos.y;let any=false;
+  for(const T of opponentsOf(F)){const tp=T.P,dx=tp.pos.x-cx,dz=tp.pos.z-cz,d=Math.hypot(dx,dz);if(F.P.hitSet&&F.P.hitSet.has(T)||tp.hp<=0||d>M.r*s+1.1*T.H.HSC||Math.abs(tp.pos.y-cy)>4*s)continue;
     const dir=d>.01?new V3(dx/d,0,dz/d):f;const near=d<2.4*s;if(hitFx('none',()=>damage(F,T,M.dmg*(near?1.4:1),dir,'down',tp.pos.x,tp.pos.y+1.5*T.H.HSC,tp.pos.z,'push'))/* the ground throws him, no blade touches him */){any=true;tp.vy=Math.max(tp.vy,10)}}
-  strike(cx,cy+.5,cz,3*s,f.x,f.z,M.pow,10);if(cutArm(F))for(const k of[1,-1]){const b=twinEdge(F,k,{a:_twA,b:_twB}).b;meleeSparks(b.x,cy+.15,b.z,f.x*.5+f.z*k*.6,.8,f.z*.5-f.x*k*.6,70,true)}else sparks2(cx,cy+.3,cz,0,.5,0,18,8,.9);fxWave(cx,cy+.05,cz,5);fxStones(cx,cy,cz,12,9,.14);
+  strike(cx,cy+.5,cz,3*s,f.x,f.z,M.pow,10);if(!cutArm(F))sparks2(cx,cy+.3,cz,0,.5,0,18,8,.9);fxWave(cx,cy+.05,cz,5);fxStones(cx,cy,cz,12,9,.14);
   
   hitstop=Math.max(hitstop,any?.09:.05);shake=Math.max(shake,.75);try{sfx.slam();bladeSfx(2);bnoise(.4,.35,300,1)}catch(e){}}
 // a robot cut by both blades (15b): three clipped copies of it fall apart as rigid bodies. horiz: across chest and waist; else down through both shoulders

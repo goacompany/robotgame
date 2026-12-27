@@ -47,7 +47,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   const locoLegs=()=>{const K={};for(const b in T)K[b]=T[b];loco();for(const b in K)if(!/^(th|kn|ft)/.test(b))T[b]=K[b];clipOn=false};
   if(legOne(F,air))legPose(F,use,spd,dt);// one leg gone (19a2)
   else if(P.state==='atkS'){const M=SMV[P.mv]||SMV.slashR;rate=44;
-    if(!(M.air?use(P.hitDone?'airSlamB':'airSlamA',P.hitDone?P.st-(P.slamT||0):P.st,false):use(P.mv==='slashR'?'slashL':P.mv,P.st,(P.ms||M.s)<0)))hy=swordPose(F,setT)}
+    if(!(M.air?use(P.hitDone?'airSlamB':P.chT?'airSlamC':'airSlamA',P.hitDone?P.st-(P.slamT||0):P.chT?P.st-P.chT:P.st,false):use(P.mv==='slashR'?'slashL':P.mv,P.st,(P.ms||M.s)<0)))hy=swordPose(F,setT)}
   else if(P.state==='atkH'){const M=HMV[P.mv]||HMV.jab;rate=44;if(!use(P.mv,P.st,(P.ms||M.s)<0))hy=heroPose(F,setT)}
   else if(P.state==='atkT'){rate=44;use('tfHit',P.st,false)}
   else if(P.state==='atkG'&&P.hold){rate=46;use(P.hold.D.clip,P.st+.02,false)}
