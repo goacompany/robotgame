@@ -38,7 +38,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     const str=((ww*cw.stride+wrn*cr.stride+wsn*cs.stride)*(1-bw)+cb.stride*bw)*sc;let cyc=spd/str,amp=1;const fmin=heavy?.62:.72;if(cyc<fmin){amp=cyc/fmin;cyc=fmin}
     const SR=F.stair,sw=SR&&SR.w>0?SR.w:0;if(sw){SR.rate=stairGait(F,spd);cyc+=(SR.rate-cyc)*sw}// on a flight of stairs (19b) the step length fits the treads
     P.cyc=(((P.cyc||0)+(F.gunRev&&!F.back&&!sw?-cyc:cyc)*dt)%1+1)%1;P.ph=P.cyc*2*PI;const sp=Math.sin(P.ph);F.stp=sp;
-    {const st=Math.sign(sp);if(st!==F.lastStep){F.lastStep=st;if(sw<.5&&(F.isPlayer||F.P.pos.distanceTo(FIGHTERS[0].P.pos)<25))sfx.step(heavy)}}
+    {const st=Math.sign(sp);if(st!==F.lastStep){F.lastStep=st;if(sw<.5&&P.mode==='robot'&&P.K>.9&&!air&&amp>.3/* no footsteps from a car, in the air or marking time at a wall */&&(F.isPlayer||F.P.pos.distanceTo(FIGHTERS[0].P.pos)<25))sfx.step(heavy)}}
     msample(cw,P.cyc,false,_mA);if(wrn>0)mmix(_mA,msample(cr,P.cyc,false,_mB),wrn/(ww+wrn));if(wsn>0)mmix(_mA,msample(cs,P.cyc,false,_mB),wsn);if(bw>0)mmix(_mA,msample(cb,P.cyc,false,_mB),bw);
     if(amp<1)mmix(_mA,msample(mclip(F,'idle'),0,false,_mB),1-amp);
     if(sw){const z=clamp(SR.slope/.45,-1,1),m=sw*(.5+.5*ss(F.S.walk*.4,F.S.run*.6,spd)),sc1=F.back?((SR.beta-P.cyc)%1+1)%1:P.cyc;if(z>.02)mmix(_mA,msample(mclip(F,'stairUp'),sc1,false,_mB),z*m);else if(z<-.02)mmix(_mA,msample(mclip(F,'stairDown'),sc1,false,_mB),-z*m)}

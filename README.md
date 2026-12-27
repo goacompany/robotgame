@@ -209,6 +209,11 @@ Checked old against new in one frozen frame, transforming, turned back, settled:
 **V386, limbs that were cut off are drawn in groups too.** `sever` (`14`) gives a limb groups of its own (`rbAdd` with `half`), 3 to 36 draw calls fewer per limb. A loose body (limb or half) that has not stirred for 90 frames is no longer worked out each frame (`rbQuiet`, `20d`).
 Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by at most 5 of 255.
 
+**V394, no rattle and no stutter at walls.** Holding the stick against something used to repeat the whole crash.
+- Car: one bang, shake and spark burst per crash (`crashNew`, `P.crT`); as long as the bumper stays on the wall the car leans on it at 3 m/s instead of taking a run-up five times a second. Hits on the same pylon are counted at most every .4 s.
+- Robot or car between two obstacles: `wallRest` (`18-update-match.js`) keeps only a speed neither wall objects to and holds him still while the pushes would throw him to and fro (standing on the ground only, not climbing or thrown).
+- Footsteps (`19`) sound only from a robot that really walks: before, the walk cycle also ran, clanking, under a driving car.
+
 **V393, shadows stay on the wheels** (`src/10a-ground-shade.js`). The sun's shadow map covers 96 m round the player, so a car near its rim kept only a cut-off piece of shadow beside it. `sunFollow` moves the map's middle up to 18 m towards the nearest opponent further than 34 m, on whole texels; the rim fades over 6 % (`01`) instead of cutting.
 `gsTick` lays a soft dark patch under every car at any distance (footprint and wheels, one plane per fighter); it fades while the car transforms or leaves the ground.
 
