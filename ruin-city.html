@@ -14,6 +14,8 @@
 *{box-sizing:border-box}
 :root{--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--vw:1vw;--vh:1vh}
 /* rotated page: its left edge lies along the screen top (status bar: inside an app frame env() reads 0, so keep a status-bar-high margin), its top along the screen right, and its width is the screen height */
+html.frot{--sal:max(env(safe-area-inset-top,0px),34px);--sat:env(safe-area-inset-right,0px);--sar:env(safe-area-inset-bottom,0px);--sab:env(safe-area-inset-left,0px);--vw:1vh;--vh:1vw}
+html.frot{position:fixed;top:0;left:100vw;width:100vh;height:100vw;padding:0!important;margin:0;transform-origin:0 0;transform:rotate(90deg)}
 html,body{margin:0;height:100%;overflow:hidden;background:#1a1714;color:#fff;font-family:'Noto Sans KR',system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #game{position:fixed;inset:0}
 #game canvas{display:block}
@@ -125,8 +127,6 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
 .pick{display:flex;gap:8px;margin:0 0 14px}.pick button{font:800 14px 'Noto Sans KR',sans-serif;padding:10px 14px;border-radius:10px;border:2px solid #ffffff55;background:#0006;color:#fff}.pick button.sel{border-color:#ffcf3f;background:#ffcf3f22;color:#ffcf3f}
 .keys{font-size:12px;opacity:.75;margin-top:14px;line-height:1.6}
 @media (hover:none){.keys{display:none}}
-#rot{background:#120f0c;z-index:9999}
-#rot .card{justify-self:center;margin:0;padding:0 24px;text-align:center;word-break:keep-all}#rot h1{margin-bottom:18px}#rotS{margin-top:18px}#rotS.hide{display:none}
 
 /* buttons show icons; the text stays for screen readers */
 #pad .b{font-size:0!important;color:transparent!important;text-shadow:none!important}
@@ -203,7 +203,6 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
 </div>
 </div>
 <div id="result" class="ov hide"><div class="card"><h1 id="resT"></h1><p class="sub" id="resS"></p><button class="go" id="again">다시 하기</button><button class="go alt" id="menuBtn">로봇 바꾸기</button></div></div>
-<div id="rot" class="ov hide"><div class="card"><h1 style="font-size:28px">가로 화면 게임이에요</h1><button class="go" id="rotB">가로로 바꾸기</button><p class="sub hide" id="rotS">기기를 옆으로 돌려 주세요. 화면이 그대로면 자동 회전을 켜 주세요.</p></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // the whole game is one async function: between the source files (see build.py) it hands the page a moment to draw the loading bar
@@ -223,6 +222,21 @@ const DOWN=new V3(0,-1,0);
 function slerpV(a,b,t,out){const d=clamp(a.dot(b),-1,1),om=Math.acos(d);if(om<1e-5)return out.copy(a);const so=Math.sin(om);return out.copy(a).multiplyScalar(Math.sin((1-t)*om)/so).addScaledVector(b,Math.sin(t*om)/so)}
 
 // ---------- renderer / scene ----------
+// ---------- last resort for a device held upright whose browser refuses to turn the screen (iOS, embedding frame): from the first tap on
+// the page itself is turned 90deg (layout, 21); window size and pointer coordinates are remapped so the game sees a landscape screen ----------
+const FROT={on:false};
+(()=>{const rw=Object.getOwnPropertyDescriptor(window,'innerWidth'),rh=Object.getOwnPropertyDescriptor(window,'innerHeight');
+  const gw=()=>rw&&rw.get?rw.get.call(window):window.innerWidth;const gh=()=>rh&&rh.get?rh.get.call(window):window.innerHeight;
+  const W0=Object.getOwnPropertyDescriptor(window,'innerWidth'),H0=Object.getOwnPropertyDescriptor(window,'innerHeight');
+  const vw=()=>document.documentElement.clientWidth||gw(),vh=()=>window.visualViewport?window.visualViewport.height:gh();
+  FROT.rw=()=>W0&&W0.get?W0.get.call(window):0;
+  try{Object.defineProperty(window,'innerWidth',{configurable:true,get:()=>FROT.on?(H0&&H0.get?H0.get.call(window):0):(W0&&W0.get?W0.get.call(window):0)});
+    Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>FROT.on?(W0&&W0.get?W0.get.call(window):0):(H0&&H0.get?H0.get.call(window):0)})}catch(_){}
+  const realW=()=>W0&&W0.get?W0.get.call(window):0;
+  const remap=(P,kx,ky)=>{const dx=Object.getOwnPropertyDescriptor(P,kx),dy=Object.getOwnPropertyDescriptor(P,ky);if(!dx||!dy||!dx.get)return;
+    Object.defineProperty(P,kx,{configurable:true,get(){return FROT.on?dy.get.call(this):dx.get.call(this)}});
+    Object.defineProperty(P,ky,{configurable:true,get(){return FROT.on?realW()-dx.get.call(this):dy.get.call(this)}})};
+  for(const [P,a,b] of[[MouseEvent.prototype,'clientX','clientY'],[MouseEvent.prototype,'pageX','pageY'],[MouseEvent.prototype,'screenX','screenY'],[typeof Touch!=='undefined'?Touch.prototype:null,'clientX','clientY'],[typeof Touch!=='undefined'?Touch.prototype:null,'pageX','pageY']])if(P)remap(P,a,b)})();
 // the logarithmic depth buffer writes its own depth, so the GPU's polygonOffset does nothing: the same offset is added in the shader instead
 // (zOff, in log2 of the distance: each step is a fixed share of the distance, so it holds at every range). Read from the material when it is used.
 {const S=THREE.ShaderChunk,c='log2( vFragDepth ) * logDepthBufFC';if(S.logdepthbuf_fragment.includes(c)){S.logdepthbuf_fragment=S.logdepthbuf_fragment.replace(c,'( log2( vFragDepth ) + zOff ) * logDepthBufFC');
@@ -12538,22 +12552,25 @@ function rbStep(){RB.fr++;for(const [k,B] of RB.F)if(B.half&&!B.H.root.parent)rb
 function rbBlack(){const L=[];RB.G.traverse(o=>{if(o.isMesh&&o.visible){L.push([o,o.material]);o.material=RB.blk}});if(L.length){const ac=renderer.autoClear;renderer.autoClear=false;try{renderer.render(RB.G,camera)}finally{renderer.autoClear=ac;for(const [o,m] of L)o.material=m}}}
 await ldStep(0.66);
 // ---------- layout / fullscreen ----------
-// The game is played in landscape. A phone or tablet held upright is switched over (fullscreen + orientation lock, #rot button or any tap);
-// where the browser refuses, #rot asks to turn the device. The page itself is never drawn sideways. A tall window with a mouse just plays.
-const touchDev=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);let portrait=false;
-function layout(){portrait=touchDev&&innerHeight>innerWidth;document.documentElement.classList.toggle('short',innerHeight<=380);
-  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.toggle('hide',!portrait);if(!portrait)$('rotS').classList.add('hide')}
+// The game is played in landscape and sees to that by itself: a phone or tablet held upright goes fullscreen with the orientation locked at the
+// first tap (goFull). Only the menu before that tap is upright. Where the browser refuses the lock, the page is turned instead (FROT, 01).
+const touchDev=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);let portrait=false,landOn=false,landT=0;
+function layout(){const up=!FROT.on?innerHeight>innerWidth:innerWidth>innerHeight,want=touchDev&&up&&landOn;
+  if(want!==FROT.on){FROT.on=want;document.documentElement.classList.toggle('frot',want)}document.documentElement.classList.toggle('short',innerHeight<=380);
+  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+// the browser had its chance to turn the screen (or refused at once): is it still upright, the page turns
+const landNow=()=>{landOn=true;layout()},landSoon=()=>{if(!landOn&&!landT)landT=setTimeout(()=>{landT=0;landNow()},700)};
 addEventListener('resize',layout);layout();new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 // fullscreen is only offered where the page may use it (an embedding frame without allow=fullscreen refuses it)
 const canFs=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)&&(document.fullscreenEnabled!==false||document.webkitFullscreenEnabled===true);
-const lockLand=()=>{try{const o=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(o&&o.catch)o.catch(()=>{})}catch(_){}};
-function goFull(){if(fsEl()){lockLand();return}const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f)return;
-  try{const r=f.call(el);const lk=()=>{try{const o=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(o&&o.catch)o.catch(()=>{})}catch(_){}};if(r&&r.then)r.then(lk).catch(()=>{});else lk()}catch(_){}}
+const lockLand=no=>{try{const o=screen.orientation.lock('landscape');if(o&&o.catch)o.catch(no||(()=>{}))}catch(_){if(no)no()}};
+let fsT=-1e9;/* one request at a time: a second one would be refused */
+function goFull(){landSoon();if(performance.now()-fsT<500)return;fsT=performance.now();if(fsEl()){lockLand(landNow);return}const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f){landNow();return}
+  try{const r=f.call(el),lk=()=>lockLand(landNow);if(r&&r.then)r.then(lk).catch(landNow);else lk()}catch(_){landNow()}}
 function fsState(){document.body.classList.toggle('isfs',!!fsEl());document.body.classList.toggle('nofs',!canFs);setTimeout(layout,150)}
-document.addEventListener('fullscreenchange',fsState);document.addEventListener('webkitfullscreenchange',fsState);fsState();
-let fsTry=0;['pointerup','click','keydown'].forEach(t=>document.addEventListener(t,()=>{if(fsEl()||!canFs||fsTry>=4)return;fsTry++;goFull()},true));
-$('rotB').addEventListener('click',()=>{goFull();setTimeout(()=>{if(portrait)$('rotS').classList.remove('hide')},900)});
+document.addEventListener('fullscreenchange',fsState);document.addEventListener('webkitfullscreenchange',fsState);fsState();lockLand();/* an installed page may turn at once */
+let fsTry=0;['pointerup','click','keydown'].forEach(t=>document.addEventListener(t,()=>{/* in the menu the click counts: turned any earlier, it would miss its button */if(t==='pointerup'&&!$('start').classList.contains('hide'))return;if(!canFs){if(!landOn)landNow();return}if(fsEl()||fsTry>=4)return;fsTry++;goFull()},true));
 $('fs').addEventListener('pointerdown',e=>{e.stopPropagation();goFull()});
 let pick='speed';
 /*pick handled by menu*/
