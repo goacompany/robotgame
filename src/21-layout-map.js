@@ -1,8 +1,9 @@
 // ---------- layout / fullscreen ----------
-let portrait=false;
-function layout(){const rp=!FROT.on?innerHeight>innerWidth:innerWidth>innerHeight,want=rp;
-  if(want!==FROT.on){FROT.on=want;document.documentElement.classList.toggle('frot',want)}document.documentElement.classList.toggle('short',innerHeight<=380);
-  portrait=false;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.add('hide')}
+// The game is played in landscape. A phone or tablet held upright is switched over (fullscreen + orientation lock, #rot button or any tap);
+// where the browser refuses, #rot asks to turn the device. The page itself is never drawn sideways. A tall window with a mouse just plays.
+const touchDev=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);let portrait=false;
+function layout(){portrait=touchDev&&innerHeight>innerWidth;document.documentElement.classList.toggle('short',innerHeight<=380);
+  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.toggle('hide',!portrait);if(!portrait)$('rotS').classList.add('hide')}
 addEventListener('resize',layout);layout();new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 // fullscreen is only offered where the page may use it (an embedding frame without allow=fullscreen refuses it)
@@ -13,6 +14,7 @@ function goFull(){if(fsEl()){lockLand();return}const el=document.documentElement
 function fsState(){document.body.classList.toggle('isfs',!!fsEl());document.body.classList.toggle('nofs',!canFs);setTimeout(layout,150)}
 document.addEventListener('fullscreenchange',fsState);document.addEventListener('webkitfullscreenchange',fsState);fsState();
 let fsTry=0;['pointerup','click','keydown'].forEach(t=>document.addEventListener(t,()=>{if(fsEl()||!canFs||fsTry>=4)return;fsTry++;goFull()},true));
+$('rotB').addEventListener('click',()=>{goFull();setTimeout(()=>{if(portrait)$('rotS').classList.remove('hide')},900)});
 $('fs').addEventListener('pointerdown',e=>{e.stopPropagation();goFull()});
 let pick='speed';
 /*pick handled by menu*/

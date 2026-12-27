@@ -14,7 +14,7 @@ const AFP={jab:{r:'L',k:'step',f:.62},cross:{r:'R',k:'push',f:.62,pv:[-.05,.6]},
   slashL:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashR:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashDown:{r:'R',k:'leap',f:.7,b:.62},cleave:{r:'R',k:'leap',f:.68,b:.62},heart:{r:'R',k:'pass',f:.85,b:.95,t0:.2},limb:{r:'A',k:'cut',f:.75,b:1.05,pv:[.1,.7]},
   ultS:{r:-1,k:'pass',f:.8,b:.75,t0:.2},ultD:{r:-1,k:'pass',f:.8,x:.3,b:.75,h:.9,t0:.1,st:1},brace:{r:1,k:'brace',f:1.4,b:1.74},gun:{r:1,k:'brace',f:.36,b:.46},tfHit:{r:1,k:'leap',f:.8,b:.95},
   hvSwat:{r:'R',k:'push',f:.62,pv:[-.1,.55]},hvBack:{r:'S',k:'step',f:.62},hvSlam:{r:'R',k:'pass',f:.72,x:.42,b:.6,h:1.3,t0:.3,st:.4},
-  hvRam:{r:-1,k:'push',f:.7,b:.7},hvPin:{r:'R',k:'pass',f:.62,x:.1,b:.62,h:1.5,t0:.08,st:1},hvBreak:{r:'L',k:'step',f:.6,b:.62},hvDrop:{r:1,k:'drop',f:.62,x:.42,b:.6},hvPow:{r:'S',k:'pow',f:.78,b:.72,pv:[-.1,.6]}};
+  hvRam:{r:-1,k:'push',f:.7,b:.7},hvPin:{r:'R',k:'pass',f:.62,x:.1,b:.62,h:1.5,t0:.08,st:1},hvDrop:{r:1,k:'drop',f:.62,x:.42,b:.6},hvPow:{r:'S',k:'pow',f:.78,b:.72,pv:[-.1,.6]}};
 const AFM={ultS:{a:.3,d:.6,s:-1,lunge:7,reach:0},ultD:{a:.3,d:.6,s:-1,lunge:7,reach:0},brace:{a:.3,d:9,s:1,lunge:0,reach:0},gun:{a:.3,d:9,s:1,lunge:0,reach:0},tfHit:{a:.8,d:1.3,s:1,lunge:0,reach:0}};
 // name of the footwork this robot is in (null: none), and the numbers of the move behind it
 const aftN=F=>{const P=F.P;return P.state==='atkH'||P.state==='atkS'?AFP[P.mv]&&!(P.rm&&P.rm.k<2&&!(P.rm.tell>0))?P.mv:null:P.state==='atkT'?'tfHit':P.state==='ultAtk'?P.uv==='side'?'ultS':'ultD':P.state==='ult'&&(F.H.MIX?Math.hypot(P.vel.x,P.vel.z)<3:F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<.6)?'brace':P.state==='move'&&F.gunStand?'gun':null},aftM=(P,n)=>AFM[n]||(P.state==='atkS'?SMV:HMV)[n];

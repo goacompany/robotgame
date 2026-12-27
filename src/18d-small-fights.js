@@ -15,7 +15,7 @@ function balPick(A,n){const L=Object.keys(ALL).filter(k=>ALL[k]!==A);for(let i=L
 const balBig=T=>Math.sqrt(T.S.hpx||1);
 // how weak he has to be for the sword to finish him in one stroke, and to lose his next limb
 const balExec=T=>G.squadBattle&&T.isPlayer?0:T.S.hp*.5/Math.max(1,T.S.hpx||1),balLimb=T=>{const n=(T.P.armLost||0)+(T.P.legLost||0),q=T.P.hp/T.S.hp;return T.isPlayer?!G.squadBattle||!n&&q<.35:!T.S.hpx||q<.6-.3*n};// the player's robot loses one at most, late
-function balHit(A,T,kind){const P=T.P;P.stN=0;if(!G.squadBattle||!A.isPlayer||T.isPlayer||P.held||P.psT>time||!(kind==='light'||kind==='heavy'||kind==='down')||P.mode!=='robot'||P.K<.95||P.conc>0||P.emb||P.rid||P.brk||P.armLost>1||P.hp<=0)return;
+function balHit(A,T,kind){const P=T.P;P.stN=0;if(!G.squadBattle||!A.isPlayer||T.isPlayer||P.held||P.psT>time||!(kind==='light'||kind==='heavy'||kind==='down')||P.mode!=='robot'||P.K<.95||P.conc>0||P.emb||P.rid||P.armLost>1||P.hp<=0)return;
   P.cnN=time-(P.cnT||-9)<4.5?(P.cnN||0)+1:1;P.cnT=time;const[c,g]=BAL.cnt[BAL.n];if(kind==='down'||P.cnN<2||time-(P.cnL||-99)<g||T.ai.ranged||Math.random()>c)return;
   P.kb=0;if(P.state==='hurt'){P.state='move';P.st=0}balUp(T,1.7)}
 function balUp(T,t){const P=T.P;P.cnL=time;P.cnN=0;P.psT=time+t;T.ai.mode='approach';T.ai.think=.8;SQT.e=T;

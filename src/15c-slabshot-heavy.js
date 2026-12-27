@@ -86,5 +86,4 @@ function hvAI(F,d,dt){const P=F.P,a=F.ai,i=F.inp;if(F.kit!=='mixer'||F.isPlayer|
   if(O.P.mode==='robot'&&O.P.state!=='down'&&d>3.4*s&&d<8*s&&(a.hvK=(a.hvK||0)+1)%2===0){i.j=1;i.a=0;a.dpT=.8;a.hvT=7+Math.random()*4;return}
   if(O.P.mode==='robot'&&O.P.state!=='down'&&d>4.6*s&&d<12*s){const f=[(O.P.pos.x-P.pos.x)/d,(O.P.pos.z-P.pos.z)/d];let ok=Math.abs(O.P.pos.y-P.pos.y)<1.5;for(let q=2*s;ok&&q<d-2;q+=1.5)nearCols(P.pos.x+f[0]*q,P.pos.z+f[1]*q,c=>{if(ok&&!c.cam&&(c.h??1.8)>P.pos.y+1&&(c.y0||0)<P.pos.y+8&&colOver(c,P.pos.x+f[0]*q,P.pos.z+f[1]*q,2))ok=false});
     if(ok){P.aiRam=1;i.a=1;a.hvT=8+Math.random()*5}else a.hvT=1}
-  else if(d<3.2*s&&brkFit(F,O)&&Math.random()<dt*1.2){P.aiBrk=1;i.a=1;a.hvT=7+Math.random()*4}
   else if(d<4*s&&Math.random()<dt*1.5){i.a=1;i.ah=true;a.pwT=1.15;a.hvT=8+Math.random()*4}}
