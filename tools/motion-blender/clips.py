@@ -616,6 +616,27 @@ def slab_moves():
         (.38, dict(hips=(.0, .92, 0), waist=(.18, .05, 0), chest=(.32, .13, .05), shR=(-.9, .3, .38), elR=-.3, shL=(-.5, 0, .35), hp=(.16, -.48, .22)), 'IO'),
         (.5, dict(hips=(.0, .8, 0), hp=(.14, -.42, .16)), 'B'),
         (.84, P(st), 'B')], lag={'el': .02, 'chest': -.012, 'hips': -.03})
+    # the shoulder charge (V404): the right side leads, the forearm lies across in front of it; the legs are the running ones until .46
+    C['hvRam'] = clip(1.15, [
+        (0, P(st, chest=(.16, -.1, 0), neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'O'),
+        (.2, dict(hips=(.04, -.16, 0), waist=(.12, -.03, 0), chest=(.27, -.26, -.02), neck=(-.12, 0, 0), head=(-.1, 0, 0), shR=(-.8, 0, .26), elR=-1.35, shL=(.1, 0, .4), elL=-1.2, hp=(0, -.34, .1)), 'IO'),
+        (.3, dict(hips=(.06, -.18, 0), waist=(.18, -.03, 0), chest=(.36, -.3, -.05), shR=(-.9, 0, .24), elR=-1.3, neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'I'),
+        (.37, dict(chest=(.24, -.26, -.03), shR=(-.75, 0, .26), elR=-1.4, neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'O'),
+        (.46, dict(chest=(.36, -.3, -.05), shR=(-.95, 0, .24), elR=-1.25, neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'IO'),
+        (.6, P(lunge, hips=(.14, -.42, 0), chest=(.38, -.28, -.05), shR=(-1.3, 0, .2), elR=-.6, hp=(0, -.5, .24), fL=foot(.26, -.45, .3, .35), fR=foot(.24, .6, yaw=.1), neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'O'),
+        (.76, dict(hips=(.12, -.36, 0), hp=(0, -.46, .16), neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'B'),
+        (1.15, P(st, neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'B')], lag={'el': .02, 'chest': -.012})
+    # the wound-up blow: starts where hvSwat has drawn the arm back, waits at .45, lands at .6
+    C['hvPow'] = clip(1.3, [
+        (0, P(st, hips=(.03, .66, 0), waist=(.04, .04, 0), chest=(.1, .34, .04), shR=(-1.1, .33, .35), elR=-1.02, shL=(-.95, 0, .2), elL=-1.2, hp=(.14, -.42, -.1), neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'IO'),
+        (.3, dict(hips=(.1, .95, 0), waist=(.1, .04, 0), chest=(.24, .32, .04), shR=(.2, 0, .36), elR=-1.4, shL=(-1.15, 0, .16), elL=-.9, hp=(.1, -.62, -.3), neck=(-.06, 0, 0), head=(-.06, 0, 0),
+                  fR=foot(.3, -.5, yaw=.5), fL=foot(.24, .3, yaw=.1)), 'IO'),
+        (.45, dict(hips=(.14, 1.05, 0), waist=(.14, .04, 0), chest=(.28, .32, .04), shR=(.32, 0, .38), elR=-1.45, hp=(.08, -.74, -.38), neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'I'),
+        (.6, P(hips=(.12, -.4, 0), waist=(.16, -.04, 0), chest=(.3, -.28, -.04), shR=(-1.5, 0, .1), elR=-.12, shL=(.1, 0, .4), elL=-1.3, hp=(-.02, -.5, .42), neck=(-.08, 0, 0), head=(-.08, 0, 0),
+                fR=foot(.28, -.55, .3, .4), fL=foot(.24, .68, yaw=.1)), 'O'),
+        (.72, dict(hips=(.1, -.5, 0), waist=(.12, -.04, 0), chest=(.32, -.36, -.05), shR=(-1.42, -.1, .1), elR=-.16, hp=(-.06, -.5, .42), neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'IO'),
+        (.92, dict(hips=(.05, -.34, 0), waist=(.06, -.02, 0), chest=(.22, -.24, -.03), shR=(-1.25, 0, .16), elR=-.4, hp=(-.04, -.36, .26), neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'B'),
+        (1.3, P(st, neck=(-.12, 0, 0), head=(-.1, 0, 0)), 'B')], lag={'el': .015, 'chest': -.012, 'hips': -.03})
     # the forearms lean in at the elbow (z_out -): turning the shoulders would push the right one into the cannon
     fist = lambda x, z, e, i: dict(shR=(x, 0, z), shL=(x, 0, z), elR=(e, 0, -i), elL=(e, 0, -i))
     nk = dict(neck=(-.16, 0, 0), head=(-.16, 0, 0))
@@ -803,6 +824,22 @@ def misc(hv, ty, k=1.0):
                                         chest=(-.7, 0, 0), neck=(-.85, 0, 0), _nog=1), 'B'),
                                   (.5, P(both(-2.2, .9, -.3), thR=(.1, 0, .25), knR=.7, thL=(.0, 0, .25), knL=.6, chest=(-.5, 0, 0), neck=(-.5, 0, 0), _nog=1), 'B')],
                             hold=True, mirror=False, gaze=False, head=False)
+    # hanging in the wall he was thrown into (V404): the limbs are flung forward, sink back, at the end (1.1) he pulls himself out and drops into a crouch
+    hang = dict(ikR=0, ikL=0, ftR=.35, ftL=.35, _nog=1)
+    C['wPin'] = clip(1.5, [
+        (0, P(both(-1.2, .5, -.35), hang, thR=(-.95, 0, .1), thL=(-.8, 0, .1), knR=.5, knL=.4, chest=(.5, 0, 0), waist=(.25, 0, 0), neck=(.35, 0, 0)), 'O'),
+        (.12, P(both(-.4, .72, -.5), hang, thR=(-.3, 0, .16), thL=(-.15, 0, .2), knR=.35, knL=.25, chest=(-.12, 0, 0), waist=(0, 0, 0), neck=(-.2, 0, 0), head=(-.15, 0, 0)), 'IO'),
+        (.35, P(both(-.36, .66, -.6), hang, thR=(-.2, 0, .14), thL=(-.1, 0, .18), knR=.4, knL=.3, chest=(.05, 0, .05), waist=(.03, 0, 0), neck=(.12, .1, 0), head=(.06, .1, 0)), 'B'),
+        (1.1, P(both(-.34, .62, -.65), hang, thR=(-.22, 0, .14), thL=(-.12, 0, .18), knR=.45, knL=.35, chest=(.1, 0, .05), waist=(.05, 0, 0), neck=(.13, .06, 0), head=(.06, .06, 0)), 'IO'),
+        (1.27, P(both(-.7, .5, -1.1), hang, thR=(-.6, 0, .12), thL=(-.5, 0, .14), knR=.8, knL=.75, chest=(.35, 0, 0), waist=(.2, 0, 0), neck=(0, 0, 0), head=(0, 0, 0)), 'IO'),
+        (1.5, P(both(-.7, .3, -1.2), hp=(0, -.5, 0), chest=(.45, 0, 0), waist=(.22, 0, 0), fR=foot(.16, -.25, yaw=.3), fL=foot(.14, .3, yaw=.15)), 'B')],
+        hold=True, mirror=False, gaze=False, head=False)
+    # driven along on Slabshot's forearm: folded over it, the legs dragged after
+    C['wRide'] = clip(.6, [
+        (0, P(both(-.8, .3, -.9), hang, thR=(-.5, 0, .08), thL=(-.35, 0, .1), knR=.5, knL=.4, chest=(.3, 0, 0), waist=(.15, 0, 0), neck=(.4, 0, 0)), 'O'),
+        (.12, P(both(-1.1, .5, -.5), hang, thR=(-.3, 0, .1), thL=(-.12, 0, .14), knR=.55, knL=.35, chest=(.42, 0, 0), waist=(.2, 0, 0), neck=(-.15, 0, 0), head=(-.1, 0, 0)), 'IO'),
+        (.6, P(both(-1.0, .55, -.6), hang, thR=(-.2, 0, .1), thL=(-.28, 0, .14), knR=.5, knL=.5, chest=(.36, 0, 0), waist=(.18, 0, 0), neck=(-.05, 0, 0), head=(-.05, 0, 0)), 'B')],
+        hold=True, mirror=False, gaze=False, head=False)
     C['down_push'] = clip(.5, [(0, P(both(-1.3, .3, -.2), ikR=0, ikL=0, thR=-1.0, knR=.5, ftR=0, thL=-1.0, knL=.5, ftL=0, chest=(.9, 0, 0),
                                       waist=(.4, 0, 0), neck=(.3, 0, 0), _nog=1), 'B'),
                                 (.5, P(both(-1.0, .6, -.3), thR=-.7, knR=.6, thL=-.6, knL=.5, chest=(.5, 0, 0), waist=(.2, 0, 0), _nog=1), 'B')],

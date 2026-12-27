@@ -67,6 +67,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   if(!a.wait&&a.cd<=0&&d<reach&&Math.random()<dt*(fl?.3:F.S.fight==='melee'?2:1.2))i.a=1;
   if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:G.squadBattle?BAL.comb[BAL.n]:2.6))i.a=1;
   if(P.state==='atkS'&&Math.random()<dt*7)i.a=1;
+  hvAI(F,d,dt);
   if(P.gun&&d<50)i.ah=(time%1.9)<1.35;
   if(F.kit==='speed'&&F.type!=='speed'&&F.S.fight!=='melee'&&P.can&&d>5&&d<50)i.ah=((time+rank*.9)%(SQT.cov?1.6:2.6))<1.1;
   // he has one of them in his hands: the others hold their blows and fire until he lets go

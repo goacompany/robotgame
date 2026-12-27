@@ -13,10 +13,11 @@ const AFP={jab:{r:'L',k:'step',f:.62},cross:{r:'R',k:'push',f:.62,pv:[-.05,.6]},
   smash:{r:'R',k:'pass',f:.72,x:.3,h:1.15,t0:.28,st:1},stomp:{r:'R',k:'pass',f:.55,h:1.45,t0:.06,st:1},rip:{r:'R',k:'push',f:.5},drive:{r:'R',k:'fly',f:.62,fk:[.05,.25,.4],fo:[.08,.15]},
   slashL:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashR:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashDown:{r:'R',k:'leap',f:.7,b:.62},cleave:{r:'R',k:'leap',f:.68,b:.62},heart:{r:'R',k:'pass',f:.85,b:.95,t0:.2},limb:{r:'A',k:'cut',f:.75,b:1.05,pv:[.1,.7]},
   ultS:{r:-1,k:'pass',f:.8,b:.75,t0:.2},ultD:{r:-1,k:'pass',f:.8,x:.3,b:.75,h:.9,t0:.1,st:1},brace:{r:1,k:'brace',f:1.4,b:1.74},gun:{r:1,k:'brace',f:.36,b:.46},tfHit:{r:1,k:'leap',f:.8,b:.95},
-  hvSwat:{r:'R',k:'push',f:.62,pv:[-.1,.55]},hvBack:{r:'S',k:'step',f:.62},hvSlam:{r:'R',k:'pass',f:.72,x:.42,b:.6,h:1.3,t0:.3,st:.4}};
+  hvSwat:{r:'R',k:'push',f:.62,pv:[-.1,.55]},hvBack:{r:'S',k:'step',f:.62},hvSlam:{r:'R',k:'pass',f:.72,x:.42,b:.6,h:1.3,t0:.3,st:.4},
+  hvRam:{r:-1,k:'push',f:.7,b:.7},hvPow:{r:'S',k:'pow',f:.78,b:.72,pv:[-.1,.6]}};
 const AFM={ultS:{a:.3,d:.6,s:-1,lunge:7,reach:0},ultD:{a:.3,d:.6,s:-1,lunge:7,reach:0},brace:{a:.3,d:9,s:1,lunge:0,reach:0},gun:{a:.3,d:9,s:1,lunge:0,reach:0},tfHit:{a:.8,d:1.3,s:1,lunge:0,reach:0}};
 // name of the footwork this robot is in (null: none), and the numbers of the move behind it
-const aftN=F=>{const P=F.P;return P.state==='atkH'||P.state==='atkS'?AFP[P.mv]?P.mv:null:P.state==='atkT'?'tfHit':P.state==='ultAtk'?P.uv==='side'?'ultS':'ultD':P.state==='ult'&&(F.H.MIX?Math.hypot(P.vel.x,P.vel.z)<3:F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<.6)?'brace':P.state==='move'&&F.gunStand?'gun':null},aftM=(P,n)=>AFM[n]||(P.state==='atkS'?SMV:HMV)[n];
+const aftN=F=>{const P=F.P;return P.state==='atkH'||P.state==='atkS'?AFP[P.mv]&&!(P.rm&&P.rm.k<2&&!(P.rm.tell>0))?P.mv:null:P.state==='atkT'?'tfHit':P.state==='ultAtk'?P.uv==='side'?'ultS':'ultD':P.state==='ult'&&(F.H.MIX?Math.hypot(P.vel.x,P.vel.z)<3:F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<.6)?'brace':P.state==='move'&&F.gunStand?'gun':null},aftM=(P,n)=>AFM[n]||(P.state==='atkS'?SMV:HMV)[n];
 const _afV=new V3(),_afW=new V3(),_afT={1:new V3(),'-1':new V3()},_afI=new THREE.Matrix4(),_afQ=new Q4(),_afQ2=new Q4(),_afE=new THREE.Euler(),_afO={x:0,z:0},_afY=new V3(0,1,0);
 function aftOf(F){return F.aft||(F.aft={w:0,on:0,e:0,mv:null,n:0,f:{1:{ev:[]},'-1':{ev:[]}}})}
 // size of one unit in the world, for this robot
@@ -43,6 +44,7 @@ function aftPlan(F){const P=F.P,A=aftOf(F),U=aftU(F),nm=aftN(F),D=AFP[nm],sw=P.s
   const eS=[],eO=[],late=(t,z,x,yw)=>({t0:t,t1:t+.15,z,x,yw,h:.14,c:.34});let k=D.k;
   if(P.stride)k='pass';if(k==='cut')k=E>.75?'pass':rS.z>rO.z+.1?'step':'push';
   if(k==='step'){eS.push({t0:0,t1:a-.005,z:f,x:fx,yw:.08,h:.1});eO.push(late(a+.05,b,bx,.42))}
+  else if(k==='pow'){eS.push({t0:.02,t1:.24,z:b,x:.2,yw:.5,h:.1});eO.push({t0:POW.h,t1:a-.01,z:f,x:fx,yw:.1,h:.16,st:.5})}
   else if(k==='push'){eO.push({t0:0,t1:a*.8,z:f,x:fx,yw:.1,h:.1,c:E>.5?0:.22});eS.push(late(a+.07,b,bx,.42))}
   else if(k==='pass'){const two=E>2.3;if(two)eO.push({t0:0,t1:a*.44,z:f*.7,x:fx,yw:.25,h:.12});eS.push({t0:two?a*.42:a*(D.t0||.1),t1:a-.005,z:f,x:fx,yw:.08,h:(D.h||.16)*(hv?.6:1),st:D.st});eO.push(late(a+.1,b,bx,.45))}
   else if(k==='kick'){eO.push({t0:0,t1:a*.72,z:f,x:.02,yw:D.sy*.5,h:.14});eS.push({fk:1,t0:D.fk[0],t1:D.fk[1]},{t0:D.fk[1],t1:D.fk[2],z:b,x:bx,yw:.4,h:.06,alt:[f+.25,fx,.1]});eO.push({t0:D.fk[2]-.01,t1:D.fk[2]+.13,z:f+.15,x:fx,yw:.1,h:.12,c:.4,alt:[b,bx,.42]})}

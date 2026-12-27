@@ -6,18 +6,22 @@ const thrHero=(A,T)=>CB.on&&!CB.tr&&A===FIGHTERS[0]&&T!==A&&T.P.mode==='robot'&&
 // does this blow throw? every killing one (a cut in two excepted) and one that knocks back (react push: he is on the floor and out of the chain anyway), the latter not more often than every THR.gap s
 function thrWanted(A,T,kind,react){if(!thrHero(A,T)||react==='cleave'||react==='stomp')return false;const a=A.P;if(T.P.hp<=0)return kind!=='chip';
   return react==='push'&&time-(a.thrT??-99)>THR.gap}
-function thrStart(A,T,dir){const P=T.P,h=Math.hypot(dir.x,dir.z)||1,ty=A.type==='mixer'?'mixer':'speed',m=clamp(1.15-.1*massOf(T)/2,.85,1.1),v=THR.spd[ty]*m*(A.P.mode==='car'?clamp((A.P.carSpd||0)/38,.8,1.2):1);
+function thrStart(A,T,dir){const P=T.P,h=Math.hypot(dir.x,dir.z)||1,ty=A.type==='mixer'?'mixer':'speed',m=clamp(1.15-.1*massOf(T)/2,.85,1.1);let v=THR.spd[ty]*m*(A.P.mode==='car'?clamp((A.P.carSpd||0)/38,.8,1.2):1);
   let a=Math.atan2(dir.x/h,dir.z/h),best=null,bd=.35;const see=(x,z,far,w)=>{const dx=x-P.pos.x,dz=z-P.pos.z,d=Math.hypot(dx,dz);if(d<5||d>far)return;let q=Math.atan2(dx,dz)-a;q=Math.atan2(Math.sin(q),Math.cos(q));if(Math.abs(q)+w<bd){bd=Math.abs(q)+w;best=q}};
   // a slight turn towards something it can really reach: another enemy, else a pylon
   for(const E of FIGHTERS)if(E!==T&&E!==A&&E.P.hp>0&&E.H.root.visible)see(E.P.pos.x,E.P.pos.z,22,0);
   if(best===null){const [r]=cbR(P.pos.x,P.pos.z),i=Math.round((r-GAV.R0)/GAV.L-.5);for(let k=i-1;k<=i+1;k++)for(const e of[1,-1]){const q=cbP(GAV.R0+(k+.5)*GAV.L,e*GAV.PX);see(q[0],q[1],30,0)}}
   if(best!==null)a+=clamp(best,-.35,.35);
-  P.thr={by:A,hit:null,t:0,d:0,air:true,cars:new Set()};P.vel.set(Math.sin(a)*v,0,Math.cos(a)*v);P.vy=THR.vy[ty];P.faceTo=a+PI;P.react='push';P.spinV=0;P.kb=0;A.P.thrT=time;
+  // Slabshot's big ones: as fast as it takes to reach the wall in the air, back first (15c)
+  const wl=T.P.hvT||A.P.mv==='hvPow'&&A.P.state==='atkH'&&A.P.pwK>.6?hvWall(P,Math.atan2(dir.x/h,dir.z/h),T.P.hvT||POW.wall,T.P.hvT?.45:.75):null;let vy=THR.vy[ty];if(wl){a=wl.a;v=Math.max(v*1.1,wl.d/.8);const t=Math.max(.2,wl.d/v);vy=clamp((5-GRAV*.5*t*t)/t,6,34)}
+  P.thr={by:A,hit:null,t:0,d:0,air:true,cars:new Set(),pin:!!wl};P.vel.set(Math.sin(a)*v,0,Math.cos(a)*v);P.vy=vy;P.faceTo=a+PI;P.react='push';P.spinV=0;P.kb=0;A.P.thrT=time;
   if(P.hp<=0)P.deathT=1.15;fxDust(P.pos.x,P.gy+.05,P.pos.z,4,.8)}
 const thrNear=p=>clamp(1-FIGHTERS[0].P.pos.distanceTo(p)/70,.15,1);
 // after the robot has moved: hit/vn the wall it met and how fast
 function thrTick(F,dt,hit,vn){const P=F.P,T=P.thr;if(!T)return;if(P.state!=='down'||P.exploded||F.split){P.thr=null;return}
   const s=F.H.HSC,v=Math.hypot(P.vel.x,P.vel.z);T.t+=dt;
+  if(T.pin&&!P.wasAir&&T.t>.15)T.pin=false;
+  if(hit&&vn>11&&T.pin&&P.hp>0){const x=P.pos.x-hit.x*2*s,z=P.pos.z-hit.z*2*s,y=P.pos.y+3*s;if(wallPin(F,hit)){const e=P.emb;wallBang(e.wx,y,e.wz,hit,P);cbHit(x,y,z,3,-hit.x,-hit.z,30,T.by);hitFx('body',()=>damage(T.by,F,45,new V3(-hit.x,0,-hit.z),'heavy',P.pos.x,y,P.pos.z,'body'));P.hurtT=PIN.t;hitstop=Math.max(hitstop,.05);return}}
   if(hit&&vn>11){const x=P.pos.x-hit.x*3.6*s,z=P.pos.z-hit.z*3.6*s,y=P.pos.y+1.8*s,big=vn>19&&time-THR.pyT>12,n=CBK.used.length;
     cbHit(x,Math.max(y,GAV.Y0+1),z,3,-hit.x,-hit.z,big?CBK.hp:40,T.by);if(CBK.used.length>n)THR.pyT=time;
     fxDust(x,P.gy+.05,z,7,1);fxStones(x,y,z,16,11,.2);sparks2(x,y,z,hit.x,.5,hit.z,34,15,.8);puff(x,y+1,z,3,5,1.6);

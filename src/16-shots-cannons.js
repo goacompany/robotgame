@@ -42,8 +42,8 @@ function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=
     if(target){if(s.dmg&&s.big){burst(q.x,q.y,q.z,18,11,1.3);fireFx(q.x,q.y,q.z,2,1)}hitFx('fire',()=>damage(s.F,target,s.dmg||(s.big?7:14),new V3(dx,0,dz),blocked?'block':s.dmg&&s.big?'heavy':'chip',q.x,q.y,q.z));hit=true}
     if(!hit){for(const p of props){if(p.pos.distanceToSquared(q)<(p.r+(s.big?.9:.5))**2){hit=true;break}}if(!hit&&(breakNear(q.x,q.y,q.z,s.big?.6:.35,dx,dz,s.big?24:12)||pushCarsNear(q.x,q.y,q.z,-1.3,dx,dz,s.big?24:12)))hit=true}
     if(hit||s.life<=0){const y=Math.max(q.y,.3);strike(q.x,y,q.z,s.big?2.2:1,dx,dz,s.big?24:12,s.big?10:5);if(!target){fxImpact(q.x,y,q.z,dx,dz,s.big?1.7:1);}scene.remove(s.g);shots.splice(i,1)}}}
-const _shE=new V3(),CONC_V=100,_bq=new V3(),_bd=new V3(),blobs=[],puddles=[];
-const puddleG=new THREE.CylinderGeometry(1,1,.08,20),mWet=std(0x6f6b66,.1,.35);
+const _shE=new V3(),CONC_V=100,_bq=new V3(),_bd=new V3(),blobs=[];
+
 function fireConcrete(F){const H=F.H,p=H.CHUTE.p;if(!p)return;H.root.updateMatrixWorld(true);const m=new V3(0,0,1.05+(H.CHUTE.x&&F.P.K>.95?1.3:0)).applyMatrix4(p.g.matrixWorld);
   const O=opp(F),f=fwd(F),ex=O.P.pos.x-m.x,ez=O.P.pos.z-m.z,d0=Math.hypot(ex,ez);let g=16,v;
   // nobody to hit (or he is far off or behind): straight ahead, flat and far, until something stands in the way
@@ -59,7 +59,7 @@ function splat(F,x,z,blocked,y=.8){let at=null;const gy=groundAt(x,z,y+1);
   strike(x,Math.min(y,gy+3),z,4,0,0,14,8);if(y<gy+5){puff(x,gy+.3,z,16,11,1.6);fxWave(x,gy+.05,z,6)}
   if(at)concBlast(...at);else concBlast(x,Math.max(y,gy+.5),z,2.2);
   shake=Math.max(shake,.45);
-  const m=new THREE.Mesh(puddleG,mWet);const r=2.4+Math.random()*.8;m.scale.set(r,1,r);m.position.set(x,gy+.04,z);m.receiveShadow=true;scene.add(m);puddles.push({m,x,y:gy,z,r,t:10,F});sfx.splat()}
+  sfx.splat()}
 function updBlobs(dt){for(let i=blobs.length-1;i>=0;i--){const b=blobs[i],q=b.m.position;b.v.y-=b.g*dt;let hitO=false;
     _bq.copy(q);let blk=false;for(let k=0;k<6&&!hitO&&!blk;k++){q.addScaledVector(b.v,dt/6);for(const O of opponentsOf(b.F)){if(shieldHit(O,q.x,q.y,q.z)){blk=true;break}if(hitTest(O,q.x,q.y,q.z,1.9*b.F.H.HSC/1.4)){hitO=true;break}}}
     b.age=(b.age||0)+dt;roundPose(b,dt);roundTrail(b);
@@ -67,8 +67,7 @@ function updBlobs(dt){for(let i=blobs.length-1;i>=0;i--){const b=blobs[i],q=b.m.
     // the whole way of this frame is looked at, or a fast round would pass through a wall
     const st=_bd.copy(q).sub(_bq).length();let end=hitO||b.age>7;if(!end){_bd.set(b.v.x,0,b.v.z).normalize();const w=rayDist(_bq,_bd,st+.6);if(w<st+.5){q.lerpVectors(_bq,q,clamp((w-.4)/(st||1),0,1));end=true}
       for(let k=1;k<=3&&!end;k++){const u=k/3,x=lerp(_bq.x,q.x,u),y=lerp(_bq.y,q.y,u),z=lerp(_bq.z,q.z,u);if(y<=groundAt(x,z,y)+.35||breakNear(x,y,z,.9,_bd.x,_bd.z,30)){q.set(x,y,z);end=true}}}
-    if(end){splat(b.F,q.x,q.z,false,q.y);scene.remove(b.m);blobs.splice(i,1)}}
-  for(let i=puddles.length-1;i>=0;i--){const p=puddles[i];p.t-=dt;if(p.t<1)p.m.scale.set(p.r*Math.max(.01,p.t),1,p.r*Math.max(.01,p.t));if(p.t<=0){scene.remove(p.m);puddles.splice(i,1)}}}
+    if(end){splat(b.F,q.x,q.z,false,q.y);scene.remove(b.m);blobs.splice(i,1)}}}
 const shards=[];
 function breakCrust(F){F.P.conc=0;crustBurst(F)}
 const _shP=new V3(),_shN=new V3();
@@ -79,7 +78,6 @@ function shatterCrust(F){const h=F.H.HSC,C=F.crust;let first=true;CRT_M||(CRT_M=
 function updShards(dt){for(let i=shards.length-1;i>=0;i--){const s=shards[i],m=s.m;s.t-=dt;s.v.y-=25*dt;m.position.addScaledVector(s.v,dt);m.rotation.x+=s.w.x*dt;m.rotation.y+=s.w.y*dt;
     const r=s.r||.35*m.scale.x;if(s.gy===undefined)s.gy=groundAt(m.position.x,m.position.z,m.position.y+1);if(m.position.y<s.gy+r){m.position.y=s.gy+r;s.v.y*=-.25;s.v.x*=.6;s.v.z*=.6;s.w.multiplyScalar(.6)}
     if(s.t<.35)m.scale.multiplyScalar(Math.pow(.0005,dt));if(s.t<=0){scene.remove(m);if(s.own)m.geometry.dispose();shards.splice(i,1)}}}
-function inPuddle(F){for(const p of puddles)if(p.F!==F&&Math.abs(F.P.pos.y-p.y)<1.5&&Math.hypot(F.P.pos.x-p.x,F.P.pos.z-p.z)<p.r)return true;return false}
 
 const fires=[];function updFires(){}
 

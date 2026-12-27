@@ -48,7 +48,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   if(legOne(F,air))legPose(F,use,spd,dt);// one leg gone (19a2)
   else if(P.state==='atkS'){const M=SMV[P.mv]||SMV.slashR;rate=44;
     if(!(M.air?use(P.hitDone?'airSlamB':P.chT?'airSlamC':'airSlamA',P.hitDone?P.st-(P.slamT||0):P.chT?P.st-P.chT:P.st,false):use(P.mv==='slashR'?'slashL':P.mv,P.st,(P.ms||M.s)<0)))hy=swordPose(F,setT)}
-  else if(P.state==='atkH'){const M=HMV[P.mv]||HMV.jab;rate=44;if(!use(P.mv,P.st,(P.ms||M.s)<0))hy=heroPose(F,setT)}
+  else if(P.state==='atkH'){const M=HMV[P.mv]||HMV.jab;rate=44;if(!use(P.mv,P.st,(P.ms||M.s)<0))hy=heroPose(F,setT);else if(P.rm&&P.rm.k<2&&!(P.rm.tell>0)){locoLegs();clipOn=P.mv;for(const q of[1,-1]){const t=T['th'+q];if(t[0]<-.72)T['th'+q]=[-.72,t[1],t[2]]}}/* the charge: he runs under it, the knees no higher than the lamps under the bent cab leave room for */}
   else if(P.state==='atkT'){rate=44;use('tfHit',P.st,false)}
   else if(P.state==='atkG'&&P.hold){rate=46;use(P.hold.D.clip,P.st+.02,false)}
   else if(P.state==='held'&&P.held){const h=P.held,l=h.D.at?'th':0;rate=40;use(h.D.v,P.st+.02,false);if(l)for(const q of[1,-1])T[l+q][2]+=q*h.sp}// spread to the width of the hands that hold them
@@ -58,6 +58,8 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     else if(heavy){// overhead hammer
       if(wind){setT('chest',-.25);setT('sh1',-2.8,0,.2);setT('sh-1',-2.8,0,-.2);setT('el1',-.6);setT('el-1',-.6)}else{setT('chest',.6);setT('waist',.25);setT('sh1',-1.1,0,.1);setT('sh-1',-1.1,0,-.1);setT('el1',-.2);setT('el-1',-.2);hy=HIP-.4}}
     else{if(wind){setT('chest',.05,s*.75);setT('sh'+s,-.2,0,s*.95);setT('el'+s,-1.3);setT('waist',0,s*.25)}else if(u<A.b+.12){setT('chest',.15,-s*.95);setT('waist',.15,-s*.35);setT('sh'+s,-1.45,0,s*.25);setT('el'+s,-.5)}else{setT('chest',.1,-s*.5);setT('sh'+s,-1.1,0,s*.2);setT('el'+s,-1)}}}
+  else if(P.state==='hurt'&&P.emb&&use('wPin',P.st<P.hurtT-.4?Math.min(P.st,1.1):1.5-(P.hurtT-P.st),false))rate=30;
+  else if(P.state==='hurt'&&P.rid&&use('wRide',P.st,false))rate=30;
   else if(P.state==='hurt'){rate=22;const rs=P.reactS||1;// recoil -> overlap -> recover, stretched over the hit stun
     use(P.react==='head'?'hurt_head':P.react==='body'?'hurt_body':P.react==='side'?'hurt_side':'hurt',P.st/Math.max(.15,P.hurtT||.3)*.4,rs<0)}
   else if(P.state==='down'){rate=18;use(P.st<.5&&(P.react==='sweep'||P.react==='launch'||P.react==='push')?'down_'+P.react:'down',P.st,false)}
@@ -151,7 +153,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   for(const s of[1,-1]){spr(bn.sh[s],T['sh'+s],1);spr(bn.el[s],T['el'+s],.88);spr(bn.hand[s],T['hand'+s],.7);spr(bn.th[s],T['th'+s],1.05);spr(bn.kn[s],T['kn'+s],.95);spr(bn.ft[s],T['ft'+s],.82)}
   {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}
   {const om=W0*1.1,e=Math.exp(-om*dt);let d=(F.hxC||0)-hx,v=F.hxV||0,cc=v+om*d;F.hxC=hx+(d+cc*dt)*e;F.hxV=(v-om*cc*dt)*e;d=(F.hzC||0)-hz;v=F.hzV||0;cc=v+om*d;F.hzC=hz+(d+cc*dt)*e;F.hzV=(v-om*cc*dt)*e}}
-const FISTY={jab:4.7,cross:4.8,hook:5.2,drive:3.9,upper:6.2},DASH_LEG=.12,LIMB_ARM=.65,TWIN_ARM=[.22,.4],TWIN_GRD=[.22,-.1]/* against raised shields: the lower blade not under them */,BLADE_ARM=.06;
+const FISTY={jab:4.7,cross:4.8,hook:5.2,drive:3.9,upper:6.2,hvPow:4.6},DASH_LEG=.12,LIMB_ARM=.65,TWIN_ARM=[.22,.4],TWIN_GRD=[.22,-.1]/* against raised shields: the lower blade not under them */,BLADE_ARM=.06;
 const invR=new THREE.Matrix4(),offM=new THREE.Matrix4(),pp=new V3(),pq=new Q4(),ps=new V3(),_ap=new V3(),_aq=new Q4();
 const _dv2=new V3(),_UP=new V3(0,1,0),_t0=new V3(),_t1=new V3(),_t2=new V3(),_t3=new V3(),_dp=new V3(),_dq=new Q4(),_fm=new THREE.Matrix4(),_fp=new V3(),_fq=new Q4(),_fs=new V3(),_robP=new V3(),_q0=new Q4(),_q1=new Q4(),_dv=new V3(),_e0=new THREE.Euler();
 const _hA=new THREE.Matrix4(),_hB=new THREE.Matrix4(),_hC=new THREE.Matrix4(),_h1=new V3(),_h2=new V3(),_hs1=new V3(),_hs2=new V3(),_hq1=new Q4(),_hq2=new Q4();
