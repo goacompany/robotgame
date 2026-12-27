@@ -262,9 +262,9 @@ const DRUM_WAY=[[.0,.0,.0],[.53,.05,-.35],[.99,.09,-.57],[1.41,.16,-.68],[1.77,.
 function drumWay(d,o){const L=DRUM_WAY,n=L.length-1,x=clamp(d,0,1)*n,i=Math.min(n-1,Math.floor(x)),f=x-i,a=L[Math.max(0,i-1)],b=L[i],c=L[i+1],e=L[Math.min(n,i+2)],
   h=k=>.5*(2*b[k]+(c[k]-a[k])*f+(2*a[k]-5*b[k]+4*c[k]-e[k])*f*f+(-a[k]+3*b[k]-3*c[k]+e[k])*f*f*f);return o.set(h(0),h(1),h(2))}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
-  const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
+  const K=P.K,TC=TFCX.pick(F);let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);if(TC){if(!TFCX.own(H,TC).ok)TFCX.prep(F,H,TC);F.tcW=appr(F.tcW||0,P.state==='move'||P.state==='guard'||P.state==='win'?0:1,dt*5);TFCX.body(F,H,TC,K,true,F.tcW)}
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
-  for(const o of POSB){
+  if(!TC)for(const o of POSB){
     if(PASS[i]||PASS[i+1]){keyHermite(H,F,o,i,K);continue}// flowing through the late keys instead of stopping at each
     if(o===bn.sh[1]||o===bn.sh[-1]){const D=SDIR[o===bn.sh[1]?1:-1];
       if(i<NK-1){slerpV(D[i],D[i+1],t,_dv);o.quaternion.setFromUnitVectors(DOWN,_dv)}
@@ -275,11 +275,11 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     const p0=H.keyP(o,i);let p1;if(i+1===NK){p1=o===bn.hips?_robP.set(F.hxC||0,F.hyCur,F.hzC||0):o.userData.rp}else p1=H.keyP(o,i+1);
     o.position.lerpVectors(p0,p1,t)}
   // late transform: lift the body by the measured amount it would sink below its standing feet (LIFT, per robot type, K=.52..1 step .02)
-  if(K>.52&&K<1&&!H.NOLIFT&&typeof LIFT!=='undefined'&&LIFT[H.type]){const L=LIFT[H.type],x=(K-.52)/.02,j=Math.min(L.length-2,Math.floor(x)),f=x-j,v=L[j]+(L[j+1]-L[j])*f;bn.hips.position.y+=v/(root.scale.y||1)}
+  if(K>.52&&K<1&&!TC&&!H.NOLIFT&&typeof LIFT!=='undefined'&&LIFT[H.type]){const L=LIFT[H.type],x=(K-.52)/.02,j=Math.min(L.length-2,Math.floor(x)),f=x-j,v=L[j]+(L[j+1]-L[j])*f;bn.hips.position.y+=v/(root.scale.y||1)}
   // head hatch: g-type heads duck a little while the roof panel swings over them
   if(H.hatch&&K<1&&H.type!=='speed')bn.head.position.y-=HT.dip*(ss(HT.d0,HT.d1,K)-ss(HT.d2,HT.d3,K));
   // robot pieces poking out of the closed car grow out of their joint instead (curves per robot type: REVEAL)
-  if(H.REV){const C=H.REVC||(typeof REVEAL!=='undefined'&&REVEAL[H.type]);if(C)for(const e of H.REV){const s=revAt(C[e.k],K);if(s===e.cur)continue;
+  if(H.REV){const C=H.REVC||(typeof REVEAL!=='undefined'&&REVEAL[H.type]);if(C)for(const e of H.REV){const s=TC?TFCX.sz(TC,e.k,K):revAt(C[e.k],K);if(s===e.cur)continue;
     if(e.cur===1)e.b0={p:e.o.position.clone(),s:e.o.scale.clone()};e.cur=s;const o=e.o,b=e.b0;
     if(s===1){o.position.copy(b.p);o.scale.copy(b.s);e.b0=null}else{o.position.copy(b.p).multiplyScalar(s);o.scale.copy(b.s).multiplyScalar(s)}}}
   if(H.hatch&&K<1){const r=HT.ld*(ss(HT.e0,HT.e1,K)-ss(HT.e2,HT.e3,K));if(r>.001){const v=_h1.set(0,-1,0).transformDirection(_hA.copy(bn.neck.matrixWorld).invert());bn.head.position.x+=v.x*r;bn.head.position.y+=v.y*r;bn.head.position.z+=v.z*r}}
@@ -290,9 +290,10 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   if(F.H.MIX&&F.H.CHUTE.p)canRecoil(F);crustPose(F,dt);
   {const fist=(P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='atkT'||(P.state==='atkG'&&P.hold&&(P.hold.k==='skew'||P.st<P.hold.D.hit+.06))||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(H.BLD&&H.BLD.c>.2)||(P.state==='move'&&(F.clipOn==='fight'||F.clipOn==='idle'&&!H.MIX||F.clipOn==='stop'||F.clipOn==='air'||F.clipOn==='loco'&&F.runW>.3));for(const s of[1,-1]){const h=bn.hands[s];if(h){const f=fist&&!(H.MIX&&s>0&&P.state==='ult')&&!(F.l1&&s===(P.legSide||1));h.O.visible=!f;h.Fi.visible=f}/* the hand that steadies the cannon stays flat */}}
   yieldShoulders(H,ss(.9,1,K));if(H.MIX&&H.CHUTE.p)canGrip(F,dt);if(K>.9)applyLean(F);root.updateMatrixWorld(true);if(P.cbw>.01&&P.mode==='robot')climbHands(F);invR.copy(root.matrixWorld).invert();
-  if(K>0&&K<1)gcArms(H,invR);
+  if(K>0&&K<1&&!TC)gcArms(H,invR);
   if(K>.9&&P.mode==='robot'){const sw=F.stair?F.stair.w:0,aw=aftStep(F,dt),pw=Math.max(sw,aw);if(pw<.5)footPlant(F,invR,ss(.9,1,K)*(1-pw*2));if(pw<1)ledgeLegs(F,dt,1-pw,invR);if(sw>0)stairLegs(F,dt);if(aw>0)aftLegs(F,dt)}else if(F.aft)F.aft.w=F.aft.on=0
-  for(const p of parts){if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);if(p.form&&!p.lost){const w=Math.round(e*20)/20;if(p.fw!==w)formSet(p,w)}
+  if(TC)TFCX.sync(H,invR);
+  for(const p of parts){if(TC&&!p.skip){if(p.form&&!p.lost){const S=TFCX.own(H,TC).ok.get(p),b=S&&(S.S.f||S.S.t),w=b?Math.round(ss(b[0],b[1],K)*20)/20:0;if(p.fw!==w)formSet(p,w)}if(TFCX.panel(F,H,TC,p,K))continue}if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);if(p.form&&!p.lost){const w=Math.round(e*20)/20;if(p.fw!==w)formSet(p,w)}
     if(p.ride){// glued to another part (a window sliding down into its door)
       _hC.makeTranslation(0,-.62*ss(.35,1,e),0);p.g.matrix.multiplyMatrices(p.ride.g.matrix,_hC);p.g.matrixWorldNeedsUpdate=true;continue}
     if(p.hM){// carried by a nearby host (bone, or another part) until its window, then moves across to its robot place
@@ -313,9 +314,9 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     offM.compose(pp,pq,ps);(p.off||(p.off=new THREE.Matrix4())).copy(offM);p.g.matrix.multiplyMatrices(invR,p.bone.matrixWorld).multiply(offM);p.g.matrixWorldNeedsUpdate=true}
   // smaller robot body, same car: the panels keep their real car size on the robot (only the frame under them is scaled)
   if(rf!==1){_hC.makeScale(1/rf,1/rf,1/rf);for(const p of parts)if(!p.rig&&!p.skip)p.g.matrix.multiply(_hC)}
-  if(K>0&&K<1)gcParts(H,K);
+  if(K>0&&K<1&&!TC)gcParts(H,K);if(TC){TFCX.rods(F,H,TC,K);F.tcOn=1}else if(F.tcOn){F.tcOn=0;TFCX.rest(H)}
   // rigid riders (slabshot): carried by another part or a bone with their exact truck-mode relation, optionally swinging on a hinge
-  for(let pass=0;pass<2;pass++)for(const p of parts)if(p.rig){const r=p.rig;if(r.part)_hA.copy(r.part.g.matrix);else if(i+1===NK&&p.name&&p.name.startsWith('frameA')){const o=r.bone,r0=H.keyR(o,i);_aq.setFromEuler(_e0.set(r0[0],r0[1],r0[2])).slerp(_q2.set(0,0,0,1),t);_shM.compose(o.position,_aq,o.scale);_hA.multiplyMatrices(invR,o.parent.matrixWorld).multiply(_shM).premultiply(_shT.makeTranslation(0,.012*t,.025*t))}else _hA.multiplyMatrices(invR,r.bone.matrixWorld);
+  for(let pass=0;pass<2;pass++)for(const p of parts)if(p.rig&&!(TC&&TFCX.own(H,TC).ok.has(p))){const r=p.rig;if(r.part)_hA.copy(r.part.g.matrix);else if(i+1===NK&&p.name&&p.name.startsWith('frameA')){const o=r.bone,r0=H.keyR(o,i);_aq.setFromEuler(_e0.set(r0[0],r0[1],r0[2])).slerp(_q2.set(0,0,0,1),t);_shM.compose(o.position,_aq,o.scale);_hA.multiplyMatrices(invR,o.parent.matrixWorld).multiply(_shM).premultiply(_shT.makeTranslation(0,.012*t,.025*t))}else _hA.multiplyMatrices(invR,r.bone.matrixWorld);
     if(r.t){const u=ss(r.t.a,r.t.b,K);_hA.multiply(_hB.makeTranslation(r.t.v.x*u,r.t.v.y*u,r.t.v.z*u))}
     if(r.h){const t=r.h.amp*ss(r.h.a,r.h.b,K);_hA.multiply(_hB.makeTranslation(r.h.h.x,r.h.h.y,r.h.h.z)).multiply(_hB.makeRotationAxis(r.h.ax,t)).multiply(_hB.makeScale(...(r.h.sk?[1,1,1].map(()=>Math.max(.001,1-ss(r.h.sk[0],r.h.sk[1],K))):[1,1,1]))).multiply(_hB.makeTranslation(-r.h.h.x,-r.h.h.y,-r.h.h.z))}
     p.g.matrix.multiplyMatrices(_hA,r.L);p.g.matrixWorldNeedsUpdate=true}
@@ -337,7 +338,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     a.clamp.position.set(s*.4,-.1*u,1.59+.995*u).applyMatrix4(dp.g.matrixWorld).applyMatrix4(invR);dp.g.matrix.decompose(_h1,_hq1,_hs1);a.clamp.quaternion.copy(_hq1).multiply(_q0.setFromAxisAngle(_h1.set(1,0,0),PI/2+.1));// seated flat on the drum's cap, rides up with it
     a.clamp.visible=vis}}
   // hands hit the ground: "탁!"
-  if((F.prevK<.32)!==(K<.32)&&Math.abs(K-F.prevK)<.2){noise(.2,.6,900);tone(85,.2,'square',.16,40);if(F.isPlayer)shake=Math.max(shake,.32)}
+  if(TC)TFCX.fx(F,H,TC,K);else if((F.prevK<.32)!==(K<.32)&&Math.abs(K-F.prevK)<.2){noise(.2,.6,900);tone(85,.2,'square',.16,40);if(F.isPlayer)shake=Math.max(shake,.32)}
   if(P.held)hldPlace(F);// in the hands of the one who holds him (18c)
   F.prevK=K;
   // drum shields: swing in front, then open; they close again before they swing back
