@@ -5,3 +5,5 @@ tools/showroom-blender/__pycache__/
 tools/mech-blender/__pycache__/
 tools/mech-blender/out/chugo.*
 tools/fx-blender/__pycache__/
+tools/transform-blender/__pycache__/
+tools/transform-blender/out/

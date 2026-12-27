@@ -21,7 +21,7 @@ W = R.W; C = W['chest']
 for S, d in (('R', 0), ('L', .035)):
     s = SIDES[S]; L = lambda T: [(min(1, u + d if 0 < u < .9 else u), *r) for u, *r in T]
     R.loc('sh' + S, [(u, C.x + s * x, C.y + y, C.z + z) for u, x, y, z in L([(0, .66, .84, 0), (.05, .66, .84, 0), (.13, *V('sh0', (1.12, .36, -.05), .1)), (.26, *V('sh1', (1.15, .34, -.08), .1)), (.40, *V('sh1', (1.15, .34, -.08), .1)), (.52, *V('sh2', (1.24, .80, -.06), .08)), (.62, *V('sh3', (1.2, .80, 0), .1)), (.76, *V('sh4', (1.2, .72, 0), .08)), (.93, 1.13, .72, 0), (1, 1.02, .72, 0)])])
-    R.target('hand', S, L([(0, .66, .6, -.45), (.05, .67, .6, -.43), (.11, 1.16, .56, -.34), (.17, 1.33, .46, .36), (.22, 1.42, .46, 1.0), (.27, 1.45, .17, 1.24)]))
+    R.target('hand', S, L([(0, .66, .6, -.45), (.05, *V('hn0', (.67, .6, -.28), .12)), (.11, *V('hn1', (1.12, .56, -.16), .15)), (.17, 1.33, .46, .36), (.22, 1.42, .46, 1.0), (.27, 1.45, .17, 1.24)]))
     off = .515 if S == 'R' else .545        # the hand leaves the ground
     R.air(S, [(0, .1, -1.3, .6, 0), (off, .1, -1.3, .6, 0), (off + .08, .25, -1.35, .55, 1), (off + .16, .28, -1.5, .15, 1), (.91, .30, -1.6, -.08, 1), (1, .17, -1.66, .06, 1)])
     R.pole('hand', 'el', S, L([(0, .7, 5, .4), (.10, 1.2, 5, .4), (.18, 4.5, 4, .6), (.3, 5, 2.4, .3), (.55, 5, 2, -1), (.68, 4, 1.2, -3), (.85, 2.5, 3, -5), (1, 2, 3.6, -5)]))
@@ -45,6 +45,14 @@ def pan(n, d=0, **D):
         E['lock'] = [(h[0], [(late(q[0], k), *q[1:]) for q in h[1]]) if h[0] == 'slide' else (h[0], h[1], [(late(u, k), a) for u, a in h[2]]) for h in D.get('lock', [])]
         E['way'] = [(late(w[0], k), late(w[1], k), *w[2:]) for w in D['way']]
         P[n + S] = R.panel(n + S, E)
+def late(L, k): return [(h[0], [(min(1, q[0] + k), *q[1:]) for q in h[1]]) if h[0] == 'slide' else (h[0], h[1], [(min(1, u + k), a) for u, a in h[2]]) for h in L]
+def carry(n, like=None, d=0, **D):
+    """what cut pieces ride on: a panel without a picture, in the space of the closed car; like: takes its last turn from this part of the robot"""
+    for S in SIDES: spec['parts'][n + S] = {'car': [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], 'p': [0, 0, 0], 'q': spec['parts'][like if like in spec['parts'] else like + S]['q'] if like else [0, 0, 0, 1]}
+    pan(n, d, **D)
+    for S in SIDES: P.pop(n + S)
+def cut(n, carrier, hinge, d=0):
+    for S, k in (('R', 0), ('L', d)): P[n + S] = R.piece(n + S, carrier + S, late(hinge, k)); SZ.setdefault(n, {})
 exec(open(HERE + '/chugo-panels.py').read())
 
 # --- to the game: bones as quaternions, panels in the space of the bone that carries them, both sampled FR/2 + 1 times

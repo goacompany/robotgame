@@ -10,7 +10,7 @@ def run(b):
     r=post('(()=>{const r=COLL(%s);return JSON.stringify([...r.R].map(([k,v])=>[k,v.length]))})()'%U);L=json.loads(r)
     w=lambda k:.5 if '|*' in k or '*' in k else 1
     pen=sum((( (b[k][i] if isinstance(b[k],list) else b[k])-(d[i] if isinstance(d,list) else d))/sp)**2 for k in b for d,sp in [SP[k]] for i in range(len(d) if isinstance(d,list) else 1)) if b else 0
-    return sum(n*w(k) for k,n in L)+.25*pen,L
+    return sum(n*w(k) for k,n in L)+.1*pen,L
 SP={};post(open(S+'v413/cinst.js').read().replace('(()=>{','(()=>{window.ME="speed";window.CLIP="A";',1))
 B=json.load(open(T+'chugo-best.json')) if os.path.exists(T+'chugo-best.json') else {}
 b0=B;B={};c,L=run({});SP=json.load(open(W+'s.json'));B={k:([min(y+SP[k][1],max(y-SP[k][1],x)) for x,y in zip(v,SP[k][0])] if isinstance(v,list) else v) for k,v in b0.items() if k in SP};c,L=run(B);print('start',c,flush=True);t0=time.time();n=0;sc=1

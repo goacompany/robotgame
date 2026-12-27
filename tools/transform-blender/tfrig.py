@@ -127,24 +127,26 @@ class Rig:
                 for k in fc.keyframe_points: k.interpolation = 'LINEAR'
         return e
 
+    def chain(self, name, s, par, L, tag):
+        ax = {'x': 0, 'y': 1, 'z': 2}
+        for i, h in enumerate(L or []):
+            if h[0] == 'slide':
+                e = self.empty(f'{name}_{tag}{i}', None, par)
+                for k in h[1]: e.location = (k[1] * s, k[2], k[3]); e.keyframe_insert('location', frame=k[0] * FR)
+                smooth(e); par = e
+            else:
+                pt, a, keys = h; pt = Vector((pt[0] * s, pt[1], pt[2])); g = 1 if a == 'x' else s
+                e = self.empty(f'{name}_{tag}{i}', None, par); e.location = pt; e.rotation_mode = 'XYZ'
+                for u, d in keys:
+                    r = [0, 0, 0]; r[ax[a]] = d * DG * g; e.rotation_euler = r; e.keyframe_insert('rotation_euler', frame=u * FR)
+                smooth(e); o = self.empty(f'{name}_{tag}{i}b', None, e); o.location = -pt; par = o
+        return par
+
     def panel(self, name, D):
         """D: host = bone that carries the closed panel; hinge = [(point in the car, axis, [(u, degrees)...]) or ('slide', [(u, x, y, z)...])], outermost first;
         way = [(u0, u1, bone, position, euler)...] places it is handed to, last one is its place on the robot; lock = same as hinge, in the bone's space"""
         S = name[-1] if name[-1] in SIDES and name != 'noseL' else ('L' if name == 'noseL' else 'R'); s = SIDES[S]; T = self.spec['parts'][name]
-        ax = {'x': 0, 'y': 1, 'z': 2}
-        def chain(par, L, tag, M0=None):
-            for i, h in enumerate(L or []):
-                if h[0] == 'slide':
-                    e = self.empty(f'{name}_{tag}{i}', None, par)
-                    for k in h[1]: e.location = (k[1] * s, k[2], k[3]); e.keyframe_insert('location', frame=k[0] * FR)
-                    smooth(e); par = e
-                else:
-                    pt, a, keys = h; pt = Vector((pt[0] * s, pt[1], pt[2])); g = 1 if a == 'x' else s
-                    e = self.empty(f'{name}_{tag}{i}', None, par); e.location = pt; e.rotation_mode = 'XYZ'
-                    for u, d in keys:
-                        r = [0, 0, 0]; r[ax[a]] = d * DG * g; e.rotation_euler = r; e.keyframe_insert('rotation_euler', frame=u * FR)
-                    smooth(e); o = self.empty(f'{name}_{tag}{i}b', None, e); o.location = -pt; par = o
-            return par
+        chain = lambda par, L, tag: self.chain(name, s, par, L, tag)
         host = D.get('host', 'hips'); car = Matrix([T['car'][i::4] for i in range(4)])
         if host == 'root': base = self.empty(name + '_car')
         else: base = self.empty(name + '_car', None, self.H[host]); base.matrix_basis = self.BM[0][host].inverted()
@@ -162,12 +164,19 @@ class Rig:
         k = P.constraints.new('COPY_TRANSFORMS'); k.target = c
         for i, w in enumerate(D['way']):
             u0, u1, b = w[:3]; b = b if b in self.H else b + S
-            if len(w) > 3: M = Matrix.Translation(Vector((w[3][0] * s, w[3][1], w[3][2]))) @ (Euler((w[4][0] * DG, w[4][1] * s * DG, w[4][2] * s * DG), 'ZYX').to_matrix().to_4x4())
+            if len(w) > 3: M = Matrix.Translation(Vector((w[3][0] * s, w[3][1], w[3][2]))) @ (Quaternion([T['q'][i] for i in (3, 0, 1, 2)]) if w[4] == 'q' else Euler((w[4][0] * DG, w[4][1] * s * DG, w[4][2] * s * DG), 'ZYX')).to_matrix().to_4x4() @ Matrix.Translation(Vector((-w[5][0] * s, -w[5][1], -w[5][2])) if len(w) > 5 else Vector())
             else:
                 q = T['q']; M = Matrix.Translation(Vector(T['p'])) @ Quaternion((q[3], q[0], q[1], q[2])).to_matrix().to_4x4()
                 if D.get('swap'): o = self.spec['parts'][name[:-1] + ('L' if S == 'R' else 'R')]; M = Matrix.Translation(Vector(o['p']))
-            base = chain(self.H[b], D.get('lock') if len(w) == 3 else None, 'k'); t = self.empty(f'{name}_to{i}', None, base); t.matrix_basis = M
+            base = chain(self.H[b], D.get('lock') if w is D['way'][-1] else None, 'k'); t = self.empty(f'{name}_to{i}', None, base); t.matrix_basis = M
             if 'ride' in D: t.parent = rider; t.matrix_basis = fin(r).inverted() @ M; aside(t, w[1], 0)
             k = P.constraints.new('COPY_TRANSFORMS'); k.target = t
             k.influence = 0; k.keyframe_insert('influence', frame=u0 * FR); k.influence = 1; k.keyframe_insert('influence', frame=u1 * FR)
         smooth(P); w = D['way'][-1]; P['end'] = w[2]; P['host'] = host; P['sw'] = (w[0] + w[1]) / 2; P['t'] = [min(x[0] for x in D['way']), w[1]]; P['op'] = min([P['t'][0]] + [h[-1][i][0] for h in (D.get('hinge') or [] if host != 'root' else []) for i in range(len(h[-1]) - 1) if h[-1][i][1:] != h[-1][i + 1][1:]]); return P
+
+    def piece(self, name, carrier, hinge):
+        """a cut piece of a panel: rides on its carrier and folds against it; its matrices take the closed car's space to the world"""
+        s = SIDES[name[-1]]; P = self.made[name] = self.chain(name, s, self.made[carrier], hinge, 'f'); c = self.made[carrier]
+        if P is c: P = self.made[name] = self.empty(name, None, c)
+        for k in ('end', 'host', 'sw', 't', 'op'): P[k] = c[k]
+        return P
