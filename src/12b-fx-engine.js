@@ -70,8 +70,8 @@ function fxAdd(b,x,y,z,s,L,o={}){if(!FX.m)return null;const K=FXK[b],v=o.v||[0,0
 const fxQ=n=>{const k=GOV.lv>=4?.5:GOV.lv>=2?.75:1;return Math.max(1,Math.round(n*k))};
 // ---- sparks: white hot to red, drawn as long as the way they fly while a film frame is exposed; they bounce and go on glowing ----
 function fxSpark(x,y,z,vx,vy,vz,L,w,o){const I=FX.I[FX.pid];if(!I)return;FX.pid=(FX.pid+1)%FX.LN;I.t=I.L=L;I.p.set(x,y,z);I.v.set(vx,vy,vz);I.w=w;I.g=o&&o.g!==undefined?o.g:26;I.d=o&&o.d||.6;I.c=o&&o.c||null;I.gy=o&&o.gy!==undefined?o.gy:groundAt(x,z,y+1);I.wat=!!(o&&o.wat);I.st=!!(o&&o.st)}
-function fxSparks(x,y,z,dx,dy,dz,n,sp,spread,w=.03){const gy=groundAt(x,z,y+1);n=fxQ(n);for(let k=0;k<n;k++){const s=sp*(.3+1.1*Math.random()*Math.random()+.25*Math.random()),a=fxR(0,6.283),h=fxR(-1,1),c=Math.sqrt(1-h*h)*spread*sp*Math.random();
-    fxSpark(x,y,z,dx*s+Math.cos(a)*c,dy*s+h*spread*sp*.6+spread*sp*.12,dz*s+Math.sin(a)*c,fxR(.25,.55)+(Math.random()<.22?fxR(.4,1):0),w*fxR(.6,1.35),{gy})}}
+function fxSparks(x,y,z,dx,dy,dz,n,sp,spread,w=.03,bx=0,bz=0){/* bx, bz: the speed of the body they come from */const gy=groundAt(x,z,y+1);n=fxQ(n);for(let k=0;k<n;k++){const s=sp*(.3+1.1*Math.random()*Math.random()+.25*Math.random()),a=fxR(0,6.283),h=fxR(-1,1),c=Math.sqrt(1-h*h)*spread*sp*Math.random();
+    fxSpark(x,y,z,bx+dx*s+Math.cos(a)*c,dy*s+h*spread*sp*.6+spread*sp*.12,bz+dz*s+Math.sin(a)*c,fxR(.25,.55)+(Math.random()<.22?fxR(.4,1):0),w*fxR(.6,1.35),{gy})}}
 // slow glowing flakes that hang in the air after a blast
 function fxEmbers(x,y,z,r,n,up=2){n=fxQ(n);for(let k=0;k<n;k++){const a=fxR(0,6.283),q=r*Math.sqrt(Math.random());fxSpark(x+Math.cos(a)*q,y+fxR(-.4,.6)*r,z+Math.sin(a)*q,Math.cos(a)*fxR(.5,3),fxR(.4,1)*up,Math.sin(a)*fxR(.5,3),fxR(1,2.6),fxR(.018,.034),{g:.6,d:1.2})}}
 // ---- light that a flash throws on the street, I / distance squared (the one point light there is; the strongest wins) ----

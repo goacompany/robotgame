@@ -209,7 +209,11 @@ Checked old against new in one frozen frame, transforming, turned back, settled:
 **V386, limbs that were cut off are drawn in groups too.** `sever` (`14`) gives a limb groups of its own (`rbAdd` with `half`), 3 to 36 draw calls fewer per limb. A loose body (limb or half) that has not stirred for 90 frames is no longer worked out each frame (`rbQuiet`, `20d`).
 Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by at most 5 of 255.
 
-**V398, two blades, two cuts** (`src/15b-twin-blades.js`). A sword blow is felt once, but `twinTick` follows each blade (its pose, frame to frame) and throws a stream of sparks where and when that blade is nearest to the enemy, along its own path.
+**V398, two blades, two cuts** (`src/15b-twin-blades.js`). A sword blow is felt once, but each blade throws its own sparks (V399 says how).
+
+**V399, sparks where metal meets metal** (`src/15b-twin-blades.js`). `damage` no longer draws the sparks of a fist, foot or blade: it queues the blow (`hitAdd`), and `hitTick`, which runs after the robots are posed, looks for the point of the enemy's surface nearest to the real limb (`bodyNear`) and flashes there; a blade sprays all along its way through the armour (`cutStep`). The sparks travel with the body they come from. Slabshot's arm drops to reach smaller robots (`FISTY`), the round kick turns into the enemy. Same version, from an audit of all combat code: bullets burst on the armour, concrete and puddles use `groundAt`, a car hits only what is really in front of it, a missed move is not a hit, flinches follow the swing, dead robots stay down, split robots burn at their pieces, robots without arms do not hold up the turn.
+
+(V398 again)
 In the flat cuts the leading blade goes high and the other low (`TWIN_ARM`). `SMV[..].w` shifts the moment a blow counts to when the blades are really there. What dies of a cut (`bisect`) is copied as it stands, stays whole until both blades have passed, then
 falls into three pieces: across chest and waist, or (from above) down through both shoulders. Every cut material has two clipping planes, so there is one kind of shader (warmed up in `fxVariants`).
 

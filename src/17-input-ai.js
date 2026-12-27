@@ -61,7 +61,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
     else if(F.kit==='speed'){if((a.ranged||a.mode==='kite')&&!P.can&&d>8&&P.state==='move')i.b=1;else if(P.can&&d<6&&P.state==='move')i.b=1}
     else if((O.P.state==='ult'||O.P.fireT>0||O.P.state==='dash')&&d<35&&Math.random()<.3){a.gT=.8+Math.random()*1.2;i.bh=true;if(P.state==='move')i.b=1}
     if(Math.random()<.06)i.j=1}
-  if(a.wasAtk&&P.state!=='atkH'){a.cd=.55+Math.random()*.6;a.lastA=time;if(SQT.e===F&&P.state==='move')SQT.e=null}a.wasAtk=P.state==='atkH';a.cd=Math.max(0,(a.cd||0)-dt);
+  if(a.wasAtk&&!/^atk[HS]$/.test(P.state)){a.cd=.55+Math.random()*.6;a.lastA=time;if(SQT.e===F&&P.state==='move')SQT.e=null}a.wasAtk=/^atk[HS]$/.test(P.state);a.cd=Math.max(0,(a.cd||0)-dt);
   if(SQT.F===F){a.cd=0;if(a.mode==='circle'&&O.P.state!=='ult')a.mode='approach';if(d<reach&&P.state==='move')i.a=1}/* his turn */
   if(P.psT>time&&P.state==='move'&&d<reach*1.15){a.cd=0;i.a=1}/* he has shaken off the blows (18d) */
   if(!a.wait&&a.cd<=0&&d<reach&&Math.random()<dt*(fl?.3:F.S.fight==='melee'?2:1.2))i.a=1;

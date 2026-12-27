@@ -16,13 +16,14 @@ function updCasings(dt){for(let i=casings.length-1;i>=0;i--){const c=casings[i],
 function aimPitch(F){return F.isPlayer&&started?clamp(-(camPitchV-.28)*1.35,-.8,1.0):0}
 function gunAim(F,m){const O=opp(F),P=F.P,dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz),f=P.aimW>.5&&gunFoe(F)?new V3(dx/(d||1),0,dz/(d||1)):fwd(F);/* guns up: the arms are on the target whichever way the legs go */
   if(F.isPlayer&&(G.free||O.P.hp<=0||d>60||(dx*f.x+dz*f.z)/(d||1)<.5)){const a=aimPitch(F);return new V3(f.x*Math.cos(a),Math.sin(a),f.z*Math.cos(a)).normalize()}
+  if(!G.free&&O.P.hp>0&&d<60&&O.P.fall>.9&&O.P.K>.5&&(dx*f.x+dz*f.z)/(d||1)>.5){const q=fwd(O),s=O.H.HSC;return new V3(O.P.pos.x-q.x*2*s-m.x,O.P.pos.y+.7*s-m.y,O.P.pos.z-q.z*2*s-m.z).normalize()}// he lies: at the body, not over it
   if(!G.free&&O.P.hp>0&&d<60&&(dx*f.x+dz*f.z)/(d||1)>.5)return new V3(O.P.pos.x-m.x,O.P.pos.y+(O.P.K<.5?1.1:2.6)*O.H.HSC-m.y,O.P.pos.z-m.z).normalize();
   let best=null,bd=45;for(const p of props){const ex=p.pos.x-P.pos.x,ez=p.pos.z-P.pos.z,e=Math.hypot(ex,ez);if(e<bd&&e>1&&(ex*f.x+ez*f.z)/e>.55){bd=e;best=p}}
   if(best)return new V3(best.pos.x-m.x,best.pos.y-m.y,best.pos.z-m.z).normalize();{const t=worldTarget(P.pos.x,P.pos.z,f.x,f.z,60);if(t)return new V3(t.x-m.x,t.y-m.y,t.z-m.z).normalize()}return new V3(f.x,-.045,f.z).normalize()}
 function faceOpp(F,k=.5){const O=opp(F),P=F.P;if((G.free||O.P.hp<=0||O.P.pos.distanceTo(P.pos)>50)&&F.isPlayer){if(F.inp.mag>.3)P.face=Math.atan2(F.inp.x,F.inp.z);return}P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),k)}
 function fire(F,s,big,dmg){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cut)s=-s;if(LB['arm'+s]&&LB['arm'+s].cut)return}const H=F.H;H.root.updateMatrixWorld(true);const m=H.bn.el[s].localToWorld(new V3(0,H.CN&&H.CN[s]&&H.CN[s].userData.gun?H.CN[s].userData.muz||CNG.muz:-1.3,0)),dir=gunAim(F,m);
   if(big){dir.x+=(Math.random()-.5)*.07;dir.y+=(Math.random()-.5)*.03;dir.z+=(Math.random()-.5)*.07;dir.normalize()}
-  const spd=big?110:100,wall=rayDist(m,dir,110),gr=dir.y<0?m.y/-dir.y:1e9,dist=Math.min(wall,gr,110);
+  const spd=big?110:100,wall=rayDist(m,dir,110),gr=dir.y<0?Math.max(.1,m.y-groundAt(m.x,m.z,m.y))/-dir.y:1e9,dist=Math.min(wall,gr,110);
   const g=new THREE.Group();g.add(new THREE.Mesh(big?slugBigG:slugG,mSlug));g.add(new THREE.Mesh(big?slugBigTipG:slugTipG,mSlugTip));
   const tr=new THREE.Mesh(tracerG,mTracer);tr.scale.set(big?1.8:1.3,.01,big?1.8:1.3);g.add(tr);if(glowTex){const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffb840,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.setScalar(big?1.3:.9);g.add(gl)}g.scale.setScalar(1.6);
   g.position.copy(m);g.quaternion.setFromUnitVectors(new V3(0,1,0),dir);scene.add(g);
@@ -30,17 +31,18 @@ function fire(F,s,big,dmg){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cu
   try{fxMuzzle(m.x,m.y,m.z,dir,big?3:2,1);sparks2(m.x,m.y,m.z,dir.x,dir.y,dir.z,big?16:8,18,.3);ejectCase(F,s,m,dir,big)}catch(e){}
   shots.push({g,tr,v:dir.clone().multiplyScalar(spd),life:dist/spd,age:0,big,F,dmg});
   if(H.FLASH[s])H.FLASH[s].material.opacity=.65;F.P.rec[s]=1;(F.P.kick||(F.P.kick={1:9,'-1':9}))[s]=0;big?sfx.big():sfx.shot();if(F.isPlayer)shake=Math.max(shake,big?.16:.07)}
-function boom(x,y,z,big,dx,dz){strike(x,y,z,big?2.6:1.1,dx,dz,big?24:12,big?10:5);burst(x,y,z,big?16:7,big?11:7,big?1.4:.8);if(big){puff(x,.3,z,5,6,1.2);fxHit(x,y,z,2);if(Math.random()<.3)fxWave(x,groundAt(x,z,y+1)+.05,z,3)}}
+function boom(x,y,z,big,dx,dz){strike(x,y,z,big?2.6:1.1,dx,dz,big?24:12,big?10:5);burst(x,y,z,big?16:7,big?11:7,big?1.4:.8);if(big){puff(x,y,z,5,6,1.2);fxHit(x,y,z,2);if(Math.random()<.3)fxWave(x,groundAt(x,z,y+1)+.05,z,3)}}
 function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=shots[i],q=s.g.position;s.life-=dt;s.age+=dt;if(s.tr)s.tr.scale.y=Math.min(s.big?7:5.5,s.age*90);let hit=false;
     const h=Math.hypot(s.v.x,s.v.z)||1,dx=s.v.x/h,dz=s.v.z/h;let target=null,blocked=false;
     for(let k=0;k<3&&!target;k++){q.addScaledVector(s.v,dt/3);for(const T of opponentsOf(s.F)){
       if(shieldHit(T,q.x,q.y,q.z)){target=T;blocked=true;break}
       if(hitTest(T,q.x,q.y,q.z,s.big?.5:.35)){target=T;break}
     }}
+    if(target&&!blocked){_shE.copy(s.v).normalize().multiplyScalar(3.2).add(q);const c=bodyNear(target,q,_shE,1.5).p;if(c)q.copy(c)}// it bursts on the armour, not in the air before it
     if(target){if(s.dmg&&s.big){burst(q.x,q.y,q.z,18,11,1.3);fireFx(q.x,q.y,q.z,2,1)}hitFx('fire',()=>damage(s.F,target,s.dmg||(s.big?7:14),new V3(dx,0,dz),blocked?'block':s.dmg&&s.big?'heavy':'chip',q.x,q.y,q.z));hit=true}
     if(!hit){for(const p of props){if(p.pos.distanceToSquared(q)<(p.r+(s.big?.9:.5))**2){hit=true;break}}if(!hit&&(breakNear(q.x,q.y,q.z,s.big?.6:.35,dx,dz,s.big?24:12)||pushCarsNear(q.x,q.y,q.z,-1.3,dx,dz,s.big?24:12)))hit=true}
     if(hit||s.life<=0){const y=Math.max(q.y,.3);strike(q.x,y,q.z,s.big?2.2:1,dx,dz,s.big?24:12,s.big?10:5);if(!target){fxImpact(q.x,y,q.z,dx,dz,s.big?1.7:1);}scene.remove(s.g);shots.splice(i,1)}}}
-const CONC_V=100,_bq=new V3(),_bd=new V3(),blobs=[],puddles=[];
+const _shE=new V3(),CONC_V=100,_bq=new V3(),_bd=new V3(),blobs=[],puddles=[];
 const puddleG=new THREE.CylinderGeometry(1,1,.08,20),mWet=std(0x6f6b66,.1,.35);
 function fireConcrete(F){const H=F.H,p=H.CHUTE.p;if(!p)return;H.root.updateMatrixWorld(true);const m=new V3(0,0,1.05+(H.CHUTE.x&&F.P.K>.95?1.3:0)).applyMatrix4(p.g.matrixWorld);
   const O=opp(F),f=fwd(F),ex=O.P.pos.x-m.x,ez=O.P.pos.z-m.z,d0=Math.hypot(ex,ez);let g=16,v;
@@ -49,15 +51,15 @@ function fireConcrete(F){const H=F.H,p=H.CHUTE.p;if(!p)return;H.root.updateMatri
   else{const t=clamp(.26+d0/85,.26,1.4),tx=O.P.pos.x+O.P.vel.x*t*.9,tz=O.P.pos.z+O.P.vel.z*t*.9,ty=O.P.pos.y+(O.P.K<.5?1.2:3.2)*O.H.HSC;v=new V3((tx-m.x)/t,(ty-m.y)/t+.5*g*t,(tz-m.z)/t)}
   const b={m:roundMesh(),v,F,g,age:0,sc:RND.s*F.H.HSC/1.4};b.m.position.copy(m);roundPose(b,0);scene.add(b.m);blobs.push(b);
   sfx.conc();roundMuzzle(F,m,v);puff(m.x,m.y,m.z,5,5,1);shake=Math.max(shake,F.isPlayer?.22:.1)}
-function splat(F,x,z,blocked,y=.8){let at=null;
+function splat(F,x,z,blocked,y=.8){let at=null;const gy=groundAt(x,z,y+1);
   for(const O of opponentsOf(F)){const s=O.H.HSC,dx=O.P.pos.x-x,dz=O.P.pos.z-z,d=Math.hypot(dx,dz);
     if(blocked&&d<4.2*s+1.2)damage(F,O,55,new V3(-dx/(d||1),0,-dz/(d||1)),'block',x,2,z);
-    else if(!blocked&&d<4.2*s+1.2&&O.P.pos.y-(O.P.gy||0)<6){damage(F,O,90,new V3(dx/(d||1),0,dz/(d||1)),'conc',O.P.pos.x,O.P.pos.y+1.5,O.P.pos.z);const l=d||1,ux=-dx/l,uz=-dz/l,R=(O.P.K<.5?1.1:.75)*s;if(O.P.conc>0)crustHit(O,ux,uz,x,y,z);if(!at)at=[O.P.pos.x+ux*R,clamp(y,O.P.pos.y+.8*s,O.P.pos.y+(O.P.K<.5?1.3:3.9)*s),O.P.pos.z+uz*R,1.9*s,ux,uz]}
+    else if(!blocked&&d<4.2*s+1.2&&O.P.pos.y-(O.P.gy||0)<6&&y>O.P.pos.y-2*s&&y<O.P.pos.y+7*s){damage(F,O,90,new V3(dx/(d||1),0,dz/(d||1)),'conc',O.P.pos.x,clamp(y,O.P.pos.y+.8*s,O.P.pos.y+(O.P.K<.5?1.3:3.9)*s),O.P.pos.z);const l=d||1,ux=-dx/l,uz=-dz/l,R=(O.P.K<.5?1.1:.75)*s;if(O.P.conc>0)crustHit(O,ux,uz,x,y,z);if(!at)at=[O.P.pos.x+ux*R,clamp(y,O.P.pos.y+.8*s,O.P.pos.y+(O.P.K<.5?1.3:3.9)*s),O.P.pos.z+uz*R,1.9*s,ux,uz]}
   }
-  strike(x,.5,z,4,0,0,14,8);puff(x,.3,z,16,11,1.6);fxWave(x,groundAt(x,z,y+1)+.05,z,6)
-  if(at)concBlast(...at);else concBlast(x,Math.max(y,1),z,2.2);
+  strike(x,Math.min(y,gy+3),z,4,0,0,14,8);if(y<gy+5){puff(x,gy+.3,z,16,11,1.6);fxWave(x,gy+.05,z,6)}
+  if(at)concBlast(...at);else concBlast(x,Math.max(y,gy+.5),z,2.2);
   shake=Math.max(shake,.45);
-  const m=new THREE.Mesh(puddleG,mWet);const r=2.4+Math.random()*.8;m.scale.set(r,1,r);m.position.set(x,.04,z);m.receiveShadow=true;scene.add(m);puddles.push({m,x,z,r,t:10,F});sfx.splat()}
+  const m=new THREE.Mesh(puddleG,mWet);const r=2.4+Math.random()*.8;m.scale.set(r,1,r);m.position.set(x,gy+.04,z);m.receiveShadow=true;scene.add(m);puddles.push({m,x,y:gy,z,r,t:10,F});sfx.splat()}
 function updBlobs(dt){for(let i=blobs.length-1;i>=0;i--){const b=blobs[i],q=b.m.position;b.v.y-=b.g*dt;let hitO=false;
     _bq.copy(q);let blk=false;for(let k=0;k<6&&!hitO&&!blk;k++){q.addScaledVector(b.v,dt/6);for(const O of opponentsOf(b.F)){if(shieldHit(O,q.x,q.y,q.z)){blk=true;break}if(hitTest(O,q.x,q.y,q.z,1.9*b.F.H.HSC/1.4)){hitO=true;break}}}
     b.age=(b.age||0)+dt;roundPose(b,dt);roundTrail(b);
@@ -75,9 +77,9 @@ function shatterCrust(F){const h=F.H.HSC,C=F.crust;let first=true;CRT_M||(CRT_M=
       n.x+=(w.x-F.P.pos.x)/h*.35;n.z+=(w.z-F.P.pos.z)/h*.35;n.normalize();const v=(8+Math.random()*7)*Math.sqrt(h);shards.push({m,own:1,r:p.R*sc.x*.3,v:new V3(n.x*v+(Math.random()-.5)*3,3+Math.random()*6+n.y*3,n.z*v+(Math.random()-.5)*3),w:new V3((Math.random()-.5)*9,(Math.random()-.5)*9,0),t:1.5+Math.random()*.7})}
     if(first)for(let k=0;k<9;k++){const a=Math.random()*6.28,d=.75*Math.sqrt(Math.random());crustAt(L,Math.cos(a)*d,Math.sin(a)*d-.15,.2,_ckP);const w=_shP.fromArray(_ckP).applyMatrix4(M),x=w.x-F.P.pos.x,z=w.z-F.P.pos.z,l=Math.hypot(x,z)||1,v=7+Math.random()*9;throwSlab(w.x,w.y,w.z,h*(.3+Math.random()*.55),new V3(x/l*v+(Math.random()-.5)*6,3+Math.random()*8,z/l*v+(Math.random()-.5)*6),1.1+Math.random()*.7)}first=false}}
 function updShards(dt){for(let i=shards.length-1;i>=0;i--){const s=shards[i],m=s.m;s.t-=dt;s.v.y-=25*dt;m.position.addScaledVector(s.v,dt);m.rotation.x+=s.w.x*dt;m.rotation.y+=s.w.y*dt;
-    const r=s.r||.35*m.scale.x;if(m.position.y<r){m.position.y=r;s.v.y*=-.25;s.v.x*=.6;s.v.z*=.6;s.w.multiplyScalar(.6)}
+    const r=s.r||.35*m.scale.x;if(s.gy===undefined)s.gy=groundAt(m.position.x,m.position.z,m.position.y+1);if(m.position.y<s.gy+r){m.position.y=s.gy+r;s.v.y*=-.25;s.v.x*=.6;s.v.z*=.6;s.w.multiplyScalar(.6)}
     if(s.t<.35)m.scale.multiplyScalar(Math.pow(.0005,dt));if(s.t<=0){scene.remove(m);if(s.own)m.geometry.dispose();shards.splice(i,1)}}}
-function inPuddle(F){for(const p of puddles)if(p.F!==F&&Math.hypot(F.P.pos.x-p.x,F.P.pos.z-p.z)<p.r)return true;return false}
+function inPuddle(F){for(const p of puddles)if(p.F!==F&&Math.abs(F.P.pos.y-p.y)<1.5&&Math.hypot(F.P.pos.x-p.x,F.P.pos.z-p.z)<p.r)return true;return false}
 
 const fires=[];function updFires(){}
 

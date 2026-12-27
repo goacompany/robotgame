@@ -21,7 +21,7 @@ function balHit(A,T,kind){const P=T.P;P.stN=0;if(!G.squadBattle||!A.isPlayer||T.
 function balUp(T,t){const P=T.P;P.cnL=time;P.cnN=0;P.psT=time+t;T.ai.mode='approach';T.ai.think=.8;SQT.e=T;
   const s=T.H.HSC,g0=(P.gy||0)+.05;fxDust(P.pos.x,g0,P.pos.z,3.2,.7);sparks2(P.pos.x,P.pos.y+3*s,P.pos.z,0,.7,0,16,9,.8);try{clank(150,0,.2);clank(230,.05,.14)}catch(e){}}
 // trodden on twice he throws the foot off and gets up: nobody is kept on the ground to the end
-function balStomp(A,T){const P=T.P;if(!G.squadBattle||!A.isPlayer||P.armLost>1&&P.legLost>1||(P.stN=(P.stN||0)+1)<2)return;
+function balStomp(A,T){const P=T.P;if(P.hp<=0||!G.squadBattle||!A.isPlayer||P.armLost>1&&P.legLost>1||(P.stN=(P.stN||0)+1)<2)return;
   P.stN=0;P.state='getup';P.st=0;P.inv=1.1;balUp(T,2.6)}
 // ---- the view: close to the enemy the camera goes to one side, so that he is not hidden behind the hero, and looks between the two ----
 let balSide=1;const balM=new V3(),_blM=new V3();

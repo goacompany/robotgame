@@ -4,16 +4,17 @@ function sparks2(x,y,z,dx,dy,dz,n,sp,spread){fxSparks(x,y,z,dx,dy,dz,n,sp,spread
 // metal, without any flame: a crown of them round a fist (book 'hit'), a grinder's stream the way a blade cuts (book 'cut'), and glowing drops that bounce; and in the hands of a hold (HITFX 'none') there is nothing at all.
 let HITFX=null;
 function hitFx(k,fn){const o=HITFX;HITFX=k;try{return fn()}finally{HITFX=o}}
-function sparkHit(x,y,z,dir,amt,A){if(HITFX==='none')return;
+function sparkHit(x,y,z,dir,amt,A,T){if(HITFX==='none')return;
   if(HITFX==='fire'){const n=Math.min(80,12+amt*.6|0);sparks2(x,y,z,-dir.x*.7,.35,-dir.z*.7,n,8+amt*.07,.9);fxHit(x,y,z,.8+Math.min(1.8,amt*.018));if(amt>30){fxEmbers(x,y,z,.6,6,1.5);fxWhite(x,y,z,.7+amt*.008,1.2,{a:.28,v:[-dir.x*2,.8,-dir.z*2]});fxThreads(x,y,z,3,7,-dir.x*3,-dir.z*3);fxLight(x,y,z,2.2,.14,26)}return}
-  const P=A&&A.P;if(P&&A.H.BLD&&A.H.BLD.c>.8&&/^atk[HSA]$/.test(P.state)){if(P.cutT&&P.state==='atkS'){twinAdd(A,P.cutT,dir,amt);return}const d=P.mv==='slashDown'||P.mv==='cleave'||P.mv==='airSlam',st=P.mv==='heart',e=d||st?0:-(P.ms||1);meleeSparks(x,y,z,dir.z*e-dir.x*(st?1:.3),d?-.8:.15,-dir.x*e-dir.z*(st?1:.3),amt,true);return}
-  meleeSparks(x,y,z,-dir.x*.5,.35,-dir.z*.5,amt,false)}
+  if(A&&T&&!HITFX&&A.P.mode==='robot'&&/^atk[HSAT]$/.test(A.P.state)&&T.P.mode==='robot'){hitAdd(A,T,dir,amt,x,y,z);return}
+  meleeSparks(x,y,z,-dir.x*.5,.35,-dir.z*.5,amt,false,T)}
 // (dx,dy,dz): the way the stream goes
-function meleeSparks(x,y,z,dx,dy,dz,amt,cut){const q=clamp(amt/90,.18,1.25),l=Math.hypot(dx,dy,dz)||1,gy=groundAt(x,z,y+1);dx/=l;dy/=l;dz/=l;
-  if(cut){const s=2.2+2.3*q;for(let k=0;k<(q>.5?3:2);k++){const j=k===2?-1:1,m=s*(k===2?.55:1-.2*k),D=[dx*j+fxR(-.12,.12)*k,dy*j+.14*k,dz*j+fxR(-.12,.12)*k],n=Math.hypot(...D);for(let i=0;i<3;i++)D[i]/=n;fxAdd('cut',x+D[0]*m*.95,y+D[1]*m*.95,z+D[2]*m*.95,m,.42+.08*k,{dir:D,e:1.15,f:[2,15],wait:.035*k})}
-    fxSparks(x,y,z,dx,dy+.1,dz,70*q+14,27,.2,.032);fxSparks(x,y,z,-dx*.5,.4,-dz*.5,22*q+4,11,.7,.026)}
-  else{fxAdd('hit',x,y,z,1.9+2.2*q,.45,{e:1.1,f:[3,15]});if(q>.5)fxAdd('hit',x,y+.2,z,1.3+1.2*q,.4,{e:1.1,f:[3,15],wait:.05});fxSparks(x,y,z,dx*.6,dy*.6,dz*.6,58*q+10,17,.95,.032)}
-  for(let k=fxQ(3+13*q);k>0;k--)fxSpark(x,y,z,dx*fxR(1,9)+fxR(-5,5),fxR(2,8),dz*fxR(1,9)+fxR(-5,5),fxR(.8,1.7),fxR(.04,.07),{gy,g:22,d:.3});
+// T: whose armour it comes off; the flash goes along with it
+function meleeSparks(x,y,z,dx,dy,dz,amt,cut,T){const tv=T&&T.P&&T.P.hp>0?[T.P.vel.x*.9,0,T.P.vel.z*.9]:null,bx=tv?tv[0]:0,bz=tv?tv[2]:0;const q=clamp(amt/90,.18,1.25),l=Math.hypot(dx,dy,dz)||1,gy=groundAt(x,z,y+1);dx/=l;dy/=l;dz/=l;
+  if(cut){const s=1.7+1.6*q;for(let k=0;k<(q>.5?3:2);k++){const j=k===2?-1:1,m=s*(k===2?.5:1-.2*k),D=[dx*j+fxR(-.12,.12)*k,dy*j+.14*k,dz*j+fxR(-.12,.12)*k],n=Math.hypot(...D);for(let i=0;i<3;i++)D[i]/=n;fxAdd('cut',x+D[0]*m*.95,y+D[1]*m*.95,z+D[2]*m*.95,m,.3+.05*k,{v:tv,drag:1.5,dir:D,e:1.15,f:[2,15],wait:.035*k})}
+    fxSparks(x,y,z,dx,dy+.1,dz,70*q+14,27,.2,.032,bx,bz);fxSparks(x,y,z,-dx*.5,.4,-dz*.5,22*q+4,11,.7,.026,bx,bz)}
+  else{fxAdd('hit',x,y,z,1.7+1.8*q,.38,{v:tv,drag:1.5,e:1.1,f:[3,15]});if(q>.5)fxAdd('hit',x,y,z,1.2+1.1*q,.34,{v:tv,drag:1.5,e:1.1,f:[3,15],wait:.05});fxSparks(x,y,z,dx*.6,dy*.6,dz*.6,58*q+10,17,.95,.032,bx,bz)}
+  for(let k=fxQ(3+13*q);k>0;k--)fxSpark(x,y,z,bx*.6+dx*fxR(1,9)+fxR(-5,5),fxR(2,8),bz*.6+dz*fxR(1,9)+fxR(-5,5),fxR(.8,1.7),fxR(.04,.07),{gy,g:22,d:.3});
   if(q>.3)fxLight(x-dx*.5,y+.4,z-dz*.5,1.3+q,.13,24,0xffd2a0)}
 let exLight=null;const _exV=new V3();
 // smoke (or fire) at a place with a speed; sz its size when it is fully open
@@ -121,8 +122,8 @@ function corpseKeep(dt){for(const C of FIGHTERS){if(C.P.hp>0)continue;const L=C.
       if(vn<0){const vt=a.vel.x*f.ux+a.vel.z*f.uz,g=Math.abs(vt)>.5?Math.sign(vt):u<0?-1:1,s=Math.min(9,-vn)*dt*Math.min(1,Math.abs(-nx*f.uz+nz*f.ux)+.2);a.pos.x+=f.ux*g*s;a.pos.z+=f.uz*g*s}}}}}
 function canSeverDead(T){return T&&T.type!=='speed'&&T.P.mode==='robot'&&T.H.bn&&T.H.bn.el}
 function deathTick(F,dt){const P=F.P;if(P.hp>0)return;if(!P.exploded&&P.deathT>0){P.deathT-=dt;if(P.deathT<=0)explodeRobot(F)}
-  if(P.exploded&&P.burnT>0){P.burnT-=dt;const s=F.H.HSC,k=P.burnT/5;if(F.H.CHARM)for(const m of F.H.CHARM)if(m.userData.ember)m.emissiveIntensity=m.userData.ember*Math.pow(k,3)*(.8+.2*Math.sin(time*9+m.id));const j=()=>(Math.random()-.5)*2*s;if(Math.random()<.42*k)fireFx(P.pos.x+j(),P.pos.y+(.3+Math.random()*1.3)*s,P.pos.z+j(),(1.3+Math.random()*1.3)*s*(.4+.6*k),2);
-    if(Math.random()<.085)fxSmoke(P.pos.x+j()*.5,P.pos.y+1.6*s,P.pos.z+j()*.5,(1.3+Math.random()*1.3)*s,fxR(2,3.2),{v:[fxR(-.6,.6),fxR(1.4,2.8),fxR(-.6,.6)],a:.55});if(Math.random()<.06)sparks2(P.pos.x,P.pos.y+2*s,P.pos.z,0,1,0,9,6,1);if(Math.random()<.08*k)fxEmbers(P.pos.x,P.pos.y+1.5*s,P.pos.z,s,2,2.5)}}
+  if(P.exploded&&P.burnT>0){P.burnT-=dt;const s=F.H.HSC,k=P.burnT/5;if(F.H.CHARM)for(const m of F.H.CHARM)if(m.userData.ember)m.emissiveIntensity=m.userData.ember*Math.pow(k,3)*(.8+.2*Math.sin(time*9+m.id));const j=()=>(Math.random()-.5)*2*s,W=F.wreck,Hv=F.halves&&F.halves[1],c=_exV.copy(W&&W.pts?lieMid(W.pts,F.H.root):Hv?(Hv.pts?lieMid(Hv.pts,Hv.grp):Hv.grp.position):P.pos);/* the hull lies beside the place where his feet were */c.y=W&&W.pts||Hv&&Hv.pts?c.y-.6*s:c.y;if(Math.random()<.42*k)fireFx(c.x+j(),c.y+(.3+Math.random()*1.3)*s,c.z+j(),(1.3+Math.random()*1.3)*s*(.4+.6*k),2);
+    if(Math.random()<.085)fxSmoke(c.x+j()*.5,c.y+1.6*s,c.z+j()*.5,(1.3+Math.random()*1.3)*s,fxR(2,3.2),{v:[fxR(-.6,.6),fxR(1.4,2.8),fxR(-.6,.6)],a:.55});if(Math.random()<.06)sparks2(c.x,c.y+s,c.z,0,1,0,9,6,1);if(Math.random()<.08*k)fxEmbers(c.x,c.y+s,c.z,s,2,2.5)}}
 function charReset(F){const H=F.H;if(H.CHAR){for(const o of H.CHAR){if(o.userData.charOrig){o.material=o.userData.charOrig;o.userData.charOrig=null}}H.CHAR=[]}H.CHARM=[];
   H.root.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)&&o.material.vertexColors&&!(o.geometry.attributes&&o.geometry.attributes.color)){if(o.userData.origMat){o.material=o.userData.origMat;o.userData.origMat=null}else{o.material=o.material.clone();o.material.vertexColors=false}}})}
 // blade sounds: 1 = out, 0 = in, 2 = slash

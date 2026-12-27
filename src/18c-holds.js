@@ -30,7 +30,7 @@ function hldTry(F,k,T,ask){const P=F.P,D=HLD[k];if(F!==FIGHTERS[0]||!!F.H.MIX!==
   if(!T||!hldOk(F,D,T))return false;const t=T.P,dx=t.pos.x-P.pos.x,dz=t.pos.z-P.pos.z,l=Math.hypot(dx,dz)||1;if(!hldRoom(F,k,dx/l,dz/l))return false;
   if(t.conc>0)breakCrust(T);const h={k,D,T,A:F,f:new V3(dx/l,0,dz/l),p:t.pos.clone(),ph:0,sp:0,hit:false,n:0,set:new Set(),a0:0,off:null};
   P.state='atkG';P.st=0;P.hold=h;P.hldT=time;P.queued=false;P.hitDone=false;P.step=0;P.pin=null;P.grab=null;
-  t.state='held';t.held=h;t.st=0;t.vel.set(0,0,0);t.vy=0;t.kb=0;t.queued=false;t.landT=0;t.fireT=0;return true}
+  t.state='held';t.held=h;t.psT=0;t.st=0;t.vel.set(0,0,0);t.vy=0;t.kb=0;t.queued=false;t.landT=0;t.fireT=0;return true}
 // the enemy, every step
 function hldHeld(F,dt){const P=F.P,h=P.held,A=h&&h.A.P;if(!h||A.state!=='atkG'||A.hold!==h||P.hp<=0){hldDrop(F);return}
   P.st=A.st;P.inv=Math.max(P.inv,.1);P.vel.set(0,0,0);P.vy=0;P.wasAir=true;P.airTop=P.pos.y;P.gy=groundAt(P.pos.x,P.pos.z,P.pos.y+.5);P.fall=h.ph;P.pitch=P.roll=P.lift=0;P.climb=false;
