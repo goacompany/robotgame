@@ -35,17 +35,22 @@ const _shB=new V3();
 function shieldFace(T,p,d,out){const L=shieldParts(T);if(!L)return null;const h=Math.hypot(d.x,d.z)||1,dx=d.x/h,dz=d.z/h,r=.3*T.H.HSC;let best=1e9,ok=false;for(const g of L){g.updateMatrixWorld(true);g.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position||o.material&&o.material.transparent)return;const S=surfPts(o.geometry),e=o.matrixWorld.elements;
     for(let i=0;i<S.length;i+=3){const u=S[i],v=S[i+1],w=S[i+2],x=e[0]*u+e[4]*v+e[8]*w+e[12],y=e[1]*u+e[5]*v+e[9]*w+e[13],z=e[2]*u+e[6]*v+e[10]*w+e[14],a=(x-p.x)*dx+(z-p.z)*dz,q=Math.hypot(x-p.x-a*dx,y-p.y,z-p.z-a*dz),k=q<r?a-1e3:q+a*.05;if(k<best){best=k;ok=true;out.set(x,y,z)}}})}
   return ok?out:null}
-// a blow that a shield stops: each fist, or each of the two blades, one after the other
-function blkStep(E){const g=E.A.edg;E.cut||(E.n=1);if(E.cut&&E.n===1&&E.t<.05)return false;const M=E.A.P.ms||1,q=E.cut&&E.n?-M:M;let e=null;if(g&&g.n){if(E.cut)e=g.n['blade'+q];else{let sp=-1;for(const n of E.L)for(const j of[1,-1]){const c=g.n[n+j],o=g.o&&g.o[n+j],v=c&&o?c.b.distanceTo(o.b):0;if(c&&v>sp){sp=v;e=c}}}}
-  if(e)_shB.copy(e.b);else _shB.set(E.x,E.y,E.z);
-  {/* on the full face of the shield he is nearest to, not on its rim or in the slit */const T=E.T,f=fwd(T),h=T.H.HSC,t=T.P.pos,x=(_shB.x-t.x)*f.z-(_shB.z-t.z)*f.x,w=clamp(Math.abs(x),.75*h,1.6*h)*(Math.sign(x)||1)-x;_shB.x+=f.z*w;_shB.z-=f.x*w;_shB.y=clamp(_shB.y,t.y+3*h,t.y+5.6*h)}
-  const fT=fwd(E.T),p=shieldFace(E.T,_shB,{x:-fT.x,z:-fT.z},_twD)||_twD.set(E.x,E.y,E.z);meleeSparks(p.x,p.y,p.z,-E.dir.x*.6,.35,-E.dir.z*.6,E.amt,false,E.T);if(E.n)try{clank(300,0,.08)}catch(_){}return++E.n>1}
+// a blow that a shield stops. Blades: each is followed on its own way until it touches the shield (or is as near as it will come), whichever of the two is there first; only then is he thrown back
+function blkFlash(E,p,n){/* on the full outer face of the shield it is nearest to, not on its rim, behind it or in the slit */const T=E.T,f=fwd(T),h=T.H.HSC,t=T.P.pos,x=(p.x-t.x)*f.z-(p.z-t.z)*f.x,w=clamp(Math.abs(x),.55*h,1.75*h)*(Math.sign(x)||1)-x;_shB.set(p.x+f.z*w,clamp(p.y,t.y+2.6*h,t.y+5.7*h),p.z-f.x*w);
+  const o=shieldFace(T,_shB,{x:-f.x,z:-f.z},_twD)||_twD.set(E.x,E.y,E.z);meleeSparks(o.x,o.y,o.z,-E.dir.x*.6,.35,-E.dir.z*.6,E.amt,false,T);if(n)try{clank(300,0,.08)}catch(_){}}
+function blkStep(E){const g=E.A.edg,ts=E.T.H.HSC,L=shieldParts(E.T);
+  if(!E.cut||!L||!g||!g.n||!g.n.blade1){let e=null,sp=-1;if(g&&g.n)for(const n of E.L)for(const j of[1,-1]){const c=g.n[n+j],o=g.o&&g.o[n+j],v=c&&o?c.b.distanceTo(o.b):0;if(c&&v>sp){sp=v;e=c}}blkFlash(E,e?e.b:E,0);if(E.bk)shieldBack(E.A,E.T,E.dir,E.bk);return true}
+  const dead=E.t>TWIN.t;for(const q of[1,-1]){const k=E.k[q]||(E.k[q]={done:false,d:1e9,p:new V3()});if(k.done)continue;const e=g.n['blade'+q],o=g.o&&g.o['blade'+q]||e,d0=k.d,S=clamp(Math.ceil(e.b.distanceTo(o.b)/(.4*ts)),1,8);
+    for(let i=1;i<=S&&k.d>.2*ts;i++){_twA.lerpVectors(o.a,e.a,i/S);_twB.lerpVectors(o.b,e.b,i/S);const r=bodyNear(E.T,_twA,_twB,Math.min(k.d,3*ts),L);if(r.p){k.d=r.d;k.p.copy(r.p)}}
+    if(k.d<=.2*ts||dead||k.d>=d0&&d0<.8*ts){k.done=true;if(k.d<.8*ts||dead&&!E.n&&q<0){blkFlash(E,k.d<1e8?k.p:E,E.n);E.n++}}}
+  if(!(E.k[1].done&&E.k[-1].done))return false;if(E.bk)shieldBack(E.A,E.T,E.dir,E.bk);return true}
 // how far in front of him a robot holds his shields (0: none up, or F is not before them)
 function guardFront(F,T){const P=T.P;if(P.state!=='guard'||(P.dfa||0)<.7||P.hp<=0||!T.H.DARMS.length)return 0;const f=fwd(T),dx=F.P.pos.x-P.pos.x,dz=F.P.pos.z-P.pos.z;return dx*f.x+dz*f.z>.55*Math.hypot(dx,dz)&&Math.abs(F.P.pos.y-P.pos.y)<4?3.1*T.H.HSC:0}
 // nobody stands inside the shields: he comes up to them slowly enough not to be thrown back when they swing out
-const sgap=(A,B)=>{const g=A.P.mode!=='robot'||B.P.mode!=='robot'?0:Math.max(guardFront(A,B),guardFront(B,A));if(!g)return 0;const d=Math.hypot(A.P.pos.x-B.P.pos.x,A.P.pos.z-B.P.pos.z);return Math.min(g+1.2*Math.min(A.H.HSC,B.H.HSC),d+.16)};
+const sgap=(A,B)=>{const g=A.P.mode!=='robot'||B.P.mode!=='robot'?0:Math.max(guardFront(A,B),guardFront(B,A));if(!g)return 0;const d=Math.hypot(A.P.pos.x-B.P.pos.x,A.P.pos.z-B.P.pos.z);const near=F=>F.P.state==='atkH'&&HMV[F.P.mv].arm&&!cutArm(F)?.5:1.2;return Math.min(g+Math.min(near(A)*A.H.HSC,near(B)*B.H.HSC,1.2*Math.min(A.H.HSC,B.H.HSC)),d+.16)};
 const guardMeets=(F,T,r)=>{const g=guardFront(F,T);return g>0&&Math.hypot(F.P.pos.x-T.P.pos.x,F.P.pos.z-T.P.pos.z)<g+r+.4*F.H.HSC};
 // stopped by a shield: fist or blade springs back off it (as far as it has gone in), it does not stay stuck in it. r: how far ahead of him the limb is
+const backLater=(F,T,f,r)=>{const E=HITQ.find(e=>e.A===F&&e.T===T&&e.blk&&!e.t);if(E)E.bk=r;else shieldBack(F,T,f,r)};
 function shieldBack(F,T,f,r){const P=F.P,g=guardFront(F,T);if(!g)return;const n=clamp(g+r-Math.hypot(P.pos.x-T.P.pos.x,P.pos.z-T.P.pos.z),.4,4.5);P.bnc=time+.3;P.vel.set(-f.x*n*4.2,0,-f.z*n*4.2)}
 const STMP={k0:.7,k1:3.4,far:1.02};
 const stpLies=T=>T.P.fall>.9&&(T.P.state==='down'||T.P.state==='getup')&&T.H.root.visible;
@@ -60,7 +65,7 @@ function stompGo(F,dt,left){const P=F.P,b=P.stp;if(!b)return false;if(!stpLies(b
 const stompOn=(A,B)=>!!(A.P.stp&&A.P.stp.T===B&&A.P.state==='atkH'||B.P.stp&&B.P.stp.T===A&&B.P.state==='atkH');
 // blows whose fist passes beside a target straight ahead: he turns a little so that it goes where the enemy stands [Slabshot, the others]
 const TURNB={upper:[.72,.4],legHit:[-.42,0]};
-function aimBlow(F){const P=F.P,t=TURNB[P.mv];stompAt(F);{const O=opp(F);if(O&&guardFront(F,O)&&!(P.state==='atkH'&&!HMV[P.mv].arm)){/* at one of the two shields, not at the slit between them */const f=fwd(O),s=O.H.HSC,k=-(P.ms||1)*1.1*s;P.face=Math.atan2(O.P.pos.x+f.x*2*s+Math.cos(P.face)*k-P.pos.x,O.P.pos.z+f.z*2*s-Math.sin(P.face)*k-P.pos.z);return}}if(!t||P.state!=='atkH')return;P.face-=t[F.H.MIX?0:1]*(P.mv==='legHit'?P.legSide||1:P.ms||1)}
+function aimBlow(F){const P=F.P,t=TURNB[P.mv];stompAt(F);{const O=opp(F);if(O&&guardFront(F,O)&&P.state==='atkH'&&HMV[P.mv].arm&&!cutArm(F)){/* a fist: at one of the two shields (two blades have one each), not at the slit between them */const f=fwd(O),s=O.H.HSC,k=-(P.ms||1)*1.1*s;P.face=Math.atan2(O.P.pos.x+f.x*2*s+Math.cos(P.face)*k-P.pos.x,O.P.pos.z+f.z*2*s-Math.sin(P.face)*k-P.pos.z);return}}if(!t||P.state!=='atkH')return;P.face-=t[F.H.MIX?0:1]*(P.mv==='legHit'?P.legSide||1:P.ms||1)}
 // have the blades passed T since the last frame? (the spinning cut strikes each enemy as a blade goes by)
 function bladePass(F,T){const g=F.edg,tp=T.P.pos,R=1.25*T.H.HSC;if(!g||!g.o)return true;for(const q of[1,-1]){const e=g.n['blade'+q],o=g.o['blade'+q];if(!e||!o)continue;for(let i=1;i<=4;i++){_twA.lerpVectors(o.a,e.a,i/4);_twB.lerpVectors(o.b,e.b,i/4);const dx=_twB.x-_twA.x,dz=_twB.z-_twA.z,t=clamp(((tp.x-_twA.x)*dx+(tp.z-_twA.z)*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(_twA.x+dx*t-tp.x,_twA.z+dz*t-tp.z)<R)return true}}return false}
 // which way, seen from A, the limb that strikes is going: 1 to A's right, -1 to the left (the flinch follows it)

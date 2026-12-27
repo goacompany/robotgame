@@ -215,6 +215,7 @@ Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by a
 
 (V398 again)
 - V400: shields, stomp and pylons. A guard is asked in front of the robot (`guardFront`), so fists and blades at chest height no longer pass through the shield; blocked blows and bullets spark on its outer face (`shieldFace`, `blkStep`) and the attacker springs back (`shieldBack`). Nobody walks inside raised shields (`sgap`). The stomp walks up to a place on the lying body (`stompAt`, `P.stp`); `aimBlow` turns Slabshot's uppercut and low blow onto the target. A falling pylon pushes a robot aside over .7 s (`P.cbs`) instead of moving it at once.
+- V401: against raised shields each blade is followed until it touches (`blkStep`) and only then is the attacker thrown back (`backLater`); the lower blade of the flat cuts stays above the lower rim (`TWIN_GRD`), the down cut puts one blade on each shield, fists may come nearer (`sgap`). Slabshot's hook opens the elbow as the arm drops, so the fist reaches smaller robots.
 In the flat cuts the leading blade goes high and the other low (`TWIN_ARM`). `SMV[..].w` shifts the moment a blow counts to when the blades are really there. What dies of a cut (`bisect`) is copied as it stands, stays whole until both blades have passed, then
 falls into three pieces: across chest and waist, or (from above) down through both shoulders. Every cut material has two clipping planes, so there is one kind of shader (warmed up in `fxVariants`).
 
