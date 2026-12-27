@@ -21,16 +21,16 @@ function bakeCar(F){const H=F.H;if(!THREE.Matrix3||!H.parts)return null;H.root.u
     if(Math.max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z)*sc<.1)return;// skip tiny bolts and trims
     if(!inv)inv=H.root.matrixWorld.clone().invert();L.push([g,new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),o.material.color||new THREE.Color(1,1,1)])})}
   return bakeMeshes(L)}
-// parked cars are the mass-production robots' vehicles: near the camera the real models, further away a light box car
+// parked cars are the mass-production robots' vehicles: near the camera the real models, further away the same cars with fewer triangles (04a)
 function car(x,z,ry,y=0){const v=rnd()*5|0,s=sinkAt(x,z);if(!s)return;const rec={x,z,ry,y,v};s.park.push(rec);const ax=Math.abs(Math.sin(ry))>.5;CAPC=rec;colBox(x-(ax?2.45:1.05),z-(ax?1.05:2.45),x+(ax?2.45:1.05),z+(ax?1.05:2.45),1.6+y,y-.2);CAPC=null}
 let PV=null,parkNear=new Set(),plx=1e9,plz=1e9,plt=0,parkDirty=false;
-function buildParked(V,paint){const far=(()=>{if(!THREE.Matrix3)return null;const W=new THREE.Color(1,1,1),D=new THREE.Color(.11,.12,.14),T=new THREE.Color(.08,.08,.09),L=[];
-    const M=(x,y,z,sx,sy,sz,rz=0)=>new THREE.Matrix4().compose(new V3(x,y,z),new Q4().setFromEuler(new THREE.Euler(0,0,rz)),new V3(sx,sy,sz));
-    L.push([BOX,M(0,.66,0,1.84,.62,4.5),W],[BOX,M(0,1.2,-.2,1.62,.55,2.4),D]);for(const z of[1.4,-1.4])L.push([WG.cyl6,M(0,.34,z,.68,1.76,.68,PI/2),T]);
-    return bakeMeshes(L.map(([g,m,c])=>[g.index||g.attributes?g:g,m,c]).filter(x=>x[0].attributes))})();
-  const mFar=wStd({vertexColors:true,roughness:.35,metalness:.45}),mNear=wStd({vertexColors:true,roughness:.32,metalness:.4});let NEAR=null;
+function farCar(D,white){const n=D.n,q=D.q.map(c=>white&&Math.abs(c[0]-.102)<.002&&Math.abs(c[2]-.125)<.002?[1,1,1]:c),P=new Int16Array(txU8(D.p).buffer),M=new Int8Array(txU8(D.m).buffer),C=txU8(D.c),I=new Uint16Array(txU8(D.i).buffer),p=new Float32Array(n*3),c=new Float32Array(n*3),m=new Float32Array(n*3);
+  for(let i=0;i<n*3;i++){p[i]=P[i]/12000;m[i]=M[i]/127;c[i]=q[C[i/3|0]][i%3]}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(m,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setIndex(new THREE.BufferAttribute(I,1));g.computeBoundingSphere();return g}
+function buildParked(V,paint){const MID=THREE.Matrix3?FCAR.map(D=>farCar(D)):[],far=MID.length?farCar(FCAR[0],true):null;/* white paint: the city's parked cars get theirs from the instance */
+  const mFar=wStd({vertexColors:true,roughness:.32,metalness:.4}),mNear=wStd({vertexColors:true,roughness:.32,metalness:.4});let NEAR=null;
   if(far&&V.every(Boolean))NEAR=V.map(g=>{const im=new THREE.InstancedMesh(g,mNear,40);im.count=0;im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;scene.add(im);return im});
-  PV={far,mFar,NEAR,paint,ZERO:new THREE.Matrix4().compose(new V3(),new Q4(),new V3(0,0,0))};worldBoot()}
+  PV={far,MID,mFar,NEAR,paint,ZERO:new THREE.Matrix4().compose(new V3(),new Q4(),new V3(0,0,0))};worldBoot()}
 function flushCars(C,list){C.cars=list;if(!PV||!PV.far||!list.length)return;const im=new THREE.InstancedMesh(PV.far.clone(),PV.mFar,list.length);let cx=0,cz=0;
   list.forEach((c,i)=>{c.m=new THREE.Matrix4().compose(new V3(c.x,c.y,c.z),new Q4().setFromEuler(new THREE.Euler(0,c.ry,0)),new V3(1,1,1));im.setMatrixAt(i,c.m);im.setColorAt(i,new THREE.Color(PV.paint[c.v]));c.im=im;c.ci=i;cx+=c.x;cz+=c.z});
   cx/=list.length;cz/=list.length;let r=0;for(const c of list)r=Math.max(r,Math.hypot(c.x-cx,c.z-cz)+3);if(THREE.Sphere){im.geometry.boundingSphere=new THREE.Sphere(new V3(cx,1,cz),r+Math.max(...list.map(c=>Math.abs(c.y-1))));im.frustumCulled=true}

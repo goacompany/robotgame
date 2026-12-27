@@ -120,7 +120,9 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   if(P.psT>time)dmg*=.5;dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);
   // super charges from damage dealt (not from the super itself)
   if(kind!=='chip')try{panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!!(A.H&&A.H.BLD&&A.H.BLD.c>.8),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot')chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
-  try{const amt=kind==='chip'?14:dmg;sparkHit(hx??P.pos.x,hy??P.pos.y+2*T.H.HSC,hz??P.pos.z,dir,amt,A)}catch(e){}
+  try{const amt=kind==='chip'?14:dmg;const s=T.H.HSC;let x=hx??P.pos.x,y=hy??P.pos.y+2*s,z=hz??P.pos.z;
+    if(HITFX!=='fire'&&P.mode==='robot'){/* the sparks come off the body that is hit: its near side, not the air before it */const l=clamp((x-P.pos.x)*dir.z-(z-P.pos.z)*dir.x,-.6*s,.6*s),h=Math.hypot(dir.x,dir.z)||1;x=P.pos.x+(-dir.x*.6*s+dir.z*l)/h;z=P.pos.z+(-dir.z*.6*s-dir.x*l)/h}
+    sparkHit(x,y,z,dir,amt,A)}catch(e){}
   if(P.hp<=0&&!P.exploded&&!(P.deathT>0))P.deathT=.5;
   if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);balStomp(A,T);return true}
   if(kind==='conc'&&P.state!=='stun'&&!(P.conc>0)){if(time<(P.concT||0))kind='heavy';else P.concT=time+(toPl?3:7)}// just freed from the concrete: the next rounds only stagger, nobody is frozen for good

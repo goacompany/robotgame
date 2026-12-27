@@ -1,13 +1,20 @@
 // ---------- impact sparks, death explosions ----------
 function sparks2(x,y,z,dx,dy,dz,n,sp,spread){fxSparks(x,y,z,dx,dy,dz,n,sp,spread)}
-// a hit. Fire belongs to what is shot (HITFX 'fire', set by updShots): hot flash, sparks, embers and smoke. A fist or a foot only knocks a few sparks off the
-// metal, a blade throws a thin fan of them the way it cuts, and in the hands of a hold (HITFX 'none') there is nothing at all.
+// a hit. Fire belongs to what is shot (HITFX 'fire', set by updShots): hot flash, sparks, embers and smoke. Fists, feet and blades throw hard sparks, metal on
+// metal, without any flame: a crown of them round a fist (book 'hit'), a grinder's stream the way a blade cuts (book 'cut'), and glowing drops that bounce; and in the hands of a hold (HITFX 'none') there is nothing at all.
 let HITFX=null;
 function hitFx(k,fn){const o=HITFX;HITFX=k;try{return fn()}finally{HITFX=o}}
 function sparkHit(x,y,z,dir,amt,A){if(HITFX==='none')return;
-  if(HITFX==='fire'){const n=Math.min(80,12+amt*.6|0);sparks2(x,y,z,-dir.x*.7,.35,-dir.z*.7,n,8+amt*.07,.9);fxHit(x,y,z,.8+Math.min(1.8,amt*.018));if(amt>30){fxEmbers(x,y,z,.6,6,1.5);fxSmoke(x,y,z,.7+amt*.008,.9,{a:.38,v:[-dir.x*2,.8,-dir.z*2]});fxLight(x,y,z,2.2,.14,26)}return}
-  const P=A&&A.P;if(P&&A.H.BLD&&A.H.BLD.c>.8&&/^atk[HSA]$/.test(P.state)){const d=P.mv==='slashDown',e=d?0:-(P.ms||1);fxSparks(x,y,z,dir.z*e-dir.x*.2,d?-.7:.12,-dir.x*e-dir.z*.2,Math.min(26,10+amt*.12),17,.15,.02);return}
-  fxSparks(x,y,z,-dir.x*.45,.3,-dir.z*.45,Math.min(18,7+amt*.12),7,.75,.022)}
+  if(HITFX==='fire'){const n=Math.min(80,12+amt*.6|0);sparks2(x,y,z,-dir.x*.7,.35,-dir.z*.7,n,8+amt*.07,.9);fxHit(x,y,z,.8+Math.min(1.8,amt*.018));if(amt>30){fxEmbers(x,y,z,.6,6,1.5);fxWhite(x,y,z,.7+amt*.008,1.2,{a:.28,v:[-dir.x*2,.8,-dir.z*2]});fxThreads(x,y,z,3,7,-dir.x*3,-dir.z*3);fxLight(x,y,z,2.2,.14,26)}return}
+  const P=A&&A.P;if(P&&A.H.BLD&&A.H.BLD.c>.8&&/^atk[HSA]$/.test(P.state)){const d=P.mv==='slashDown'||P.mv==='cleave'||P.mv==='airSlam',st=P.mv==='heart',e=d||st?0:-(P.ms||1);meleeSparks(x,y,z,dir.z*e-dir.x*(st?1:.3),d?-.8:.15,-dir.x*e-dir.z*(st?1:.3),amt,true);return}
+  meleeSparks(x,y,z,-dir.x*.5,.35,-dir.z*.5,amt,false)}
+// (dx,dy,dz): the way the stream goes
+function meleeSparks(x,y,z,dx,dy,dz,amt,cut){const q=clamp(amt/90,.18,1.25),l=Math.hypot(dx,dy,dz)||1,gy=groundAt(x,z,y+1);dx/=l;dy/=l;dz/=l;
+  if(cut){const s=2.2+2.3*q;for(let k=0;k<(q>.5?3:2);k++){const j=k===2?-1:1,m=s*(k===2?.55:1-.2*k),D=[dx*j+fxR(-.12,.12)*k,dy*j+.14*k,dz*j+fxR(-.12,.12)*k],n=Math.hypot(...D);for(let i=0;i<3;i++)D[i]/=n;fxAdd('cut',x+D[0]*m*.95,y+D[1]*m*.95,z+D[2]*m*.95,m,.42+.08*k,{dir:D,e:1.15,f:[2,15],wait:.035*k})}
+    fxSparks(x,y,z,dx,dy+.1,dz,70*q+14,27,.2,.032);fxSparks(x,y,z,-dx*.5,.4,-dz*.5,22*q+4,11,.7,.026)}
+  else{fxAdd('hit',x,y,z,1.9+2.2*q,.45,{e:1.1,f:[3,15]});if(q>.5)fxAdd('hit',x,y+.2,z,1.3+1.2*q,.4,{e:1.1,f:[3,15],wait:.05});fxSparks(x,y,z,dx*.6,dy*.6,dz*.6,58*q+10,17,.95,.032)}
+  for(let k=fxQ(3+13*q);k>0;k--)fxSpark(x,y,z,dx*fxR(1,9)+fxR(-5,5),fxR(2,8),dz*fxR(1,9)+fxR(-5,5),fxR(.8,1.7),fxR(.04,.07),{gy,g:22,d:.3});
+  if(q>.3)fxLight(x-dx*.5,y+.4,z-dz*.5,1.3+q,.13,24,0xffd2a0)}
 let exLight=null;const _exV=new V3();
 // smoke (or fire) at a place with a speed; sz its size when it is fully open
 function exSprite(x,y,z,vx,vy,vz,sz,life,smoke){return smoke?fxSmoke(x,y,z,sz*.95,life*1.25,{v:[vx,vy,vz]}):fxAdd('boom',x,y,z,sz*.75,life*2.2,{v:[vx,vy,vz]})}
@@ -30,7 +37,7 @@ function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE
     for(const k of['body','limb']){const o=new THREE.Mesh(stdGeo(k),stumpMat());o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}bitInit();for(const B of BITS)B.o.visible=true;/* torn joints and machine parts (14a) */
     return tmp}catch(e){return new THREE.Group()}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
-  fxBlast(x,y,z,6.3*sc);
+  fxBlast(x,y,z,6.3*sc);fxThreads(x,y,z,7,13);
   const PL=FIGHTERS[0];if(PL)shake=Math.max(shake,Math.max(.1,.45-PL.P.pos.distanceTo(_exV.set(x,y,z))/60))}
 // a destroyed robot blows apart: fireball, scorched hull, panels and limbs thrown off, burns for a while
 function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.exploded=true;P.burnT=5;

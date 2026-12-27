@@ -209,6 +209,12 @@ Checked old against new in one frozen frame, transforming, turned back, settled:
 **V386, limbs that were cut off are drawn in groups too.** `sever` (`14`) gives a limb groups of its own (`rbAdd` with `half`), 3 to 36 draw calls fewer per limb. A loose body (limb or half) that has not stirred for 90 frames is no longer worked out each frame (`rbQuiet`, `20d`).
 Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by at most 5 of 255.
 
+**V397, film sparks, white smoke, no part of a robot hidden, real cars in the distance.**
+- Sparks of fists and blades are two more flip-books (`hit`, `cut`; `tools/fx-blender/sparks.py`, Blender Cycles, `12a4`) with bouncing glowing drops (`meleeSparks`). No flame and no fireball; they start at the near side of the body that is hit.
+- White smoke (`fxWhite`, `fxThreads`, `fxWisp`): barrels after a shot, where a shell bursts, threads behind flying pieces, torn limbs, and a thin wisp from a robot under 35 % health. Never at fists, blades or holds. A cloud that would cover much of the picture fades.
+- `robotLod` used to switch off small parts from a distance (wheels' rims, waist, head, arms). It now hides nothing. At low resolution the thin dark joints fell between the pixels and plates seemed to float: the picture is drawn finer (pixel ratio 1.75 instead of 1.35 in the standard setting), and the governor still lowers it on a slow device.
+- The box that stood for an ordinary car beyond 55 m is gone: `04a` holds the five cars with 4,160 triangles each (`tools/far-car-blender`), closed by a hull under the skin.
+
 **V396, no explosions from fists, blades and holds.** Every blow used to set off the fireball, flash, embers and smoke of a cannon shell (`sparkHit`), at the hands in a hold too.
 - Fire now belongs to shots only (`HITFX` `'fire'`, set in `updShots`). Fists and feet knock off a few small sparks, blades throw a thin fan along the cut, holds (`'none'`) show nothing at the hands.
 - Gone: sparks from a blade that hits nothing, the ring of fire of the jumping strike, the fireball and flash at a severed limb, fire along a body cut in half, smoke at a lost panel. The explosion of a destroyed robot is unchanged.

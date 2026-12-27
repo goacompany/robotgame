@@ -87,7 +87,7 @@ function stumpLive(S,dt,vis,live){S.t+=dt;S.m.userData.u.h.value=S.heat*(.62*Mat
   S.next=(live?.10:.3)+Math.random()*(live?.55:1.1)*(S.t<2?.4:1);cabTip(S,_cu2);const r=Math.random();
   if(r<.42){S.g.localToWorld(_cu1.set(fxR(-.14,.14),.2,fxR(-.14,.14)));fxArc(_cu2,_cu1,.014);fxSparks(_cu2.x,_cu2.y,_cu2.z,0,.15,0,6,4,1,.02);if(Math.random()<.4)try{bnoise(.05,.06,7000,4);tone(1800+Math.random()*900,.04,'square',.015,600)}catch(e){}}
   else if(r<.7)fxOil(_cu2.x,_cu2.y,_cu2.z,0,-.2,0,1,1.5);
-  else if(S.t<9)fxAdd('puff',_cu2.x,_cu2.y,_cu2.z,.34*S.s,1.3,{v:[fxR(-.2,.2),.7,fxR(-.2,.2)],a:.34,c:[.16,.155,.15]})}
+  else if(S.t<9)fxWhite(_cu2.x,_cu2.y,_cu2.z,.34*S.s,1.3,{v:[fxR(-.2,.2),.7,fxR(-.2,.2)],a:.28})}
 function stumpTick(F,dt){const H=F.H;if(!H.STUMPS||!H.STUMPS.length)return;for(const S of H.STUMPS)stumpLive(S,dt,H.root.visible&&F.P.mode==='robot',F.P.hp>0)}
 // ---- the limb that was cut off: a rigid body on its outermost points; it hits the ground, rolls out, and lies there smoking ----
 function limbBody(d){const g=d.g,P=[],v=new V3(),c=new V3();g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert(),M=new THREE.Matrix4(),sc=g.scale.x;let n=0;const all=[];
@@ -106,7 +106,7 @@ function limbStep(d,dt){const B=d.B,g=d.g,v=d.v,w=d.w,n=Math.max(1,Math.min(4,Ma
       if(v.length()<.55&&a<.7)B.q+=h;else B.q=0;if(B.q>.22){d.land=0;v.set(0,0,0);w.set(0,0,0)}}}
   d.ht=(d.ht||0)-dt;g.position.copy(B.x).sub(_lb3.copy(B.c).applyQuaternion(g.quaternion))}
 function limbTick(d,dt){const S=d.S;if(d.land<0&&d.t<6)limbStep(d,dt);else if(d.land<0)d.land=0;else d.land+=dt;
-  if(d.land<0&&d.t<1.6&&(d.sm=(d.sm||0)-dt)<=0){d.sm=.045;S.g.getWorldPosition(_cu0);fxAdd('puff',_cu0.x,_cu0.y,_cu0.z,.42*S.s,fxR(.7,1.2),{v:[d.v.x*.15,.5,d.v.z*.15],a:.42,c:[.15,.145,.14]});fxSparks(_cu0.x,_cu0.y,_cu0.z,-d.v.x*.03,.1,-d.v.z*.03,2,5,.8,.024)}
+  if(d.land<0&&d.t<1.6&&(d.sm=(d.sm||0)-dt)<=0){d.sm=.045;S.g.getWorldPosition(_cu0);fxWhite(_cu0.x,_cu0.y,_cu0.z,.42*S.s,fxR(.7,1.2),{v:[d.v.x*.15,.5,d.v.z*.15],a:.3});fxSparks(_cu0.x,_cu0.y,_cu0.z,-d.v.x*.03,.1,-d.v.z*.03,2,5,.8,.024)}
   stumpLive(S,dt,true,false);
   // it lies there; it goes when nobody looks, or in the end anyway
   if(d.land>7&&!d.end){_cu0.copy(d.g.position).project(camera);if(Math.abs(_cu0.x)>1.15||_cu0.z>1||d.land>16)d.end=1e-3}
