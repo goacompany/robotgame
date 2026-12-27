@@ -61,7 +61,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     const k=1-Math.exp(-(onG?(P.tfMo>0?1.7+(1.4-P.tfMo)*4:11):3.5)*dt),dx=mag>.1?inp.x/inp.mag:0,dz=mag>.1?inp.z/inp.mag:0;
     P.vel.x=lerp(P.vel.x,dx*ts,k);P.vel.z=lerp(P.vel.z,dz*ts,k);
     F.back=false;if(mag>.1&&G.free&&F.isPlayer){const cf=-Math.sin(camYawV),cz=-Math.cos(camYawV),ff=fwd(F);if(dx*cf+dz*cz<-.45&&ff.x*cf+ff.z*cz>.35)F.back=true}
-    if(mag>.1&&!G.free&&O.P.hp>0){const ex=O.P.pos.x-P.pos.x,ez=O.P.pos.z-P.pos.z,ed=Math.hypot(ex,ez);if(ed<30&&(dx*ex+dz*ez)/(ed||1)<-.45){F.back=true}}
+    if(mag>.1&&!G.free&&O.P.hp>0){const ex=O.P.pos.x-P.pos.x,ez=O.P.pos.z-P.pos.z,ed=Math.hypot(ex,ez);if(ed<30&&(dx*ex+dz*ez)/(ed||1)<-.45&&!(F.isAI&&F.ai.run>time)){F.back=true}}
     if(F.back){const kb=Math.pow(.985,dt*60);P.vel.x*=kb;P.vel.z*=kb;if(!G.free&&!gunFace(F,dt,mag,dx,dz))P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),10*dt)}
     else if(gunFace(F,dt,mag,dx,dz));else if(mag>.1)P.face=lerpAng(P.face,Math.atan2(dx,dz),(onG?12:6)*dt);
     if(live){
@@ -72,15 +72,15 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
           if(inp.b&&P.K>.9&&!(P.armLost>1)&&!legArm(F)){P.can=!P.can;if(F.isPlayer)$('bB').classList.toggle('on2',P.can);sfx.cannon()}
           if(P.can&&(inp.a||inp.ah)&&nearPunch(F)){P.can=false;if(F.isPlayer)$('bB').classList.toggle('on2',false);sfx.cannon();startA(F)}
           else if(P.can){if(P.trig>0&&P.fcd<=0&&gunReady(F)){P.trig=0;if(!gunFoe(F))faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
-          else if(inp.a&&!(P.armLost>1))startA(F)}
+          else if(inp.a&&(!(P.armLost>1)||kickOnly(F)))startA(F)}
         else{
         if(inp.b&&P.K>.9)setWeapon(F,'blade');else if(inp.s&&P.K>.9)setWeapon(F,'gun');
         if(P.gun)cgunFire(F);
-        else if(inp.a&&!(P.armLost>1))startA(F)}}
+        else if(inp.a&&(!(P.armLost>1)||kickOnly(F)))startA(F)}}
       else{
         if(inp.b&&P.K>.9&&onG){P.state='guard';P.st=0;sfx.cannon()}
         else if(inp.s&&P.K>.9)startUlt(F)
-        else if(inp.a&&!(P.armLost>1))startA(F)}}}
+        else if(inp.a&&(!(P.armLost>1)||kickOnly(F)))startA(F)}}}
   P.fcd-=dt;P.fireT-=dt;P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt);for(const q of[1,-1])P.rec[q]=Math.max(0,P.rec[q]-dt*7)}
 function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=G.state==='fight'&&P.hp>0;
   if(P.conc>0){P.conc-=dt;live=false;P.carSpd=0;if(P.conc<=0){P.conc=0;P.inv=.5;crustBurst(F)}}

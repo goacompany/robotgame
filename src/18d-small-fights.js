@@ -18,7 +18,7 @@ const balExec=T=>G.squadBattle&&T.isPlayer?0:T.S.hp*.5/Math.max(1,T.S.hpx||1),ba
 function balHit(A,T,kind){const P=T.P;P.stN=0;if(!G.squadBattle||!A.isPlayer||T.isPlayer||P.held||P.psT>time||!(kind==='light'||kind==='heavy'||kind==='down')||P.mode!=='robot'||P.K<.95||P.conc>0||P.emb||P.rid||P.armLost>1||P.hp<=0)return;
   P.cnN=time-(P.cnT||-9)<4.5?(P.cnN||0)+1:1;P.cnT=time;const[c,g]=BAL.cnt[BAL.n];if(kind==='down'||P.cnN<2||time-(P.cnL||-99)<g||T.ai.ranged||Math.random()>c*(T.H.MIX?.45:1))return;
   P.kb=0;if(P.state==='hurt'){P.state='move';P.st=0}balUp(T,T.H.MIX?1:1.7)}
-function balUp(T,t){const P=T.P;P.cnL=time;P.cnN=0;P.psT=time+t;T.ai.mode='approach';T.ai.think=.8;SQT.e=T;
+function balUp(T,t){const P=T.P;P.cnL=time;P.cnN=0;P.psT=time+t;SQT.e=T;aiUp(T);
   const s=T.H.HSC,g0=(P.gy||0)+.05;fxDust(P.pos.x,g0,P.pos.z,3.2,.7);sparks2(P.pos.x,P.pos.y+3*s,P.pos.z,0,.7,0,16,9,.8);try{clank(150,0,.2);clank(230,.05,.14)}catch(e){}}
 // trodden on twice he throws the foot off and gets up: nobody is kept on the ground to the end
 function balStomp(A,T){const P=T.P;if(P.hp<=0||!G.squadBattle||!A.isPlayer||P.armLost>1&&P.legLost>1||(P.stN=(P.stN||0)+1)<2)return;

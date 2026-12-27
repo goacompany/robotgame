@@ -22,7 +22,7 @@ function makeFighter(type){const H=makeHero(type);H.root.rotation.order='YXZ';
   const F={type,kit:type==='mixer'?'mixer':'speed',H,isPlayer:false,S:STATS[type],ATK:type==='mixer'?ATK_M:ATK_S,
     P:{pos:new V3(),vel:new V3(),vy:0,face:0,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,ph:0,wasAir:false,
        can:false,blade:false,fcd:0,fireT:0,side:1,ucd:0,rec:{1:0,'-1':0},bCd:0,hp:STATS[type].hp,lag:STATS[type].hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,hurtT:.3,ramCd:0},
-    T:{},hyCur:H.HIP,prevK:1,inp:{x:0,z:0,mag:0,a:0,ah:false,b:0,j:0,t:0,s:0,boost:false},ai:{think:0,strafe:1,mode:'approach'}};
+    T:{},hyCur:H.HIP,prevK:1,inp:{x:0,z:0,mag:0,a:0,ah:false,b:0,j:0,t:0,s:0,boost:false},ai:{strafe:1}};
   const cr=makeCrust();
   F.crust=cr;FIGHTERS.push(F);return F}
 function opponentsOf(F){
