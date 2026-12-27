@@ -314,7 +314,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     offM.compose(pp,pq,ps);(p.off||(p.off=new THREE.Matrix4())).copy(offM);p.g.matrix.multiplyMatrices(invR,p.bone.matrixWorld).multiply(offM);p.g.matrixWorldNeedsUpdate=true}
   // smaller robot body, same car: the panels keep their real car size on the robot (only the frame under them is scaled)
   if(rf!==1){_hC.makeScale(1/rf,1/rf,1/rf);for(const p of parts)if(!p.rig&&!p.skip)p.g.matrix.multiply(_hC)}
-  if(K>0&&K<1&&!TC)gcParts(H,K);if(TC){TFCX.rods(F,H,TC,K);F.tcOn=1}else if(F.tcOn){F.tcOn=0;TFCX.rest(H)}
+  if(K>0&&K<1&&!TC)gcParts(H,K);if(TC){TFCX.links(F,H,TC,K);F.tcOn=1}else if(F.tcOn){F.tcOn=0;TFCX.linksOff(H)}
   // rigid riders (slabshot): carried by another part or a bone with their exact truck-mode relation, optionally swinging on a hinge
   for(let pass=0;pass<2;pass++)for(const p of parts)if(p.rig&&!(TC&&TFCX.own(H,TC).ok.has(p))){const r=p.rig;if(r.part)_hA.copy(r.part.g.matrix);else if(i+1===NK&&p.name&&p.name.startsWith('frameA')){const o=r.bone,r0=H.keyR(o,i);_aq.setFromEuler(_e0.set(r0[0],r0[1],r0[2])).slerp(_q2.set(0,0,0,1),t);_shM.compose(o.position,_aq,o.scale);_hA.multiplyMatrices(invR,o.parent.matrixWorld).multiply(_shM).premultiply(_shT.makeTranslation(0,.012*t,.025*t))}else _hA.multiplyMatrices(invR,r.bone.matrixWorld);
     if(r.t){const u=ss(r.t.a,r.t.b,K);_hA.multiply(_hB.makeTranslation(r.t.v.x*u,r.t.v.y*u,r.t.v.z*u))}
