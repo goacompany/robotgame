@@ -25,18 +25,18 @@ function fxWarmup(){try{if(!exLight){exLight=new THREE.PointLight(0xffa040,0,60,
   const c=camera.position,f=new V3();camera.getWorldDirection(f);const x=c.x+f.x*6,y=c.y+f.y*6,z=c.z+f.z*6;
   for(const b in FXK)fxAdd(b,x,y,z,.01,9);fxSpark(x,y,z,0,0,0,9,.001,{g:0,gy:-1e4});fxTick(.001);fxDraw();chipInit()}catch(e){}}
 // every shader variant the fight can need (dented = vertex colours, cut in half = clipping plane, both) on tiny hidden boxes: compiled in the
-// background and drawn once (bootWarm), so no frame ever waits for a shader compile during play
-function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE.Group(),geo=new THREE.BoxGeometry(.01,.01,.01),pl=new THREE.Plane(new V3(0,1,0),0),seen=new Set();
+// background and drawn once (job 'fx', 21c), so no frame ever waits for a shader compile during play. Made in small steps, as a fight may be going on
+function*fxVariants(tmp){try{renderer.localClippingEnabled=true;const geo=new THREE.BoxGeometry(.01,.01,.01),pl=new THREE.Plane(new V3(0,1,0),0),seen=new Set();
     geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3));
     const add=m=>{const o=new THREE.Mesh(geo,m);o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)};
-    for(const k in ALL){scorchPrep(ALL[k].H);for(const d of ALL[k].H.SCM.values())add(d)}
-    for(const k in ALL)ALL[k].H.root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m||seen.has(m)||!m.clone)continue;seen.add(m);
-      const vc=dentMat(m);add(vc);
-      for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl,pl];c.side=THREE.DoubleSide;add(redetail(c))}}});
+    for(const k in ALL){scorchPrep(ALL[k].H);for(const d of ALL[k].H.SCM.values())add(d);yield}
+    const MS=[];for(const k in ALL){ALL[k].H.root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m||seen.has(m)||!m.clone)continue;seen.add(m);MS.push(m)}});yield}
+    for(const m of MS){const vc=dentMat(m);add(vc);
+      for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl,pl];c.side=THREE.DoubleSide;add(redetail(c))}yield}
     // and the same for parts that are drawn in groups (20d)
-    for(const B of RB.F.values())if(!B.half)for(const P of B.P)for(const m of[P.m,P.dm]){if(!m||seen.has(P.stub.id+m.uuid))continue;seen.add(P.stub.id+m.uuid);const c=m.clone();c.clippingPlanes=[pl,pl];c.side=THREE.DoubleSide;const o=rbProxy(B,rbMat(redetail(c)),P.stub,false);RB.G.remove(o);o.visible=true;o.frustumCulled=false;tmp.add(o)}
+    for(const B of RB.F.values())if(!B.half)for(const P of B.P)for(const m of[P.m,P.dm]){if(!m||seen.has(P.stub.id+m.uuid))continue;seen.add(P.stub.id+m.uuid);const c=m.clone();c.clippingPlanes=[pl,pl];c.side=THREE.DoubleSide;const o=rbProxy(B,rbMat(redetail(c)),P.stub,false);RB.G.remove(o);o.visible=true;o.frustumCulled=false;tmp.add(o);yield}
     for(const k of['body','limb']){const o=new THREE.Mesh(stdGeo(k),stumpMat());o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}bitInit();for(const B of BITS)B.o.visible=true;/* torn joints and machine parts (14a) */
-    return tmp}catch(e){return new THREE.Group()}}
+    }catch(e){console.warn('fx',e)}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
   fxBlast(x,y,z,6.3*sc);fxThreads(x,y,z,7,13);
   const PL=FIGHTERS[0];if(PL)shake=Math.max(shake,Math.max(.1,.45-PL.P.pos.distanceTo(_exV.set(x,y,z))/60))}

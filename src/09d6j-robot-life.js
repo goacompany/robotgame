@@ -74,9 +74,9 @@ function*prPlan(q){const t0=performance.now(),D=bcData(),T=RLF.T,P=RLF.P,K={};le
       lay1=(n,x,z,a,g=0)=>{const t=T[K[n]],b=box(x,z,a,t.w+g,t.d+g),C=Math.cos(a),S=Math.sin(a);set(n,x-(t.ox*C+t.oz*S),z-(-t.ox*S+t.oz*C),a);keep(b,x,z);O.push(b)};
     if(zn==='park'){if(K.b288!==undefined&&rnd()<.6&&free(O,X,Z,A,26,26,8,8))lay1('b288',X,Z,A,8);continue}
     // a group of n like pieces in a row (pitch p, piece w x d), its long side along the block; nearest to the middle of the yard first
-    const group=(n,k,p,gap,au=0,av=0)=>{const t=T[K[n]];if(!t)return false;for(const m of k)for(const tu of[0,1]){const w=t.w,d=p*(m-1)+t.d,hu=(tu?d:w)/2,hv=(tu?w:d)/2,a=A+tu*PI/2,mu=W/2-21-hu,mv=H/2-21-hv;if(mu<0||mv<0)continue;const C=[];
-        for(let u=-Math.floor(mu/8);u*8<=mu;u++)for(let v=-Math.floor(mv/8);v*8<=mv;v++)C.push([u*8,v*8,Math.hypot(u*8-au,v*8-av)]);C.sort((e,f)=>e[2]-f[2]);
-        for(const [u,v] of C){const [x,z]=IW(u,v);if(!free(O,x,z,a,w,d,gap,9))continue;const ca=Math.cos(a),sa=Math.sin(a);for(let i=0;i<m;i++){const o=(i-(m-1)/2)*p;lay1(n,x+o*sa,z+o*ca,a)}return true}}return false};
+    const NR=new Map(),near=(au,av)=>{const k=au+','+av;let C=NR.get(k);if(!C){NR.set(k,C=[]);for(let u=-Math.floor(W/16);u*16<=W;u++)for(let v=-Math.floor(H/16);v*16<=H;v++)C.push([u*8,v*8,Math.hypot(u*8-au,v*8-av)]);C.sort((e,f)=>e[2]-f[2])}return C},
+    group=(n,k,p,gap,au=0,av=0)=>{const t=T[K[n]];if(!t)return false;for(const m of k)for(const tu of[0,1]){const w=t.w,d=p*(m-1)+t.d,hu=(tu?d:w)/2,hv=(tu?w:d)/2,a=A+tu*PI/2,mu=W/2-21-hu,mv=H/2-21-hv;if(mu<0||mv<0)continue;const C=near(au,av),mu8=Math.floor(mu/8)*8,mv8=Math.floor(mv/8)*8;
+        for(const [u,v] of C){if(u>mu8||-u>mu8||v>mv8||-v>mv8)continue;const [x,z]=IW(u,v);if(!free(O,x,z,a,w,d,gap,9))continue;const ca=Math.cos(a),sa=Math.sin(a);for(let i=0;i<m;i++){const o=(i-(m-1)/2)*p;lay1(n,x+o*sa,z+o*ca,a)}return true}}return false};
     // a plant: two to four groups, the first in the middle of the yard, the others about
     if(C.big){const L=[['b287',[4,3,2],10.7],['b284',[1],0],['b287',[3,2],10.7],['b289',[1],0]],n=2+Math.floor(rnd()*3);if(rnd()<.4)L.unshift(...L.splice(1,1));L.push(['b287',[2,1],10.7],['b284',[1],0]);let m=0;for(const e of L)if(m<n&&group(...e,14,m?(rnd()-.5)*W*.6:0,m?(rnd()-.5)*H*.6:0))m++;continue}
     const r=rnd();if(r<.75)group('b287',r<.35?[4,3,2]:[3,2],10.7,14);if(r<.3||r>.75)group('b284',[1],0,14);if(rnd()<.3)group('b289',[1],0,14)}

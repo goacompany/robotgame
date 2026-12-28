@@ -153,7 +153,9 @@ OW2.make=function*(){yield*shConcGen();const G=new THREE.Group();G.visible=false
   const DM=new Map(),DIS=[],dist=(k,o)=>{const q=k*100+o;let D=DM.get(q);if(!D){const g=WG[k];D={k,o,t:SD[o].t,T:DT[SD[o].t],a:g.a,x:cx,z:cz,E:k%2?SD[o].E:0,U:g.U,SU:g.SU,V:VL,SV,W:g.W,I:g.I,C:new Map()};DM.set(q,D);DIS.push(D)}return D};
   // the blocks. bad ground (shafts, canals, landmarks) cuts one down to the largest rectangle left
   const bad=(x,z)=>nearX0(x,z,8)||inShaft(x,z,9),INS=w=>w===90?25:w===70?20:w===76?10:w?4:2,
-    fit=(g,a,b,c,d)=>{const n=Math.max(2,Math.round((b-a)/15)),m=Math.max(2,Math.round((d-c)/15)),B=[];let any=false;for(let i=0;i<n;i++){B.push([]);for(let j=0;j<m;j++){let q=false;for(let e=0;e<2&&!q;e++)for(let f=0;f<2;f++){const p=g.W(lerp(a,b,(i+e)/n),lerp(c,d,(j+f)/m));if(bad(p[0],p[1])){q=true;break}}B[i].push(q);any=any||q}}
+    // nothing bad within reach of the whole block: as a rule
+    clean=(g,a,b,c,d)=>{const p=g.W((a+b)/2,(c+d)/2),r=Math.hypot(b-a,d-c)/2+1;return r<T-20&&!nearX0(p[0],p[1],8+r)&&!inShaft(p[0],p[1],9+r)},
+    fit=(g,a,b,c,d)=>{if(clean(g,a,b,c,d))return[a,b,c,d];const n=Math.max(2,Math.round((b-a)/15)),m=Math.max(2,Math.round((d-c)/15)),B=[];let any=false;for(let i=0;i<n;i++){B.push([]);for(let j=0;j<m;j++){let q=false;for(let e=0;e<2&&!q;e++)for(let f=0;f<2;f++){const p=g.W(lerp(a,b,(i+e)/n),lerp(c,d,(j+f)/m));if(bad(p[0],p[1])){q=true;break}}B[i].push(q);any=any||q}}
       if(!any)return[a,b,c,d];let S=0,R=null;for(let j0=0;j0<m;j0++){const ok=B.map(()=>true);for(let j1=j0;j1<m;j1++){let r=0;for(let i=0;i<=n;i++){if(i<n)ok[i]=ok[i]&&!B[i][j1];if(i<n&&ok[i]){r++;const w=r*(b-a)/n,h=(j1-j0+1)*(d-c)/m;if(w>=52&&h>=52&&w*h>S){S=w*h;R=[lerp(a,b,(i-r+1)/n),lerp(a,b,(i+1)/n),lerp(c,d,j0/m),lerp(c,d,(j1+1)/m)]}}else r=0}}}return R};
   const ex=(g,l,j)=>l===g.c0||Math.abs(g.U[l])+g.SU[l]/2+45<=seam(VL[j]+SV[j]/2);// does line l run through row j?
   for(const g of WG){yield;const F=g.F=new Map(),n=VL.length-1,NU=g.U.length-1,at=(i,j)=>F.get(i*1000+j);

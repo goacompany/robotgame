@@ -101,6 +101,32 @@ function* rbBuild(B){B.H.root.updateMatrixWorld(true);
   for(const S of B.S){for(const r of S.L)r.sx=null;const G=yield* rbMerge(B,S,['position'],true);S.o.geometry=G;S.ok=true;S.o.frustumCulled=false;yield 2}
   B.ok=1;for(const P of B.P){for(const r of P.L)r.x=null;const G=yield* rbMerge(B,P,P.A,false);P.o.geometry=G;P.ok=true;P.o.frustumCulled=false;for(const r of P.L)r.g.dispose();/* off the graphics card; three.js puts it back should the part ever be drawn alone */yield 2}
   B.all=1}
+// The same work done beside the page, in a worker, while the menu or the entrance is up (rbAsk); where there is no worker the page does it itself as above.
+// rbCore is sent there as text, so it uses nothing from outside: rbSame and rbMerge in one, for M.L: {K: rbSrc, n, ix, w, i, hi, co, lo}
+function rbCore(M){let nv=0,ni=0;const D=M.L,X={},O=[];for(const q of D){for(const x of[q.hi,q.co,q.lo])if(x)ni+=x[1]-x[0];
+    const n=q.n,K=q.K.map(([,a,z])=>[new(a.BYTES_PER_ELEMENT===4?Uint32Array:a.BYTES_PER_ELEMENT===2?Uint16Array:Uint8Array)(a.buffer,a.byteOffset,a.length),z]);let s=1024;while(s<n*2)s*=2;
+    const H=new Uint32Array(n),T=new Int32Array(s).fill(-1),U=new Uint32Array(n),m=s-1,R=new Uint32Array(n);let w=0;
+    for(const [A,z] of K)for(let v=0,p=0;v<n;v++){let h=H[v];for(let c=0;c<z;c++)h=Math.imul(h^A[p++],0x9E3779B1)+0x7F4A7C15|0;H[v]=h^h>>>15}
+    for(let v=0;v<n;v++){const h=H[v];let i=(h^h>>>13)&m,e;for(;;){e=T[i];if(e<0)break;if(H[U[e]]===h){let same=true;for(let k=0;k<K.length&&same;k++){const A=K[k][0],z=K[k][1];for(let c=0,x=U[e]*z,y=v*z;c<z;c++)if(A[x+c]!==A[y+c]){same=false;break}}if(same)break}i=i+1&m}
+      if(e<0){e=w++;T[i]=e;U[e]=v}R[v]=e}
+    q.m=R;q.u=U.subarray(0,w);q.v=nv;nv+=w}
+  const I=nv<65536?new Uint16Array(ni):new Uint32Array(ni),V=new Uint16Array(nv);
+  for(const q of D){const u=q.u,n=u.length;for(const [k,a,z] of q.K){const x=X[k]||(X[k]=new a.constructor(nv*z));for(let i=0,p=q.v*z;i<n;i++)for(let c=0,s=u[i]*z;c<z;c++)x[p++]=a[s++]}V.fill(q.i,q.v,q.v+n);O.push({})}
+  let o=0;for(const s of['hi','co','lo'])D.forEach((q,e)=>{const x=q[s];if(!x)return;const a=q.ix,b=o,p=q.m,v=q.v,j=q.w?1:0;for(let i=x[0];i+2<x[1];i+=3){const A=p[a?a[i]:i],B=p[a?a[i+1+j]:i+1+j],C=p[a?a[i+2-j]:i+2-j];if(A===B||B===C||A===C)continue;I[o]=A+v;I[o+1]=B+v;I[o+2]=C+v;o+=3}O[e][s]=[b,o]});
+  return{X,V,I:o<ni?I.slice(0,o):I,O}}
+const RBW={t:0,w:null,bad:false,id:0,P:new Map()};
+function rbSend(m){if(!RBW.w)try{RBW.w=new Worker(URL.createObjectURL(new Blob(['const F='+rbCore+';onmessage=e=>{const r=F(e.data.m);postMessage({id:e.data.id,r},[...new Set([r.V.buffer,r.I.buffer,...Object.values(r.X).map(a=>a.buffer)])])}'],{type:'text/javascript'})));
+      const no=()=>{RBW.bad=true;for(const [,f] of RBW.P.values())f(new Error('worker'));RBW.P.clear()};RBW.w.onerror=no;RBW.w.onmessageerror=no;RBW.w.onmessage=e=>{const p=RBW.P.get(e.data.id);RBW.P.delete(e.data.id);if(p)p[0](e.data.r)}}catch(e){RBW.bad=true;return Promise.reject(e)}
+  return new Promise((a,b)=>{const id=++RBW.id;RBW.P.set(id,[a,b]);RBW.w.postMessage({id,m})})}
+function rbAsk(B){if(RBW.bad||B.all||B.gen||B.ask||B.half)return B.ask;return B.ask=(async()=>{try{const Q=[...B.S.map(S=>[S,['position'],true]),...B.P.map(P=>[P,P.A,false])],W=[];B.H.root.updateMatrixWorld(true);let t=performance.now();
+    for(const [q,N,sh] of Q){W.push(rbSend({L:q.L.map(r=>{const g=r.g,dr=g.drawRange,n=g.index?g.index.count:g.attributes.position.count,m=r.mech&&g.userData.mech;if(!sh){r.ds=dr.start;r.dc=dr.count;r.pv=g.attributes.position.version;if(!g.boundingSphere)g.computeBoundingSphere()}r.w=rbDet(r.o.matrixWorld.elements)<0;
+        return{K:rbSrc(r,N),n:g.attributes.position.count,ix:g.index?g.index.array:null,w:r.w,i:r.i,co:m?null:[Math.min(dr.start,n),Math.min(n,dr.start+dr.count)],hi:m&&!sh?[0,m[0]]:null,lo:m?[m[0],m[0]+m[1]]:null}})}));if(performance.now()-t>8){await ldBreath();t=performance.now()}}
+    const A=await Promise.all(W);if(B.all||B.gen)return;
+    const drop=function(){this.array=null};A.forEach((a,i)=>{const [q,N,sh]=Q[i],G=new THREE.BufferGeometry(),add=(k,x,z,nm)=>G.setAttribute(k,new THREE.BufferAttribute(x,z,nm).onUpload(drop));
+      for(const k of N){const b=q.L[0].g.attributes[k];add(k,a.X[k],b.itemSize,b.normalized)}if(a.X.rbDP)add('rbDP',a.X.rbDP,3);if(a.X.rbDN)add('rbDN',a.X.rbDN,3,true);add('skinIndex',a.V,1);G.setIndex(new THREE.BufferAttribute(a.I,1).onUpload(drop));G.boundingSphere=B.sp;
+      q.L.forEach((r,e)=>{if(sh)r.sx=a.O[e];else r.x=a.O[e]});q.o.geometry=G;q.ok=true;q.o.frustumCulled=false;if(!sh)for(const r of q.L)r.g.dispose()});B.ok=B.all=1}catch(e){}finally{B.ask=null}})()}
+// the groups of these robots (all of them without a list)
+const rbAskAll=L=>Promise.all([...RB.F.values()].filter(B=>!L||L.some(F=>F.H===B.H)).map(rbAsk));
 function rbOff(B,r){const s=r.on===2?r.d.s:r.i;r.on=0;r.o.layers.mask=r.k;B.a.fill(0,s*16,s*16+16)}
 function rbFree(B){for(const r of B.R)if(r.on)rbOff(B,r);rbDentFree(B);for(const P of[...B.P,...B.S]){P.o.visible=false;P.ok=false;if(P.o.geometry!==P.stub){P.o.geometry.dispose();P.o.geometry=P.stub}}B.ok=B.all=0;B.gen=null}
 const rbSeen=(o,R)=>{if(o===R)return true;if(!o)return false;if(o._rs===RB.st)return o._rv;o._rs=RB.st;return o._rv=o.visible&&rbSeen(o.parent,R)};
@@ -136,9 +162,9 @@ const rbAt=(o,x,y,z)=>{const m=o.matrixWorld.elements;m[12]=x;m[13]=y;m[14]=z};
 const rbChar=m=>{let p=RB.CM.get(m);if(!p)RB.CM.set(m,p=rbMat(m));return p};
 function rbDrop(k,B){rbFree(B);for(const o of[...B.P.map(P=>P.o),...B.S.map(S=>S.o),...[...B.D.values()].flatMap(D=>[D.sh,...[...D.M.values()].map(E=>E.o)])])if(o)RB.G.remove(o);if(B.t)B.t.dispose();RB.F.delete(k)}
 function rbStep(){RB.fr++;for(const [k,B] of RB.F)if(B.half&&!B.H.root.parent)rbDrop(k,B);if(!started||RB.hold)return;const t=performance.now();for(const B of RB.F.values()){if(!B.H.root.visible){if(B.ok||B.gen){if(++B.gone>900){rbFree(B);B.gone=0}}continue}B.gone=0;if(B.all)continue;
-    if(!B.gen)B.gen=rbBuild(B);while(performance.now()-t<4){const x=B.gen.next();if(x.done){B.gen=null;break}if(x.value===2)return/* its upload is enough for one frame */}if(performance.now()-t>=4)return}}
+    if(B.ask)continue;if(!B.gen)B.gen=rbBuild(B);while(performance.now()-t<4){const x=B.gen.next();if(x.done){B.gen=null;break}if(x.value===2)return/* its upload is enough for one frame */}if(performance.now()-t>=4)return}}
 // the groups of the robots that are about to fight, made while the entrance still covers the view: a portion of ms each; true when all are there
-function rbRush(ms){const t=performance.now();for(const B of RB.F.values()){if(B.all||!FIGHTERS.some(F=>F.H===B.H))continue;if(!B.gen)B.gen=rbBuild(B);for(;;){if(B.gen.next().done){B.gen=null;break}if(performance.now()-t>ms)return false}}return true}
+function rbRush(ms){const t=performance.now();for(const B of RB.F.values()){if(B.all||!FIGHTERS.some(F=>F.H===B.H))continue;if(B.ask)return false;if(!B.gen)B.gen=rbBuild(B);for(;;){if(B.gen.next().done){B.gen=null;break}if(performance.now()-t>ms)return false}}return true}
 {const f=scene.onBeforeRender;scene.onBeforeRender=function(r,s,c){f.call(this,r,s,c);if(RB.at!==RB.fr)rbTick()};
   // the shadow shapes take part in the shadow pass only
   const M=renderer.shadowMap,sr=M.render;M.render=function(l,s,c){const V=[];if(s===scene)for(const B of RB.F.values()){for(const S of B.S)if(RB.hold?!S.ok:B.live&&S.any){S.o.visible=true;V.push(S.o)}for(const D of B.D.values())if(D.sh&&(RB.hold?!D.at:B.live&&D.any)){D.sh.visible=true;V.push(D.sh)}}try{return sr.call(this,l,s,c)}finally{for(const o of V)o.visible=false}};
