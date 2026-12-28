@@ -34,7 +34,7 @@ function*prPlan(q){const t0=performance.now(),D=bcData(),T=RLF.T,P=RLF.P,K={};le
         if(Math.abs(d)>w/2&&q>=0&&q<t){const l=(px-s*q-r[0])*ux+(pz-c*q-r[1])*uz;if(l>-2&&l<L+2)t=q}}
       if(t>40)continue;const o=t-.1;if(o>.5)set('b282',px,pz,yaw,.7,o);if(o>-.1)set('b283',px-s*o,pz-c*o,yaw);SV.push([px-s*(t/2),pz-c*(t/2),yaw,12,t+6])}
     if(SV.length>n0){set('b281',x,z,yaw);SV.push([x,z,yaw,60,44])}/* a lot no road leads to stays empty */}
-  if(SV.length){const R=ST.R,B=SV.map(o=>box(...o)),n=R.length;let j=0;for(const l of R)if(!l.m||!B.some(o=>TW_LAP(o,box(l.x,l.z,0,3,3))))R[j++]=l;R.length=j;RLF.off=n-j}
+  if(SV.length){const R=ST.R,B=SV.map(o=>box(...o)),n=R.length;let j=0;const on=l=>{let q=null;for(let i=0;i<B.length;i++){const o=B[i],dx=l.x-o[0],dz=l.z-o[1],m=o[4]+o[5]+3;if(dx*dx+dz*dz<m*m&&TW_LAP(o,q||(q=box(l.x,l.z,0,3,3))))return true}return false};for(const l of R)if(!l.m||!on(l))R[j++]=l;R.length=j;RLF.off=n-j}
   // everything long, and the lamps, in a 300 m grid
   const LN=new Map(),lay=(ax,az,bx,bz,w,e)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/120)),o=seg(ax,az,bx,bz,w,e),S=new Set();for(let t=0;t<=n;t++){const x=lerp(ax,bx,t/n),z=lerp(az,bz,t/n);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)S.add(key(x+a*HS,z+b*HS))}for(const k of S){if(!LN.has(k))LN.set(k,[]);LN.get(k).push(o)}};
   for(const s of OW2.sl)lay(s[0],s[1],s[3],s[4],2*s[6]+14,10);for(const s of OW2.ob)lay(s[0],s[1],s[2],s[3],s[4]+8,8);for(const s of OW2.CAN)lay(s[0],s[1],s[2],s[3],84,20);yield;
@@ -51,7 +51,7 @@ function*prPlan(q){const t0=performance.now(),D=bcData(),T=RLF.T,P=RLF.P,K={};le
     for(let i=Math.floor((X-R-70)/500);i<=Math.floor((X+R+70)/500);i++)for(let j=Math.floor((Z-R-70)/500);j<=Math.floor((Z+R+70)/500);j++)for(const n of TW.H.get(i*100000+j)||[]){const p=TW.P[n],t=TW.T[p.k],w=t.w*p.sx,d=t.d*p.sx;
       {const o=box(p.x,p.z,p.ya,w,d);o.push(2);add(o)}add(box(p.x,p.z,p.ya,24,d+30));add(box(p.x,p.z,p.ya,w+30,24))}return O},
     // gap: aisle to other pieces, gb: to a building's side or back
-    free=(O,x,z,a,w,d,gap=0,gb=6)=>{const B=[box(x,z,a,w,d),box(x,z,a,w+gap,d+gap),box(x,z,a,w+gb,d+gb)];for(const o of O){const dx=o[0]-x,dz=o[1]-z,e=B[o[6]===1||o[6]===2?o[6]:0],m=e[4]+e[5]+o[4]+o[5];if(dx*dx+dz*dz<m*m&&TW_LAP(e,o))return false}
+    free=(O,x,z,a,w,d,gap=0,gb=6)=>{const B=[box(x,z,a,w,d),box(x,z,a,w+gap,d+gap),box(x,z,a,w+gb,d+gb)];for(let i=0;i<O.length;i++){const o=O[i],dx=o[0]-x,dz=o[1]-z,e=B[o[6]===1||o[6]===2?o[6]:0],m=e[4]+e[5]+o[4]+o[5];if(dx*dx+dz*dz<m*m&&TW_LAP(e,o))return false}
       const r=Math.hypot(w,d)/2;return !(q.inShaft(x,z,r+3)||q.nearEX(x,z,r)||q.octR(x,z)<OW2.stair[2]+10+r)},
     // a corner point on the pavement of a block at street level, m inside its edge
     onBlk=(x,z,m)=>(OW2.bh.get(key(x,z))||[]).some(i=>{const b=OW2.blk[i],c=Math.cos(b[2]),s=Math.sin(b[2]),dx=x-b[0],dz=z-b[1];return b[5]<1&&Math.abs(dx*c-dz*s)<b[3]/2-m&&Math.abs(dx*s+dz*c)<b[4]/2-m});
@@ -75,7 +75,7 @@ function*prPlan(q){const t0=performance.now(),D=bcData(),T=RLF.T,P=RLF.P,K={};le
     if(zn==='park'){if(K.b288!==undefined&&rnd()<.6&&free(O,X,Z,A,26,26,8,8))lay1('b288',X,Z,A,8);continue}
     // a group of n like pieces in a row (pitch p, piece w x d), its long side along the block; nearest to the middle of the yard first
     const group=(n,k,p,gap,au=0,av=0)=>{const t=T[K[n]];if(!t)return false;for(const m of k)for(const tu of[0,1]){const w=t.w,d=p*(m-1)+t.d,hu=(tu?d:w)/2,hv=(tu?w:d)/2,a=A+tu*PI/2,mu=W/2-21-hu,mv=H/2-21-hv;if(mu<0||mv<0)continue;const C=[];
-        for(let u=-Math.floor(mu/8);u*8<=mu;u++)for(let v=-Math.floor(mv/8);v*8<=mv;v++)C.push([u*8,v*8]);C.sort((e,f)=>Math.hypot(e[0]-au,e[1]-av)-Math.hypot(f[0]-au,f[1]-av));
+        for(let u=-Math.floor(mu/8);u*8<=mu;u++)for(let v=-Math.floor(mv/8);v*8<=mv;v++)C.push([u*8,v*8,Math.hypot(u*8-au,v*8-av)]);C.sort((e,f)=>e[2]-f[2]);
         for(const [u,v] of C){const [x,z]=IW(u,v);if(!free(O,x,z,a,w,d,gap,9))continue;const ca=Math.cos(a),sa=Math.sin(a);for(let i=0;i<m;i++){const o=(i-(m-1)/2)*p;lay1(n,x+o*sa,z+o*ca,a)}return true}}return false};
     // a plant: two to four groups, the first in the middle of the yard, the others about
     if(C.big){const L=[['b287',[4,3,2],10.7],['b284',[1],0],['b287',[3,2],10.7],['b289',[1],0]],n=2+Math.floor(rnd()*3);if(rnd()<.4)L.unshift(...L.splice(1,1));L.push(['b287',[2,1],10.7],['b284',[1],0]);let m=0;for(const e of L)if(m<n&&group(...e,14,m?(rnd()-.5)*W*.6:0,m?(rnd()-.5)*H*.6:0))m++;continue}

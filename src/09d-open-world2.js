@@ -98,7 +98,7 @@ function ow2Kit(G,seed,flat){
       I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true;I.receiveShadow=!GL(m);/* three never culls instanced meshes by itself */geo.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());I.frustumCulled=true;if(l){I.visible=false;OW2.lod.push({m:I,x:mx,z:mz})}if(!flat)occPiece(I,A,!!l);I.position.set(ox,0,oz);G.add(I)}if(!flat)B[l].clear()}return ni};
   K.GL=GL;K.B=B;return K}
 function ow2Build(){if(!OW2.built)genEnd(OW2)}
-OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.grp=G;
+OW2.make=function*(){yield*shConcGen();const G=new THREE.Group();G.visible=false;scene.add(G);OW2.grp=G;
   const K=Object.assign(ow2Kit(G,0x9e3779b9),{note:ow2Note}),{box,prism,ogon,strip,ramp,rnd,rr,pick}=K,fine=f=>{K.lod=1;f();K.lod=0},x0=OW2X-OW2H,z0=OW2Z-OW2H,cx=OW2X,cz=OW2Z;OW2.sl=[];OW2.oct={cx,cz,AP:[1780,1720,1660],TOP:360};
   const lot=o=>{o.id=OW2.lots.length;o.used=false;OW2.lots.push(o);return o};
   const segD=(px,pz,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1,t=clamp(((px-ax)*dx+(pz-az)*dz)/L2,0,1);return Math.hypot(ax+dx*t-px,az+dz*t-pz)};
@@ -124,9 +124,9 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   while(shaft.size<16){const i=Math.floor(rr(2,NT-2)),j=Math.floor(rr(2,NT-2)),x=x0+(i+.5)*T,z=z0+(j+.5)*T;if(octR(x,z)>3600&&!onAv(x,z,260))shaft.add(i*NT+j)}
   const E8=OW2E,sOut=new Set();for(const k of shaft){/* shafts outside the sea wall or under it stay closed */const i=Math.floor(k/NT),j=k%NT,x=x0+(i+.5)*T,z=z0+(j+.5)*T;if([[-1,-1],[1,-1],[-1,1],[1,1]].some(([a,b])=>octR(x+a*T/2,z+b*T/2)>E8-20))sOut.add(k)}
   OW2.shC=[];for(const k of sOut){shaft.delete(k);const x=x0+(Math.floor(k/NT)+.5)*T,z=z0+(k%NT+.5)*T;if(octR(x,z)<E8+T)OW2.shC.push([x,z])}
-  const inShaft=(x,z,m)=>{const i=Math.floor((x-x0)/T),j=Math.floor((z-z0)/T);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(i+a)*NT+(j+b);if(!shaft.has(k))continue;const sx=x0+(i+a+.5)*T,sz=z0+(j+b+.5)*T;if(Math.abs(x-sx)<T/2+m&&Math.abs(z-sz)<T/2+m)return true}return false};
+  const inShaft=(x,z,m)=>{const u=(x-x0)/T,v=(z-z0)/T,w=m/T+1e-6,i=Math.floor(u),j=Math.floor(v),a1=Math.min(i+1,Math.floor(u+w)),b1=Math.min(j+1,Math.floor(v+w));for(let a=Math.max(i-1,Math.floor(u-w));a<=a1;a++)for(let b=Math.max(j-1,Math.floor(v-w));b<=b1;b++){if(!shaft.has(a*NT+b))continue;const sx=x0+(a+.5)*T,sz=z0+(b+.5)*T;if(Math.abs(x-sx)<T/2+m&&Math.abs(z-sz)<T/2+m)return true}return false};
   // landmark sites and the energon canals keep their ground clear
-  const EX=[],CAN=[],nearX0=(x,z,m)=>EX.some(e=>Math.hypot(e.x-x,e.z-z)<e.r+m),nearEX=(x,z,m)=>nearX0(x,z,m)||CAN.some(([ax,az,bx,bz])=>segD(x,z,ax,az,bx,bz)<37+m);
+  const EX=[],CAN=[],nearX0=(x,z,m)=>{for(let i=0;i<EX.length;i++){const e=EX[i],r=e.r+m,a=e.x-x,b=e.z-z;if(a<r&&-a<r&&b<r&&-b<r&&Math.hypot(a,b)<r)return true}return false},nearEX=(x,z,m)=>{if(nearX0(x,z,m))return true;for(let i=0;i<CAN.length;i++){const c=CAN[i];if(segD(x,z,c[0],c[1],c[2],c[3])<37+m)return true}return false};
   const ARN=[[cx+Math.sin(2.0)*5600,cz+Math.cos(2.0)*5600,120],[cx+Math.sin(5.1)*3600,cz+Math.cos(5.1)*3600,95]];for(const [x,z,r] of ARN)EX.push({x,z,r:r+140});
   const GATES=[];for(const k of[0,2,4,6]){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),px=cx+ux*3400,pz=cz+uz*3400;GATES.push([px,pz,a]);for(const e of[-1,1])EX.push({x:px+uz*e*78,z:pz-ux*e*78,r:40})}
   const TX=cx+9800,TZ=cz-6200;EX.push({x:TX,z:TZ,r:260});
@@ -152,8 +152,8 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   const owner=(x,z)=>{if(octR(x,z)<2235)return 0;let b=0,bd=1e18;for(let k=0;k<SD.length;k++){const d=(SD[k].x-x)**2+(SD[k].z-z)**2;if(d<bd){bd=d;b=k}}return b};
   const DM=new Map(),DIS=[],dist=(k,o)=>{const q=k*100+o;let D=DM.get(q);if(!D){const g=WG[k];D={k,o,t:SD[o].t,T:DT[SD[o].t],a:g.a,x:cx,z:cz,E:k%2?SD[o].E:0,U:g.U,SU:g.SU,V:VL,SV,W:g.W,I:g.I,C:new Map()};DM.set(q,D);DIS.push(D)}return D};
   // the blocks. bad ground (shafts, canals, landmarks) cuts one down to the largest rectangle left
-  const bad=(x,z)=>inShaft(x,z,9)||nearX0(x,z,8),INS=w=>w===90?25:w===70?20:w===76?10:w?4:2,
-    fit=(g,a,b,c,d)=>{const n=Math.max(2,Math.round((b-a)/15)),m=Math.max(2,Math.round((d-c)/15)),B=[];let any=false;for(let i=0;i<n;i++){B.push([]);for(let j=0;j<m;j++){let q=false;for(const e of[0,1])for(const f of[0,1]){const [x,z]=g.W(lerp(a,b,(i+e)/n),lerp(c,d,(j+f)/m));if(bad(x,z))q=true}B[i].push(q);any=any||q}}
+  const bad=(x,z)=>nearX0(x,z,8)||inShaft(x,z,9),INS=w=>w===90?25:w===70?20:w===76?10:w?4:2,
+    fit=(g,a,b,c,d)=>{const n=Math.max(2,Math.round((b-a)/15)),m=Math.max(2,Math.round((d-c)/15)),B=[];let any=false;for(let i=0;i<n;i++){B.push([]);for(let j=0;j<m;j++){let q=false;for(let e=0;e<2&&!q;e++)for(let f=0;f<2;f++){const p=g.W(lerp(a,b,(i+e)/n),lerp(c,d,(j+f)/m));if(bad(p[0],p[1])){q=true;break}}B[i].push(q);any=any||q}}
       if(!any)return[a,b,c,d];let S=0,R=null;for(let j0=0;j0<m;j0++){const ok=B.map(()=>true);for(let j1=j0;j1<m;j1++){let r=0;for(let i=0;i<=n;i++){if(i<n)ok[i]=ok[i]&&!B[i][j1];if(i<n&&ok[i]){r++;const w=r*(b-a)/n,h=(j1-j0+1)*(d-c)/m;if(w>=52&&h>=52&&w*h>S){S=w*h;R=[lerp(a,b,(i-r+1)/n),lerp(a,b,(i+1)/n),lerp(c,d,j0/m),lerp(c,d,(j1+1)/m)]}}else r=0}}}return R};
   const ex=(g,l,j)=>l===g.c0||Math.abs(g.U[l])+g.SU[l]/2+45<=seam(VL[j]+SV[j]/2);// does line l run through row j?
   for(const g of WG){yield;const F=g.F=new Map(),n=VL.length-1,NU=g.U.length-1,at=(i,j)=>F.get(i*1000+j);
@@ -210,13 +210,13 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
     const far=B=>{const F=[];for(let i=0;i<B.length;){const c=B[i];if(c[3]!==7){F.push(c);i++;continue}let j=i;while(j+1<B.length&&B[j+1][3]===7)j++;
         F.push([c[0],B[j][1],i?B[i-1][2]:c[2]+RS,7,B[j][2]]);i=j+1}return F},hE=c=>c[4]===undefined?c[2]:c[4];
     let MB,LO=0;const FS=stepMat(OW2.MAT[7]),q=(m,P,n)=>{const o=MB[m]||(MB[m]=[]);const e1=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]],e2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]],
-        c=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],f=c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0;const T=f?[0,2,1,0,3,2]:[0,1,2,0,2,3];for(const k of T)o.push(...P[k],...n)};
+        c=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],f=c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0;const T=f?[0,2,1,0,3,2]:[0,1,2,0,2,3];for(const k of T){const p=P[k];o.push(p[0],p[1],p[2],n[0],n[1],n[2])}};
     // bands of one strip (flat rows, or sloped flights from h to h2): risers between them, the last one down to the ground
     const strip=(B,Pt,nr)=>{B.forEach((c,i)=>{const [d0,d1,h,m]=c,h2=hE(c);let n=[0,1,0];if(h2!==h){const r=nr(d0),k=(h-h2)/(d1-d0),l=Math.hypot(k,1);n=[r[0]*k/l,1/l,r[2]*k/l]}
         q(m,[Pt(d0,0,h),Pt(d0,1,h),Pt(d1,1,h2),Pt(d1,0,h2)],n);
         const hp=i?hE(B[i-1]):h;if(hp!==h){const r=nr(d0),s=hp>h?1:-1,lo=Math.min(h,hp),hi=Math.max(h,hp);q(7,[Pt(d0,0,lo),Pt(d0,1,lo),Pt(d0,1,hi),Pt(d0,0,hi)],[r[0]*s,0,r[2]*s])}});
       const n=nr(D),h=hE(B[B.length-1]);q(7,[Pt(D,0,0),Pt(D,1,0),Pt(D,1,h),Pt(D,0,h)],n)};
-    const mesh=()=>{const grp=new THREE.Group();for(const m in MB){const A=new Float32Array(MB[m]),n=A.length/6,pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let v=0;v<n;v++){pos[v*3]=MB[m][v*6]-cx;pos[v*3+1]=A[v*6+1];pos[v*3+2]=MB[m][v*6+2]-cz;nor.set(A.subarray(v*6+3,v*6+6),v*3)}
+    const mesh=()=>{const grp=new THREE.Group();for(const m in MB){const A=new Float32Array(MB[m]),n=A.length/6,pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let v=0,q=0,w=0,O=MB[m];v<n;v++,q+=6,w+=3){pos[w]=O[q]-cx;pos[w+1]=A[q+1];pos[w+2]=O[q+2]-cz;nor[w]=A[q+3];nor[w+1]=A[q+4];nor[w+2]=A[q+5]}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));g.computeBoundingSphere();
       const I=new THREE.InstancedMesh(g,LO&&m==7?FS:OW2.MAT[m],1);I.setMatrixAt(0,new THREE.Matrix4());I.setColorAt(0,new THREE.Color().setScalar(m==7?.15:m==12?.5:m==4?1:.8));I.receiveShadow=true;I.frustumCulled=true;I.position.set(cx,0,cz);grp.add(I)}G.add(grp);return grp};
     for(let i=0;i<8;i++){const fa=i*PI/4,ux=Math.sin(fa),uz=Math.cos(fa),W=(l,u,y)=>[cx+ux*l+uz*u,y,cz+uz*l-ux*u],N=[ux,0,uz],Tn=[uz,0,-ux],
@@ -229,7 +229,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
         // corner: rows swept round the plateau corner
         for(let c=0;c<NC;c++){const p0=fa+c*PI/4/NC,p1=fa+(c+1)*PI/4/NC,pm=(p0+p1)/2;
           strip(sb,(e,s,y)=>{const p=s?p1:p0;return [V[0]+Math.sin(p)*e,y,V[2]+Math.cos(p)*e]},()=>[Math.sin(pm),0,Math.cos(pm)])}
-        S.push(mesh())}
+        S.push(mesh());yield}
       S[0].visible=false;
       // near: within 400 m of the face or of the corner's sweep
       OW2.stS.push({g:S,d:(px,py,pz)=>{const dx=px-cx,dz=pz-cz,l=dx*ux+dz*uz,u=dx*uz-dz*ux,dF=Math.hypot(Math.max(0,a-l,l-a-D),Math.max(0,Math.abs(u)-L0/2)),dC=Math.max(0,Math.hypot(px-V[0],pz-V[2])-D);
@@ -354,7 +354,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
     mark=(x,z,r,f)=>{for(let i=Math.max(0,ci(x-r));i<=Math.min(NG-1,ci(x+r));i++)for(let j=Math.max(0,cj(z-r));j<=Math.min(NG-1,cj(z+r));j++)if(!M[i*NG+j]&&f(x0+12+i*24,z0+12+j*24))M[i*NG+j]=1};
     for(const [bx,bz,a,w,d,y] of OW2.blk){if(y>1)continue;const c=Math.cos(a),s=Math.sin(a);mark(bx,bz,Math.hypot(w,d)/2,(x,z)=>{const dx=x-bx,dz=z-bz;const m=a?17:11.9;return Math.abs(dx*c-dz*s)<w/2-m&&Math.abs(dx*s+dz*c)<d/2-m})}
     for(const [ax,az,bx,bz,w,y] of OW2.rd){if(y>1)continue;const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/200),r=w/2-17;if(r<=0)continue;for(let k=0;k<n;k++){const sx=lerp(ax,bx,k/n),sz=lerp(az,bz,k/n),ex=lerp(ax,bx,(k+1)/n),ez=lerp(az,bz,(k+1)/n);mark((sx+ex)/2,(sz+ez)/2,L/n/2+r,(x,z)=>segD(x,z,sx,sz,ex,ez)<r)}}
-    for(let i=0;i<NG;i++)for(let j=0;j<NG;j++){if(M[i*NG+j])continue;const x=x0+12+i*24,z=z0+12+j*24;if(octR(x,z)<OW2.stair[2]-12||inShaft(x,z,12)||nearEX(x,z,0))continue;if(octR(x,z)>8555)continue;/* the quay */M[i*NG+j]=2}
+    for(let i=0;i<NG;i++)for(let j=0;j<NG;j++){if(M[i*NG+j])continue;const x=x0+12+i*24,z=z0+12+j*24;const o=octR(x,z);if(o<OW2.stair[2]-12||o>8555/* the quay */||inShaft(x,z,12)||nearEX(x,z,0))continue;M[i*NG+j]=2}
     // kept as the mask itself (2 = a sunk tile): 09d2 walks the cells around the camera
     OW2.gm=M;OW2.gN=NG;let g=0;for(const v of M)g+=v===2;OW2.gapStat=[g,Math.round(performance.now()-t0)]}
   OW2.bh=new Map();OW2.blk.forEach(([x,z,a,w,d],k)=>{const r=Math.hypot(w,d)/2;for(let i=Math.floor((x-r)/300);i<=Math.floor((x+r)/300);i++)for(let j=Math.floor((z-r)/300);j<=Math.floor((z+r)/300);j++){const q=i*100000+j;if(!OW2.bh.has(q))OW2.bh.set(q,[]);OW2.bh.get(q).push(k)}});
@@ -381,7 +381,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   // a program built for one with it and throws; a white instance colour on every instanced mesh keeps them all on the same program
   scene.traverse(o=>{if(o.isInstancedMesh&&!o.instanceColor)o.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3).fill(1),3)});
   yield;rnInit();ow2GroundInit(G);insOwn(G);yield;stillGroup(G,[OW2.sky]);OW2.built=true};
-function ow2Set(on){if(OW2.on===on)return;OW2.on=on;if(on)ow2Build();OW2.grp.visible=on;document.body.classList.toggle('ow2',on);cyEnv('ow2',on);skyDome.visible=!on;if(on){scene.fog.color.setHex(BCN.FOG);scene.background.copy(scene.fog.color);sun.color.set(0xffc58a);sun.intensity=1.7;if(HEMI){OW2.hc=[HEMI.color.getHex(),HEMI.groundColor.getHex()];HEMI.intensity=.6;HEMI.color.set(0x7391a6);HEMI.groundColor.set(0x3b3026)}}
+function ow2Set(on){if(OW2.on===on)return;OW2.on=on;if(on)ow2Build();OW2.grp.visible=on;if(!WARMING)document.body.classList.toggle('ow2',on);cyEnv('ow2',on);skyDome.visible=!on;if(on){scene.fog.color.setHex(BCN.FOG);scene.background.copy(scene.fog.color);sun.color.set(0xffc58a);sun.intensity=1.7;if(HEMI){OW2.hc=[HEMI.color.getHex(),HEMI.groundColor.getHex()];HEMI.intensity=.6;HEMI.color.set(0x7391a6);HEMI.groundColor.set(0x3b3026)}}
   else if(HEMI&&OW2.hc){HEMI.color.set(OW2.hc[0]);HEMI.groundColor.set(OW2.hc[1])}applyGfx();if(!on&&OW2W.on){OW2W.on=false;document.body.classList.remove('ow2w');$('ow2m').textContent='캐릭터'}const F=FIGHTERS[0];if(F)F.H.root.visible=!on||CB.on;if(on)shWarm()}
 function ow2Tick(){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&(G.free||CB.on)&&P&&P.pos.x>OW2X-OW2H-500&&P.pos.x<OW2X+OW2H+500);ow2Set(on);if(!on)return;
   // the body waits under the spectator (map arrow, area check); it never moves on its own (on foot it is the player again)

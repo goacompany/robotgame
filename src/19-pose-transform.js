@@ -293,7 +293,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   if(K>0&&K<1&&!TC)gcArms(H,invR);
   if(K>.9&&P.mode==='robot'){const sw=F.stair?F.stair.w:0,aw=aftStep(F,dt),pw=Math.max(sw,aw);if(pw<.5)footPlant(F,invR,ss(.9,1,K)*(1-pw*2));if(pw<1)ledgeLegs(F,dt,1-pw,invR);if(sw>0)stairLegs(F,dt);if(aw>0)aftLegs(F,dt)}else if(F.aft)F.aft.w=F.aft.on=0
   if(TC)TFCX.sync(H,invR);
-  for(const p of parts){if(TC&&!p.skip){if(p.form&&!p.lost){const S=TFCX.own(H,TC).ok.get(p),b=S&&(S.S.f||S.S.t),w=b?Math.round(ss(b[0],b[1],K)*20)/20:0;if(p.fw!==w)formSet(p,w)}if(TFCX.panel(F,H,TC,p,K))continue}if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);if(p.form&&!p.lost){const w=Math.round(e*20)/20;if(p.fw!==w)formSet(p,w)}
+  for(const p of parts){if(TC&&!p.skip){if(p.form&&!p.lost){const S=TFCX.own(H,TC).ok.get(p),b=S&&(S.S.f||S.S.t),w=b?Math.round(ss(b[0],b[1],K)*20)/20:0;if(p.fw!==w&&!formWait(p))formSet(p,w)}if(TFCX.panel(F,H,TC,p,K))continue}if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);if(p.form&&!p.lost){const w=Math.round(e*20)/20;if(p.fw!==w&&!formWait(p))formSet(p,w)}
     if(p.ride){// glued to another part (a window sliding down into its door)
       _hC.makeTranslation(0,-.62*ss(.35,1,e),0);p.g.matrix.multiplyMatrices(p.ride.g.matrix,_hC);p.g.matrixWorldNeedsUpdate=true;continue}
     if(p.hM){// carried by a nearby host (bone, or another part) until its window, then moves across to its robot place

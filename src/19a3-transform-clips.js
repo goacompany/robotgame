@@ -38,11 +38,16 @@ function panel(F,H,C,p,u){const K=own(H,C).ok.get(p);if(!K)return false;const S=
 // there only while he changes. The paint of a piece is the car's own panel, cut once at load; a panel dented since is cut again when the change starts
 function innerGeo(){if(MECH_T.t_nose)return;const z=txU8(TFIN_D.d),keep=MECH_U;TFIN_D.d='';MECH_U=SH_INFL(z,new Uint8Array(TFIN_D.n));for(const k in TFIN_T){MECH_T[k]=TFIN_T[k];mechGeo(k,false);if(!/^t_(barrel|rod)$/.test(k))mechGeo(k,true)}MECH_U=keep}
 function cutGeo(e,A,n,L,M){const N=new THREE.Matrix3().getNormalMatrix(M),nm=Object.keys(A).filter(k=>!/^rb/.test(k)),Z=nm.map(k=>A[k].itemSize),S=nm.map(k=>k==='position'&&e?e.Pc:k==='normal'&&e&&e.Nc?e.Nc:A[k].array),w=Z.reduce((a,b)=>a+b,0),ip=nm.indexOf('position'),op=Z.slice(0,ip).reduce((a,b)=>a+b,0),ino=nm.indexOf('normal'),on=ino<0?-1:Z.slice(0,ino).reduce((a,b)=>a+b,0),sc=nm.map(k=>k==='normal'&&A[k].normalized&&!(e&&e.Nc)?(A[k].array instanceof Int8Array?1/127:1/32767):1),O=[],v=new V3(),ix=e?null:A._ix;
-  const get=i=>{const r=new Float32Array(w);let o=0;for(let k=0;k<nm.length;k++)for(let c=0;c<Z[k];c++)r[o++]=S[k][i*Z[k]+c]*sc[k];v.set(r[op],r[op+1],r[op+2]).applyMatrix4(M);r[op]=v.x;r[op+1]=v.y;r[op+2]=v.z;if(on>=0){v.set(r[on],r[on+1],r[on+2]).applyMatrix3(N).normalize();r[on]=v.x;r[on+1]=v.y;r[on+2]=v.z}return r};
-  const flip=M.determinant()<0;for(let t=0;t+2<n;t+=3){let P=[0,flip?2:1,flip?1:2].map(j=>get(ix?ix[t+j]:t+j));
-    for(const [a,b,c,d] of L){const D=P.map(q=>a*q[op]+b*q[op+1]+c*q[op+2]-d);if(D.every(x=>x>=0))continue;const Q=[];for(let i=0;i<P.length;i++){const j=(i+1)%P.length,x=D[i],y=D[j];if(x>=0)Q.push(P[i]);if((x>=0)!==(y>=0)){const f=x/(x-y),r=new Float32Array(w);for(let k=0;k<w;k++)r[k]=P[i][k]+(P[j][k]-P[i][k])*f;Q.push(r)}}P=Q;if(P.length<3)break}
+  const F=new Float32Array(9),nz=Z.length,get=(i,f)=>{const r=new Float32Array(w);let o=0;for(let k=0;k<nz;k++){const a=S[k],z=Z[k],q=sc[k];for(let c=0;c<z;c++)r[o++]=a[i*z+c]*q}r[op]=F[f];r[op+1]=F[f+1];r[op+2]=F[f+2];if(on>=0){v.set(r[on],r[on+1],r[on+2]).applyMatrix3(N).normalize();r[on]=v.x;r[on+1]=v.y;r[on+2]=v.z}return r};
+  const flip=M.determinant()<0,PA=S[ip],pz=Z[ip];for(let t=0;t+2<n;t+=3){const i0=ix?ix[t]:t,i1=ix?ix[t+(flip?2:1)]:t+(flip?2:1),i2=ix?ix[t+(flip?1:2)]:t+(flip?1:2);
+    // the corners first: most triangles lie wholly outside
+    for(let j=0;j<3;j++){const a=(j===0?i0:j===1?i1:i2)*pz;v.set(PA[a],PA[a+1],PA[a+2]).applyMatrix4(M);F[j*3]=v.x;F[j*3+1]=v.y;F[j*3+2]=v.z}
+    let off=false;for(const q of L){const a=q[0],b=q[1],c=q[2],d=q[3];if(!(a*F[0]+b*F[1]+c*F[2]-d>=0)&&!(a*F[3]+b*F[4]+c*F[5]-d>=0)&&!(a*F[6]+b*F[7]+c*F[8]-d>=0)){off=true;break}}if(off)continue;
+    let P=[get(i0,0),get(i1,3),get(i2,6)];
+    for(const q of L){const a=q[0],b=q[1],c=q[2],d=q[3],D=[];let all=true;for(let i=0;i<P.length;i++){const p=P[i],x=a*p[op]+b*p[op+1]+c*p[op+2]-d;D.push(x);if(!(x>=0))all=false}if(all)continue;
+      const Q=[];for(let i=0;i<P.length;i++){const j=(i+1)%P.length,x=D[i],y=D[j];if(x>=0)Q.push(P[i]);if((x>=0)!==(y>=0)){const f=x/(x-y),r=new Float32Array(w);for(let k=0;k<w;k++)r[k]=P[i][k]+(P[j][k]-P[i][k])*f;Q.push(r)}}P=Q;if(P.length<3)break}
     for(let i=1;i+1<P.length;i++)O.push(P[0],P[i],P[i+1])}
-  if(!O.length)return null;const g=new THREE.BufferGeometry();let o=0;nm.forEach((k,q)=>{const T=k==='position'||k==='normal'&&A[k].array instanceof Float32Array?Float32Array:A[k].array.constructor,m=k==='normal'&&A[k].normalized?(T===Int8Array?127:32767):1,a=new T(O.length*Z[q]);O.forEach((r,i)=>{for(let c=0;c<Z[q];c++)a[i*Z[q]+c]=r[o+c]*m});o+=Z[q];g.setAttribute(k,new THREE.BufferAttribute(a,Z[q],A[k].normalized))});g.computeBoundingSphere();return g}
+  if(!O.length)return null;const g=new THREE.BufferGeometry();let o=0;nm.forEach((k,q)=>{const T=k==='position'||k==='normal'&&A[k].array instanceof Float32Array?Float32Array:A[k].array.constructor,m=k==='normal'&&A[k].normalized?(T===Int8Array?127:32767):1,a=new T(O.length*Z[q]);{const z=Z[q];for(let i=0;i<O.length;i++){const r=O[i];for(let c=0;c<z;c++)a[i*z+c]=r[o+c]*m}}o+=Z[q];g.setAttribute(k,new THREE.BufferAttribute(a,Z[q],A[k].normalized))});g.computeBoundingSphere();return g}
 // one skin of a panel cut for one piece
 const skinCut=q=>{const m=q.src,g=m.geometry,A=Object.assign({},g.attributes),e=q.e&&g===q.e.G?q.e:null;if(g.index)Object.defineProperty(A,'_ix',{value:g.index.array,enumerable:false});const n=e?Math.min(e.n,g.attributes.position.count):g.index?g.index.count:Math.min(g.attributes.position.count,g.drawRange.count);q.g=g;q.v=g.attributes.position.version;return cutGeo(e,A,n,q.L,q.M)};
 // the inner sheet of a mass-production panel is taken from its own paint: a dark plate a little behind it, closed at the rims
@@ -62,14 +67,18 @@ function kit(g,k,s,pos,nor,uv){const mx=g==='mixer',T=mx?MXKIT:TFKIT,D=mx?MXKIT_
       for(let i=0;i<n;i++){const t=i/n*6.2831853,w=(i+1)/n*6.2831853,x=dir(t),y=dir(w);quad(ring(a1,r,t),ring(a1,r,w),ring(b1,r,w),ring(b1,r,t),col,.85,.85,.85,.85,[x,y,y,x]);quad(ring(a,r-e,w),ring(a1,r,w),ring(a1,r,t),ring(a,r-e,t),7,.9,.9,.9,.9);quad(ring(b,r-e,t),ring(b1,r,t),ring(b1,r,w),ring(b,r-e,w),7,.9,.9,.9,.9);
         quad(a,ring(a,r-e,w),ring(a,r-e,(t+w)/2),ring(a,r-e,t),col,.6,.7,.7,.7);quad(b,ring(b,r-e,t),ring(b,r-e,(t+w)/2),ring(b,r-e,w),col,.6,.7,.7,.7)}}}}
 function lining(L,k,s,mat,n,ty){let best=null,ba=0;for(const m of L){if(m.material.transparent)continue;const P=m.geometry.attributes.position.array;let a=0;for(let i=0;i+8<P.length;i+=9){const x=P[i+3]-P[i],y=P[i+4]-P[i+1],z=P[i+5]-P[i+2],u=P[i+6]-P[i],v=P[i+7]-P[i+1],w=P[i+8]-P[i+2];a+=Math.hypot(y*w-z*v,z*u-x*w,x*v-y*u)}if(a>ba){ba=a;best=m}}
-  const pos=[],nor=[],uv=[],tri=(a,b,c,na,nb,nc,col,ao)=>{pos.push(...a,...b,...c);nor.push(...na,...nb,...nc);for(let i=0;i<3;i++)uv.push((col+.5)/32,(ao*31+.5)/32)};
-  if(best){const g=best.geometry,P=g.attributes.position.array,Na=g.attributes.normal,nq=Na.normalized?(Na.array instanceof Int8Array?1/127:1/32767):1,Nn=Na.array,ed=new Map(),key=q=>Math.round(q[0]*500)+','+Math.round(q[1]*500)+','+Math.round(q[2]*500);
-    for(let i=0;i+8<P.length;i+=9){const p=[0,3,6].map(o=>[P[i+o],P[i+o+1],P[i+o+2]]),cz=(p[0][2]+p[1][2]+p[2][2])/3,cx=(p[0][0]+p[1][0]+p[2][0])/3,cy=(p[0][1]+p[1][1]+p[2][1])/3,ix=-cx,iy=.45-cy,iz=clamp(cz,-1.6,1.6)-cz;
-      const d=[0,3,6].map(o=>{let x=Nn[i+o]*nq,y=Nn[i+o+1]*nq,z=Nn[i+o+2]*nq,l=(Math.hypot(x,y,z)||1)*(x*ix+y*iy+z*iz<0?-1:1);return[x/l,y/l,z/l]}),q=p.map((v,j)=>[0,1,2].map(c=>v[c]+d[j][c]*PLA));
-      const e1=[0,1,2].map(c=>q[1][c]-q[0][c]),e2=[0,1,2].map(c=>q[2][c]-q[0][c]),f=(e1[1]*e2[2]-e1[2]*e2[1])*d[0][0]+(e1[2]*e2[0]-e1[0]*e2[2])*d[0][1]+(e1[0]*e2[1]-e1[1]*e2[0])*d[0][2],o=f<0?[0,2,1]:[0,1,2];
-      tri(q[o[0]],q[o[1]],q[o[2]],d[o[0]],d[o[1]],d[o[2]],0,.62);
-      const K=p.map(key);for(let j=0;j<3;j++){const a=o[j],b=o[(j+1)%3];if(K[a]===K[b])continue;const r=K[b]+'|'+K[a];if(ed.has(r))ed.delete(r);else ed.set(K[a]+'|'+K[b],[[0,1,2].map(c=>p[a][c]+d[a][c]*.005),[0,1,2].map(c=>p[b][c]+d[b][c]*.005),q[a],q[b],d[a]])}}
-    for(const [a,b,c,e,n0] of ed.values()){const u=[0,1,2].map(i=>b[i]-a[i]),m=[u[1]*n0[2]-u[2]*n0[1],u[2]*n0[0]-u[0]*n0[2],u[0]*n0[1]-u[1]*n0[0]],l=Math.hypot(...m)||1,z=m.map(x=>x/l);tri(a,b,e,z,z,z,7,.9);tri(a,e,c,z,z,z,7,.9)}}
+  const pos=[],nor=[],uv=[];
+  if(best){const g=best.geometry,P=g.attributes.position.array,Na=g.attributes.normal,nq=Na.normalized?(Na.array instanceof Int8Array?1/127:1/32767):1,Nn=Na.array,ed=new Map(),ids=new Map(),d=new Float64Array(9),q=new Float64Array(9),K=[0,0,0],u0=(0+.5)/32,w0=(.62*31+.5)/32,u7=(7+.5)/32,w7=(.9*31+.5)/32;
+    // corners in the same 2 mm cell count as one: a number for each cell
+    const id=o=>{const k=((Math.round(P[o]*500)+65536)*131072+Math.round(P[o+1]*500)+65536)*131072+Math.round(P[o+2]*500)+65536;let i=ids.get(k);if(i===undefined)ids.set(k,i=ids.size);return i};
+    for(let i=0;i+8<P.length;i+=9){const cz=(P[i+2]+P[i+5]+P[i+8])/3,cx=(P[i]+P[i+3]+P[i+6])/3,cy=(P[i+1]+P[i+4]+P[i+7])/3,ix=-cx,iy=.45-cy,iz=clamp(cz,-1.6,1.6)-cz;
+      for(let o=0;o<9;o+=3){const x=Nn[i+o]*nq,y=Nn[i+o+1]*nq,z=Nn[i+o+2]*nq,l=(Math.hypot(x,y,z)||1)*(x*ix+y*iy+z*iz<0?-1:1);d[o]=x/l;d[o+1]=y/l;d[o+2]=z/l}
+      for(let o=0;o<9;o++)q[o]=P[i+o]+d[o]*PLA;
+      const a0=q[3]-q[0],a1=q[4]-q[1],a2=q[5]-q[2],b0=q[6]-q[0],b1=q[7]-q[1],b2=q[8]-q[2],f=(a1*b2-a2*b1)*d[0]+(a2*b0-a0*b2)*d[1]+(a0*b1-a1*b0)*d[2],o1=f<0?2:1,o2=f<0?1:2,A=o1*3,B=o2*3;
+      pos.push(q[0],q[1],q[2],q[A],q[A+1],q[A+2],q[B],q[B+1],q[B+2]);nor.push(d[0],d[1],d[2],d[A],d[A+1],d[A+2],d[B],d[B+1],d[B+2]);uv.push(u0,w0,u0,w0,u0,w0);
+      K[0]=id(i);K[1]=id(i+3);K[2]=id(i+6);for(let j=0;j<3;j++){const a=j===0?0:j===1?o1:o2,b=j===0?o1:j===1?o2:0;if(K[a]===K[b])continue;const r=K[b]*1048576+K[a];if(ed.has(r))ed.delete(r);else{const x=a*3,y=b*3;ed.set(K[a]*1048576+K[b],[P[i+x]+d[x]*.005,P[i+x+1]+d[x+1]*.005,P[i+x+2]+d[x+2]*.005,P[i+y]+d[y]*.005,P[i+y+1]+d[y+1]*.005,P[i+y+2]+d[y+2]*.005,q[x],q[x+1],q[x+2],q[y],q[y+1],q[y+2],d[x],d[x+1],d[x+2]])}}}
+    for(const e of ed.values()){const x=e[3]-e[0],y=e[4]-e[1],z=e[5]-e[2],m0=y*e[14]-z*e[13],m1=z*e[12]-x*e[14],m2=x*e[13]-y*e[12],l=Math.hypot(m0,m1,m2)||1,n0=m0/l,n1=m1/l,n2=m2/l;
+      pos.push(e[0],e[1],e[2],e[3],e[4],e[5],e[9],e[10],e[11],e[0],e[1],e[2],e[9],e[10],e[11],e[6],e[7],e[8]);for(let i=0;i<6;i++){nor.push(n0,n1,n2);uv.push(u7,w7)}}}
   kit(ty,k,s,pos,nor,uv);if(!pos.length)return;const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.computeBoundingSphere();
   const r=new THREE.Mesh(G,mat);r.castShadow=r.receiveShadow=true;r.userData.hard=1;r.userData.lin=1;n.add(r)}
 // where a child of a closed panel sits (its own matrix may hold a pose, or nothing yet at load)
@@ -96,7 +105,7 @@ function pieces(F,H,C,u){const X=pcs(H,C);if(!X.on){X.on=true;X.i=0}fresh(X,u);c
 const UP=new V3(0,1,0);
 function links(F,H,C,u,X){for(const k of X.lk){const l=k.l,[t0,t1]=l.t,m=k.a,r=k.b,v=u>t0&&u<t1&&!k.p.lost;m.visible=r.visible=v;if(!v)continue;const g=Math.min(1,(u-t0)/.03,(t1-u)/.03),a=l.a,b=l.b;_p.set(a[0]*k.s,a[1],a[2]).applyMatrix4(rel.get(H.bn[k.bn].isObject3D?H.bn[k.bn]:H.bn[k.bn][k.s]));_s.set(b[0]*k.s,b[1],b[2]).applyMatrix4(k.o.matrix);v0.subVectors(_s,_p);const d=v0.length(),w=g*l.w;_q.setFromUnitVectors(UP,v0.multiplyScalar(1/d));const y=Math.max(d/.96,Math.min(1,d/.62));r.matrix.compose(_s,_q,v0.set(w,y,w));m.matrix.compose(_p,_q,v0.set(w,y,w));m.matrixWorldNeedsUpdate=r.matrixWorldNeedsUpdate=true}}
 const linksOff=H=>{const X=H.tcp;if(!X)return;X.on=false;for(const E of X.N)E.n.visible=false;for(const E of X.R)E.n.visible=false;for(const q of X.lk)q.a.visible=q.b.visible=false};
-const boot=()=>{for(const k in ALL){const F=ALL[k],c=CL[F.type];if(c)pcs(F.H,c.A)}};
+const boot=k=>{const F=ALL[k],c=CL[F.type];if(c)pcs(F.H,c.A)};
 // the robot's back pieces come out as soon as the roof has locked, not at the very end
 const kin=(F,k)=>{const C=pick(F);return C&&C.kin[k[0]]||k};
 // size of the inner robot pieces: they stay small only as long as the closed panels hide them

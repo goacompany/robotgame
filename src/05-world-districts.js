@@ -30,7 +30,7 @@ function farCar(D,white){const n=D.n,q=D.q.map(c=>white&&Math.abs(c[0]-.102)<.00
 function buildParked(V,paint){const MID=THREE.Matrix3?FCAR.map(D=>farCar(D)):[],far=MID.length?farCar(FCAR[0],true):null;/* white paint: the city's parked cars get theirs from the instance */
   const mFar=wStd({vertexColors:true,roughness:.32,metalness:.4}),mNear=wStd({vertexColors:true,roughness:.32,metalness:.4});let NEAR=null;
   if(far&&V.every(Boolean))NEAR=V.map(g=>{const im=new THREE.InstancedMesh(g,mNear,40);im.count=0;im.frustumCulled=false;im.castShadow=true;im.receiveShadow=true;scene.add(im);return im});
-  PV={far,MID,mFar,NEAR,paint,ZERO:new THREE.Matrix4().compose(new V3(),new Q4(),new V3(0,0,0))};worldBoot()}
+  PV={far,MID,mFar,NEAR,paint,ZERO:new THREE.Matrix4().compose(new V3(),new Q4(),new V3(0,0,0))}}/* its streets are laid when somebody comes near (streamWorld): none of today's maps lies there */
 function flushCars(C,list){C.cars=list;if(!PV||!PV.far||!list.length)return;const im=new THREE.InstancedMesh(PV.far.clone(),PV.mFar,list.length);let cx=0,cz=0;
   list.forEach((c,i)=>{c.m=new THREE.Matrix4().compose(new V3(c.x,c.y,c.z),new Q4().setFromEuler(new THREE.Euler(0,c.ry,0)),new V3(1,1,1));im.setMatrixAt(i,c.m);im.setColorAt(i,new THREE.Color(PV.paint[c.v]));c.im=im;c.ci=i;cx+=c.x;cz+=c.z});
   cx/=list.length;cz/=list.length;let r=0;for(const c of list)r=Math.max(r,Math.hypot(c.x-cx,c.z-cz)+3);if(THREE.Sphere){im.geometry.boundingSphere=new THREE.Sphere(new V3(cx,1,cz),r+Math.max(...list.map(c=>Math.abs(c.y-1))));im.frustumCulled=true}

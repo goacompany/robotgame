@@ -137,6 +137,8 @@ const rbChar=m=>{let p=RB.CM.get(m);if(!p)RB.CM.set(m,p=rbMat(m));return p};
 function rbDrop(k,B){rbFree(B);for(const o of[...B.P.map(P=>P.o),...B.S.map(S=>S.o),...[...B.D.values()].flatMap(D=>[D.sh,...[...D.M.values()].map(E=>E.o)])])if(o)RB.G.remove(o);if(B.t)B.t.dispose();RB.F.delete(k)}
 function rbStep(){RB.fr++;for(const [k,B] of RB.F)if(B.half&&!B.H.root.parent)rbDrop(k,B);if(!started||RB.hold)return;const t=performance.now();for(const B of RB.F.values()){if(!B.H.root.visible){if(B.ok||B.gen){if(++B.gone>900){rbFree(B);B.gone=0}}continue}B.gone=0;if(B.all)continue;
     if(!B.gen)B.gen=rbBuild(B);while(performance.now()-t<4){const x=B.gen.next();if(x.done){B.gen=null;break}if(x.value===2)return/* its upload is enough for one frame */}if(performance.now()-t>=4)return}}
+// the groups of the robots that are about to fight, made while the entrance still covers the view: a portion of ms each; true when all are there
+function rbRush(ms){const t=performance.now();for(const B of RB.F.values()){if(B.all||!FIGHTERS.some(F=>F.H===B.H))continue;if(!B.gen)B.gen=rbBuild(B);for(;;){if(B.gen.next().done){B.gen=null;break}if(performance.now()-t>ms)return false}}return true}
 {const f=scene.onBeforeRender;scene.onBeforeRender=function(r,s,c){f.call(this,r,s,c);if(RB.at!==RB.fr)rbTick()};
   // the shadow shapes take part in the shadow pass only
   const M=renderer.shadowMap,sr=M.render;M.render=function(l,s,c){const V=[];if(s===scene)for(const B of RB.F.values()){for(const S of B.S)if(RB.hold?!S.ok:B.live&&S.any){S.o.visible=true;V.push(S.o)}for(const D of B.D.values())if(D.sh&&(RB.hold?!D.at:B.live&&D.any)){D.sh.visible=true;V.push(D.sh)}}try{return sr.call(this,l,s,c)}finally{for(const o of V)o.visible=false}};

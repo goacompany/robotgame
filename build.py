@@ -23,8 +23,8 @@ for f in F:
         if n in seen: sys.exit('two functions are called %s: %s and %s' % (n, seen[n], f))
         seen[n] = f
 for i, f in enumerate(F):
-    # between two source files the page may draw (loading bar); every file ends at the top level of the game's async function
-    if i > 1: out += 'await ldStep(%.2f);\n' % (.02 + .68 * i / len(F))
+    # between two source files the page may draw and answer; every file ends at the top level of the game's async function
+    if i > 1: out += 'await ldStep();\n'
     out += re.sub(r'"([A-Za-z0-9+/]{400,}={0,2})"', tx, open(os.path.join(D, f), encoding='utf-8').read())
     if not out.endswith('\n'): out += '\n'
 T = os.path.join(os.path.dirname(D), 'ruin-city.html')

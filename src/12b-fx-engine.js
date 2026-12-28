@@ -10,7 +10,7 @@ const FX_H=2160;
 function fxTex(){if(FX.tex||!HAS_DOM)return;const t=FX.tex=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat);t.needsUpdate=true;FX.u.tB.value=t;
   const load=t=>new Promise(done=>{const u=txU8(t);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));const im=new Image();im.onerror=()=>done(null);im.onload=()=>done(im);im.src='data:image/webp;base64,'+btoa(s)});
   FX.ready=Promise.all([load(FXB_IMG),load(FXS_IMG)]).then(I=>{const W=2048,H=FX_H,d=new Uint8Array(W*H*4);
-    for(const n in FXB){const im=I[n==='hit'||n==='cut'?1:0];if(im)for(const [ch,x,y,w,h] of FXB[n].p){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,-x,-y);const q=g.getImageData(0,0,w,h).data,b=FXB[n];
+    for(const n in FXB){const im=I[n==='hit'||n==='cut'?1:0];if(im)for(const [ch,x,y,w,h] of FXB[n].p){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,-x,-y);const q=g.getImageData(0,0,w,h).data,b=FXB[n];
       for(let j=0;j<h;j++)for(let i=0,a=j*w*4,o=((b.y+j)*W+b.x)*4+ch;i<w;i++,a+=4,o+=4)d[o]=q[a]}}
     t.image={data:d,width:W,height:H};t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true})}
 // ---- the two meshes ----

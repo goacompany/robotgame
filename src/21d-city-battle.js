@@ -187,15 +187,13 @@ function cbCam(dt){const A=FIGHTERS[0],st=G.state,run=st==='intro'||st==='fin'||
   camera.position.copy(CBC.l).addScaledVector(camDir,Math.max(7,rd<d?rd-1.2:d));camera.position.y=Math.max(camera.position.y,cbFloor(camera.position.x,camera.position.z)+1.5,Y+1.5);
   const kk=S.k;return cbFit(S,CBC.l,fov,dt,kk==='column'||kk==='fall'?[]:kk==='kill'?[dead||A]:st!=='fight'||kk==='hero'&&!E?[A]:E&&E.P.hp>0?[A,E]:[A])}
 // ---- menu: where to fight, and the scene that plays by itself ----
-{const st=document.createElement('style');st.textContent=`#cbPlace{display:flex;gap:8px;margin-bottom:8px}#cbPlace button{flex:1;font:800 14px 'Noto Sans KR',sans-serif;color:#fff;background:#ffffff18;border:2px solid #fff4;border-radius:12px;padding:9px 6px}#cbPlace button.sel{background:#ffcf3f;color:#2a1600;border-color:#ffcf3f}
-body.cityb #ow2m,body.cityb #ow2ud,body.cityb #mini{display:none!important}body.cityb #exitBtn{display:block}
+{const st=document.createElement('style');st.textContent=`body.cityb #ow2m,body.cityb #ow2ud,body.cityb #mini{display:none!important}body.cityb #exitBtn{display:block}
 body.cbcut #hud,body.cbcut #combo,body.cbcut #pad,body.cbcut #joy,body.cbcut #joyHint,body.cbcut #mode,body.cbcut #hint,body.cbcut #exitBtn,body.cbmov #exitBtn{visibility:hidden!important}body.cbmov.cbtap #exitBtn{visibility:visible!important;bottom:auto!important;top:calc(7.7vh + 8px)!important;z-index:6}
 body.cbcut::before,body.cbcut::after{content:'';position:fixed;left:0;right:0;height:7.7vh;/* CBAR */background:#000;z-index:5;pointer-events:none}body.cbcut::before{top:0}body.cbcut::after{bottom:0}`;document.head.appendChild(st);
-  let place='city';const bs=$('battleStart');bs.insertAdjacentHTML('beforebegin','<div class="sg">전투 장소</div><div id="cbPlace"><button data-p="city" class="sel">금탑 대로</button><button data-p="train">공중열차 위</button><button data-p="arena">경기장</button></div>');bs.insertAdjacentHTML('afterend','<button class="go alt" id="cbMovie">액션씬 보기 (자동 카메라)</button>');
+  let place='city';
   document.querySelectorAll('#cbPlace button').forEach(b=>b.addEventListener('click',()=>{place=b.dataset.p;document.querySelectorAll('#cbPlace button').forEach(c=>c.classList.toggle('sel',c===b));$('cbMovie').style.display=place==='arena'?'none':''}));CB.city=()=>place!=='arena';CB.place=()=>place;
   $('cbMovie').addEventListener('click',()=>cbPlay(true));
   document.addEventListener('pointerdown',e=>{if(CB.on&&G.state==='intro'&&G.t>.6&&!(e.target.closest&&e.target.closest('button')))CB.skip=true;
     // the scene to watch has no buttons; a touch brings the way out back for three seconds
     if(CB.mov){document.body.classList.add('cbtap');clearTimeout(CB.tap);CB.tap=setTimeout(()=>document.body.classList.remove('cbtap'),3000)}})}
-async function cbPlay(mov){initAudio();goFull();if(BOOT.want)return;if(!BOOT.done.fight){ldSet(.02,'전투 준비 중');$('ld').classList.remove('hide');BOOT.want='fight';try{await bootRun('fight',p=>ldSet(p*.3))}finally{BOOT.want=null}}
-  if(!await bootNeed('free2'))return;PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');CB.tr=CB.place()==='train';cbStart(mov)}
+async function cbPlay(mov){initAudio();goFull();if(BOOT.want)return;PREV=null;assignSquad(battleEnemyCount);if(!await bootNeed('free2'))return;started=true;$('start').classList.add('hide');CB.tr=CB.place()==='train';cbStart(mov)}

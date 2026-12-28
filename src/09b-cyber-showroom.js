@@ -204,24 +204,27 @@ function shNoise(n,gs,amp,seed){let sd=seed;const r=()=>{sd=(sd*16807)%214748364
 let SHMAC=null;function shMacro(){if(SHMAC)return SHMAC;const n=256,a=shNoise(n,[4,8,16,32],[1,.6,.35,.2],3),b=shNoise(n,[6,12,24,48],[1,.6,.4,.25],9),c=document.createElement('canvas');c.width=c.height=n;
   const x=c.getContext('2d'),im=x.createImageData(n,n);for(let i=0;i<n*n;i++){im.data[i*4]=a[i]*255;im.data[i*4+1]=b[i]*255;im.data[i*4+2]=128;im.data[i*4+3]=255}x.putImageData(im,0,0);
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return SHMAC=t}
-// cast concrete, 8 m tile: formwork panels with seams and tie holes, pores, blotches and rain streaks
-let SHCT=null;function shConcTex(){if(SHCT)return SHCT;const N=1024,mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},A=mk(),H=mk(),R=mk();
-  const nb=shNoise(N,[8,24,64,160],[1,.5,.3,.18],21),nf=shNoise(N,[256],[1],5),ai=A.getContext('2d').createImageData(N,N),hi=H.getContext('2d').createImageData(N,N),ri=R.getContext('2d').createImageData(N,N);
-  let sd=77;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};const st=new Float32Array(N*N);
-  for(let k=0;k<160;k++){const x0=rnd()*N|0,y0=rnd()*N|0,L=60+rnd()*420,w=2+rnd()*10,s=.04+rnd()*.1;for(let y=0;y<L;y++){const yy=(y0+y)%N,f=s*(1-y/L);for(let dx=-w;dx<=w;dx++){const xx=(x0+dx+N)%N;st[yy*N+xx]+=f*(1-Math.abs(dx)/(w+1))}}}
-  const PW=N/3,PH=N/6;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,px=x%PW,py=y%PH,e=Math.min(px,PW-px,py,PH-py);let h=.55+(nf[i]-.5)*.25,al=.64+(nb[i]-.5)*.16-st[i]*.7+(nf[i]-.5)*.1+(rnd()-.5)*.05;
+// cast concrete, 8 m tile: formwork panels with seams and tie holes, pores and blotches
+let SHCT=null;function shConcTex(){if(!SHCT)for(const g=shConcGen();!g.next().done;);return SHCT}
+// the same work in steps
+function*shConcGen(){if(SHCT)return;const N=1024,mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},A=mk(),H=mk(),R=mk();
+  const nb=shNoise(N,[8,24,64,160],[1,.5,.3,.18],21),nf=shNoise(N,[256],[1],5),ai=A.getContext('2d').createImageData(N,N),hi=H.getContext('2d').createImageData(N,N),ri=R.getContext('2d').createImageData(N,N),aD=ai.data,hD=hi.data,rD=ri.data;yield;
+  const PW=N/3,PH=N/6,M=2147483647,XP=new Float64Array(N);for(let x=0;x<N;x++)XP[x]=x%PW;
+  // q: a row of chance numbers, q*16807 mod M in whole numbers (start value: that of the pattern as it has always been)
+  let q=897843098;for(let y=0;y<N;y++){if(y%128===127)yield;const py=y%PH,ey=Math.min(py,PH-py),v0=py-PH*.25,v1=py-PH*.75,vn=Math.abs(v0)<5?v0:Math.abs(v1)<5?v1:null;for(let x=0;x<N;x++){const i=y*N+x,px=XP[x],e=Math.min(px,PW-px,ey);
+    let t=16807*(q&65535),u=16807*(q>>>16);t+=(u&32767)*65536;if(t>M)t-=M;t+=u>>>15;if(t>M)t-=M;q=16807*(t&65535);u=16807*(t>>>16);q+=(u&32767)*65536;if(q>M)q-=M;q+=u>>>15;if(q>M)q-=M;
+    const n1=nf[i]-.5,n2=nb[i]-.5;let h=.55+n1*.25,al=.64+n2*.16+n1*.1+((t-1)/2147483646-.5)*.05;
     if(e<2.6){h-=.45*(1-e/2.6);al-=.16*(1-e/2.6)}
-    for(const [cx,cy] of[[PW*.2,PH*.25],[PW*.8,PH*.25],[PW*.2,PH*.75],[PW*.8,PH*.75]]){const d=Math.hypot(px-cx,py-cy);if(d<5){h-=.4*(1-d/5);al-=.18*(1-d/5)}}
-    if(rnd()<.006){h-=.22;al-=.07}
-    const o=i*4,v=Math.max(0,Math.min(255,al*255)),hv=Math.max(0,Math.min(255,h*255)),rv=Math.max(0,Math.min(255,(.86+(nb[i]-.5)*.2+st[i]*.6)*255));
-    ai.data[o]=v*1.02;ai.data[o+1]=v;ai.data[o+2]=v*.97;ai.data[o+3]=255;hi.data[o]=hi.data[o+1]=hi.data[o+2]=hv;hi.data[o+3]=255;ri.data[o]=ri.data[o+1]=ri.data[o+2]=rv;ri.data[o+3]=255}
+    if(vn!==null)for(let k=0;k<2;k++){const g=px-PW*(k?.8:.2);if(g>=5||g<=-5)continue;const d=Math.hypot(g,vn);if(d<5){h-=.4*(1-d/5);al-=.18*(1-d/5)}}
+    if((q-1)/2147483646<.006){h-=.22;al-=.07}
+    const o=i*4,a=al*255,v=a<0?0:a>255?255:a;
+    aD[o]=v*1.02;aD[o+1]=v;aD[o+2]=v*.97;aD[o+3]=255;hD[o]=hD[o+1]=hD[o+2]=h*255;hD[o+3]=255;rD[o]=rD[o+1]=rD[o+2]=(.86+n2*.2)*255;rD[o+3]=255}}yield;
   A.getContext('2d').putImageData(ai,0,0);R.getContext('2d').putImageData(ri,0,0);
-  const nc=mk(),nd=nc.getContext('2d').createImageData(N,N),hd=hi.data,hv=(x,y)=>hd[(((y+N)%N)*N+((x+N)%N))*4]/255;
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(hv(x+1,y)-hv(x-1,y))*2.4,dy=(hv(x,y+1)-hv(x,y-1))*2.4,l=Math.hypot(dx,dy,1),o=(y*N+x)*4;nd.data[o]=(-dx/l*.5+.5)*255;nd.data[o+1]=(dy/l*.5+.5)*255;nd.data[o+2]=(1/l*.5+.5)*255;nd.data[o+3]=255}
+  const nc=mk(),nd=nc.getContext('2d').createImageData(N,N),hd=hi.data,nD=nd.data;
+  for(let y=0;y<N;y++){const r0=y*N,rn=(y+1)%N*N,rp=(y+N-1)%N*N;for(let x=0;x<N;x++){const dx=(hd[(r0+(x+1)%N)*4]/255-hd[(r0+(x+N-1)%N)*4]/255)*2.4,dy=(hd[(rn+x)*4]/255-hd[(rp+x)*4]/255)*2.4,l=Math.hypot(dx,dy,1),o=(r0+x)*4;nD[o]=(-dx/l*.5+.5)*255;nD[o+1]=(dy/l*.5+.5)*255;nD[o+2]=(1/l*.5+.5)*255;nD[o+3]=255}if(y%256===255)yield}
   nc.getContext('2d').putImageData(nd,0,0);
   const T=(c,s)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():8;if(s)t.encoding=THREE.sRGBEncoding;return t};
-  return SHCT={map:T(A,1),normalMap:T(nc),roughnessMap:T(R)}}
+  if(!SHCT)SHCT={map:T(A,1),normalMap:T(nc),roughnessMap:T(R)}}
 // large-scale tone and roughness variation so the 8 m detail tile never reads as a repeat across a 300 m face
 function shMacroHook(m){const M=shMacro();m.onBeforeCompile=s=>{s.uniforms.tMac={value:M};s.fragmentShader='uniform sampler2D tMac;\n'+s.fragmentShader
   .replace('#include <color_fragment>','#include <color_fragment>\n{vec4 q=texture2D(tMac,vUv*.071),q2=texture2D(tMac,vUv*.31+.37);diffuseColor.rgb*=mix(.74,1.14,q.r)*mix(.9,1.07,q2.g);}')
@@ -399,7 +402,7 @@ function shLabel(n,name,sub){const c=document.createElement('canvas');c.width=64
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return new THREE.Mesh(new THREE.PlaneGeometry(16,5),new THREE.MeshBasicMaterial({map:t,toneMapped:false,side:THREE.DoubleSide}))}
 // the build runs in slices (one building at a time) while the start screen or the loading screen is up; shBuild() finishes whatever is left
 function shBuild(){if(!SHOW.built)genEnd(SHOW)}
-SHOW.make=function*(){SHOW.cols=[];SHOW.kiosks=[];const G=new THREE.Group();G.visible=false;scene.add(G);SHOW.grp=G;const M=shMats();
+SHOW.make=function*(){yield*shConcGen();SHOW.cols=[];SHOW.kiosks=[];const G=new THREE.Group();G.visible=false;scene.add(G);SHOW.grp=G;const M=shMats();
     // soft contact shadow under each building, and a pool of neon spill lights that follow the camera to the nearest buildings
   const aoT=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');q.filter='blur(22px)';q.fillStyle='#000';q.beginPath();q.roundRect?q.roundRect(40,40,176,176,40):q.rect(40,40,176,176);q.fill();return new THREE.CanvasTexture(c)})();
   const aoM=new THREE.MeshBasicMaterial({color:0,map:aoT,transparent:true,opacity:.8,depthWrite:false,fog:false});
@@ -463,14 +466,14 @@ function shSky(){if(SKY_CY)return SKY_CY;const W=2048,H=1024,c=document.createEl
 const HEMI=scene.children.find(o=>o.isHemisphereLight);
 // the showroom lights and environment change every material's shader: compile them all at once now, not one by one mid-game
 let WARMING=false;/* set while the loader compiles in the background itself */
-function shWarm(){if(WARMING)return;try{renderer.compile(scene,camera)}catch(e){}}
+function shWarm(){if(WARMING||BOOT.want&&BOOT.drawn[BOOT.want])return;/* (21c has done it all already) */try{renderer.compile(scene,camera)}catch(e){}}
 // the night-city environment (sky, fog, lights, bloom) is shared by the showroom and open world 2: on while either of them is
 const CYE=new Set();
 function cyEnv(k,on){const was=CYE.size>0;if(on)CYE.add(k);else CYE.delete(k);const now=CYE.size>0;if(was===now)return;
   if(now){SKY_OLD={map:skyDome.material.map,fog:scene.fog.color.getHex(),dens:scene.fog.density,bg:scene.background.getHex(),hemi:HEMI?HEMI.intensity:0,sun:sun.intensity,sunc:sun.color.getHex(),exp:renderer.toneMappingExposure,env:scene.environment};
     skyDome.material.map=shSky();skyDome.material.needsUpdate=true;scene.fog.color.set(0x2b3a4e);scene.fog.density=.0011;scene.background.set(0x2b3a4e);if(HEMI)HEMI.intensity=.42;sun.intensity=1.7;sun.color.set(0xd9e4ff);renderer.toneMappingExposure=1.05;scene.environment=shEnv();BLOOM.on=(SET.q??1)>=2}
   else if(SKY_OLD){skyDome.material.map=SKY_OLD.map;skyDome.material.needsUpdate=true;scene.fog.color.set(SKY_OLD.fog);scene.fog.density=SKY_OLD.dens;scene.background.set(SKY_OLD.bg);if(HEMI)HEMI.intensity=SKY_OLD.hemi;sun.intensity=SKY_OLD.sun;sun.color.set(SKY_OLD.sunc);renderer.toneMappingExposure=SKY_OLD.exp;scene.environment=SKY_OLD.env;BLOOM.on=false}}
-function shSet(on){if(SHOW.on===on)return;SHOW.on=on;if(on)shBuild();SHOW.grp.visible=on;document.body.classList.toggle('showroom',on);
+function shSet(on){if(SHOW.on===on)return;SHOW.on=on;if(on)shBuild();SHOW.grp.visible=on;if(!WARMING)document.body.classList.toggle('showroom',on);
   cyEnv('sh',on);REFL.on=on&&(SET.q??1)>=2;if(on)shWarm()}
 // ---- kiosk charging: stand on a bay, buy, and the arm above pours energy into you ----
 let shBeam=null,shBtn=null,shNear=null,shBuy=false;

@@ -20,7 +20,7 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
       else if(P.mode==='car'?Math.abs(P.carSpd)>3:Math.hypot(P.vel.x,P.vel.z)>1.5)ty=P.face+PI;
       if(ty!==null)camYaw=lerpAng(camYaw,ty,1-Math.exp(-1.8*dt));camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
   // the view eases toward the wanted angle, so drags and auto-follow never snap
-  const snap=started&&G.snapCam;if(snap)G.snapCam=false;
+  const snap=(started||PREV)&&G.snapCam;if(snap)G.snapCam=false;
   const ky=snap?1:1-Math.exp(-(dragT>0?16:7)*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);
   {const air=started&&P.mode==='robot'?P.pos.y-(P.gy??P.pos.y):0,fall=started&&P.vy<-5&&air>2.5?clamp((-P.vy-5)/22,0,1):0;camFallP=lerp(camFallP,.5*fall,1-Math.exp(-(fall>0?3:2)*dt))}
   const cpv=clamp(camPitchV+camFallP,-1.2,1.35);camDir.set(Math.sin(camYawV)*Math.cos(cpv),Math.sin(cpv),Math.cos(camYawV)*Math.cos(cpv));
@@ -37,35 +37,33 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
   if(eng){const on=P.mode==='car'||P.K<.98;eng.g.gain.setTargetAtTime(on?.035+P.carSpd*.0008:0,AC.currentTime,.1);eng.o.frequency.setTargetAtTime(38+P.carSpd*2.6,AC.currentTime,.08)}
   skyDome.position.copy(camera.position);worldTick(camera.position,dt);updParked(camera.position,dt);$('spd').textContent=(P.carSpd<-.5?'R ':'')+Math.round(Math.abs(P.carSpd)*4.2)+' km/h'}
 // ---------- both robots exist from the start; the start screen decides who plays whom ----------
-const ALL={};for(const t of['speed','mixer','g1','g2','g3','g4','g5'])ALL[t]=makeFighter(t);
+const ALL={};for(const t of['speed','mixer','g1','g2','g3','g4','g5']){ALL[t]=makeFighter(t);await ldStep()}
 FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;
 for(const k in ALL)if(k!=='speed'&&k!=='mixer'){ALL[k].H.root.visible=false;resetFighter(ALL[k],90000,90000,0)}
 // parked cars across the city use the mass-production vehicles: pose each one as a car once and bake it
-{const V=[],paint=[];for(const k of['g1','g2','g3','g4','g5']){const F=ALL[k],P=F.P;P.K=0;P.mode='car';for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}
-  let g=null;try{g=bakeCar(F)}catch(e){g=null}V.push(g);paint.push(GRUNT[k]?GRUNT[k].col:0x888888);resetFighter(F,90000,90000,0);for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}}
- buildParked(V,paint)}
+{const V=[],paint=[];for(const k of['g1','g2','g3','g4','g5']){await ldStep();const F=ALL[k],P=F.P;P.K=0;P.mode='car';for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}
+  await ldStep();let g=null;try{g=bakeCar(F)}catch(e){g=null}V.push(g);paint.push(GRUNT[k]?GRUNT[k].col:0x888888);resetFighter(F,90000,90000,0);for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}}
+ await ldStep();buildParked(V,paint)}
 // head hatch: each hood half (shoulder top, right where the head comes up) is cut in two along a line measured in robot pose.
 // the inner piece (next to the head) drops under the outer piece and slides outward beneath it, opening a slot for the head,
 // then slides back and rises flush once the head is through. the cut is exact, so the car mode has no gap.
-function hatchSplit(geo,M,sx,c){ // returns [outerGeo, innerGeo] split at root-space plane x*sx = c (M: mesh -> root)
-  const names=[];let n=0;const P=geo.attributes&&geo.attributes.position;
-  const vtx=[]; // each vertex: {r:rootX*sx, a:{name:[...]}}
-  const v=new V3();
-  if(P&&P.array){for(const k of['position','normal','uv','color'])if(geo.attributes[k])names.push(k);
-    const idx=geo.index?(geo.index.array||geo.index):null;const cnt=idx?idx.length:P.count;
-    for(let q=0;q<cnt;q++){const i=idx?idx[q]:q;const at={};for(const k of names){const A=geo.attributes[k],s=A.itemSize;at[k]=Array.from(A.array.slice(i*s,i*s+s))}
-      v.set(at.position[0],at.position[1],at.position[2]).applyMatrix4(M);vtx.push({r:v.x*sx-c,a:at})}}
-  else if(geo.tris){names.push('position');for(const t of geo.tris)for(const p of t){v.set(p[0],p[1],p[2]).applyMatrix4(M);vtx.push({r:v.x*sx-c,a:{position:[p[0],p[1],p[2]]}})}}
+const hatchSplit=(geo,M,sx,c)=>geoCut(geo,M,v=>v.x*sx-c);// returns [outerGeo, innerGeo] split at root-space plane x*sx = c (M: mesh -> root)
+// the triangles of a geometry cut in two: rf gives the distance of a point (put into root space by M) from the cut; returns [side >= 0, side < 0]
+function geoCut(geo,M,rf){const names=[],Z=[],P=geo.attributes&&geo.attributes.position,v=new V3();let W=0,n=0,D;
+  if(P&&P.array){for(const k of['position','normal','uv','color'])if(geo.attributes[k]){names.push(k);Z.push(geo.attributes[k].itemSize);W+=geo.attributes[k].itemSize}
+    const idx=geo.index?(geo.index.array||geo.index):null,S=names.map(k=>geo.attributes[k].array);n=idx?idx.length:P.count;D=new Float64Array(n*W);
+    for(let q=0,o=0;q<n;q++){const i=idx?idx[q]:q;for(let k=0;k<S.length;k++){const A=S[k],s=Z[k];for(let m=0;m<s;m++)D[o++]=A[i*s+m]}}}
+  else if(geo.tris){names.push('position');Z.push(W=3);D=[];for(const t of geo.tris)for(const p of t)D.push(p[0],p[1],p[2]);n=D.length/3}
   else return null;
-  const out=[{},{}];for(const o of out)for(const k of names)o[k]=[];
-  const lerp=(A,B,t)=>{const r={};for(const k of names)r[k]=A.a[k].map((x,m)=>x+(B.a[k][m]-x)*t);return{r:0,a:r}};
-  const emit=(o,poly)=>{for(let m=1;m+1<poly.length;m++)for(const w of[poly[0],poly[m],poly[m+1]])for(const k of names)o[k].push(...w.a[k])};
-  for(let t=0;t+2<vtx.length;t+=3){const T=[vtx[t],vtx[t+1],vtx[t+2]];
-    for(const side of[0,1]){const inS=w=>side===0?w.r>=0:w.r<0,poly=[];
-      for(let m=0;m<3;m++){const A=T[m],B=T[(m+1)%3];if(inS(A))poly.push(A);if(inS(A)!==inS(B))poly.push(lerp(A,B,A.r/(A.r-B.r)))}
-      if(poly.length>=3)emit(out[side],poly)}}
-  return out.map(o=>{if(!o.position.length)return null;const g=new THREE.BufferGeometry();for(const k of names)g.setAttribute(k,new THREE.Float32BufferAttribute(o[k],geo.attributes&&geo.attributes[k]?geo.attributes[k].itemSize:3));return g})}
-for(const k of['speed','g1','g2','g3','g4','g5']){const F=ALL[k];if(!F)continue;const P=F.P,keep=[P.pos.x,P.pos.z,P.face];P.K=1;P.mode='robot';for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}
+  const R=new Float64Array(n),N=[0,0];for(let q=0;q<n;q++){const o=q*W;R[q]=rf(v.set(D[o],D[o+1],D[o+2]).applyMatrix4(M))}
+  for(let t=0;t+2<n;t+=3){let a=0,b=0;for(let m=0;m<3;m++)if(R[t+m]>=0)a++;else if(R[t+m]<0)b++;N[0]+=a===2?2:a?1:0;N[1]+=b===2?2:b?1:0}
+  const out=N.map(c=>c?Z.map(s=>new Float32Array(c*3*s)):null),at=[0,0],Q=new Float64Array(4*W);
+  const put=(sd,A,o)=>{const O=out[sd],i=at[sd]++;for(let k=0;k<O.length;k++){const s=Z[k],B=O[k];for(let m=0;m<s;m++)B[i*s+m]=A[o++]}};
+  for(let t=0;t+2<n;t+=3)for(let sd=0;sd<2;sd++){const a=sd?R[t]<0:R[t]>=0,b=sd?R[t+1]<0:R[t+1]>=0,c=sd?R[t+2]<0:R[t+2]>=0;if(!a&&!b&&!c)continue;if(a&&b&&c){for(let m=0;m<3;m++)put(sd,D,(t+m)*W);continue}
+      let p=0;for(let m=0;m<3;m++){const i=t+m,j=t+(m+1)%3,x=m===0?a:m===1?b:c,y=m===0?b:m===1?c:a;if(x){for(let g=0;g<W;g++)Q[p*W+g]=D[i*W+g];p++}if(x!==y){const w=R[i]/(R[i]-R[j]);for(let g=0;g<W;g++)Q[p*W+g]=D[i*W+g]+(D[j*W+g]-D[i*W+g])*w;p++}}
+      for(let m=1;m+1<p;m++){put(sd,Q,0);put(sd,Q,m*W);put(sd,Q,(m+1)*W)}}
+  return out.map(O=>{if(!O)return null;const g=new THREE.BufferGeometry();names.forEach((k,i)=>g.setAttribute(k,new THREE.BufferAttribute(O[i],Z[i])));return g})}
+for(const k of['speed','g1','g2','g3','g4','g5']){await ldStep();const F=ALL[k];if(!F)continue;const P=F.P,keep=[P.pos.x,P.pos.z,P.face];P.K=1;P.mode='robot';for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}
   const H=F.H;H.root.updateMatrixWorld(true);const inv=H.root.matrixWorld.clone().invert();
   for(const idx of[5,15]){const p=H.parts[idx];if(!p)continue;const pts=[],meshes=[];
     p.g.traverse(o=>{if(!o.isMesh)return;const m=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld),g=o.geometry,v=new V3();meshes.push([o,m]);
@@ -93,16 +91,7 @@ const bn_=(F,k,s)=>F.H.bn[k][s];
   H.root.updateMatrixWorld(true);const invR0=H.root.matrixWorld.clone().invert();
   const M0=pr.map(p=>p.g.matrix.clone());F.MX={M0,invR0};
   // generic plane split of one geometry (M: mesh -> root car space); returns [side n.v>=c, side n.v<c]
-  const splitGeo=(geo,M,n,c)=>{const names=[],P=geo.attributes&&geo.attributes.position,vtx=[],v=new V3();
-    if(P&&P.array){for(const k of['position','normal','uv','color'])if(geo.attributes[k])names.push(k);const idx=geo.index?(geo.index.array||geo.index):null,cnt=idx?idx.length:P.count;
-      for(let q=0;q<cnt;q++){const i=idx?idx[q]:q,at={};for(const k of names){const A=geo.attributes[k],s=A.itemSize;at[k]=Array.from(A.array.slice(i*s,i*s+s))}v.set(at.position[0],at.position[1],at.position[2]).applyMatrix4(M);vtx.push({r:v.dot(n)-c,a:at})}}
-    else if(geo.tris){names.push('position');for(const t of geo.tris)for(const p of t){v.set(p[0],p[1],p[2]).applyMatrix4(M);vtx.push({r:v.dot(n)-c,a:{position:[p[0],p[1],p[2]]}})}}else return[geo,null];
-    const out=[{},{}];for(const o of out)for(const k of names)o[k]=[];
-    const lerp=(A,B,t)=>{const r={};for(const k of names)r[k]=A.a[k].map((x,m)=>x+(B.a[k][m]-x)*t);return{r:0,a:r}};
-    for(let t=0;t+2<vtx.length;t+=3){const T=[vtx[t],vtx[t+1],vtx[t+2]];for(const side of[0,1]){const inS=w=>side===0?w.r>=0:w.r<0,poly=[];
-      for(let m=0;m<3;m++){const A=T[m],B=T[(m+1)%3];if(inS(A))poly.push(A);if(inS(A)!==inS(B))poly.push(lerp(A,B,A.r/(A.r-B.r)))}
-      for(let m=1;m+1<poly.length;m++)for(const w of[poly[0],poly[m],poly[m+1]])for(const k of names)out[side][k].push(...w.a[k])}}
-    return out.map(o=>{if(!o.position.length)return null;const g=new THREE.BufferGeometry();for(const k of names)g.setAttribute(k,new THREE.Float32BufferAttribute(o[k],geo.attributes&&geo.attributes[k]?geo.attributes[k].itemSize:3));return g})};
+  const splitGeo=(geo,M,n,c)=>geoCut(geo,M,v=>v.dot(n)-c)||[geo,null];
   {const p=pr[7],gwi=p.g.matrixWorld.clone().invert(),src=[];
     p.g.traverse(o=>{if(o.isMesh&&o.visible&&!Array.isArray(o.material))src.push({o,geo:o.geometry,M:new THREE.Matrix4().multiplyMatrices(invR0,o.matrixWorld),rel:new THREE.Matrix4().multiplyMatrices(gwi,o.matrixWorld)})});
     for(const nm in MIXER_CUTS){const L=MIXER_LAYOUT[nm];if(!L)continue;const g=new THREE.Group();g.matrixAutoUpdate=false;H.root.add(g);
@@ -118,9 +107,9 @@ const bn_=(F,k,s)=>F.H.bn[k][s];
   resetFighter(F,keep[0],keep[1],keep[2])}}
 resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);
 
-for(const k in ALL)panelForms(ALL[k].H);
+for(const k in ALL){await ldStep();panelForms(ALL[k].H)}
 // ---------- performance: small robot parts cast no shadow ----------
-{const _bs=new V3(),_v1t=new V3(),_q1t=new Q4();for(const k in ALL){const H=ALL[k].H;H.root.updateMatrixWorld(true);
+{const _bs=new V3(),_v1t=new V3(),_q1t=new Q4();for(const k in ALL){await ldStep();const H=ALL[k].H;H.root.updateMatrixWorld(true);
   H.root.traverse(o=>{if(!o.isMesh||!o.geometry)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;o.matrixWorld.decompose(_v1t,_q1t,_bs);
     const r=g.boundingSphere.radius*Math.max(_bs.x,_bs.y,_bs.z)/(H.root.scale.x||1);if(r<.45)o.castShadow=false});H.lod=0}}
 for(const k in ALL){const H=ALL[k].H;H.MCH=[];H.root.traverse(o=>{if(o.userData.mech)H.MCH.push(o)});hideRest(H.root)}

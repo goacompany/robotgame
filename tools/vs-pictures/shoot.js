@@ -1,0 +1,17 @@
+// The robots' pictures for the entrance and the early robot page (VSP in src/00-page-head.html): node shoot.js <page with window.__E> <out dir> <three.min.js> <rapier.es.js> [robots]
+// Each robot stands in the menu's studio, seen from below knee height; drawn once on black and once on white, which gives the transparency (make.py)
+const {chromium}=require('playwright'),fs=require('fs');const [,,pg,out,T,R,only]=process.argv;(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:640,height:360}});
+p.on('pageerror',e=>console.log('ERR',e.message.slice(0,200)));await p.route('**/three.min.js',r=>r.fulfill({path:T,contentType:'application/javascript'}));await p.route('**/rapier.es.js',r=>r.fulfill({path:R,contentType:'application/javascript'}));await p.route('**/fonts.g*/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+await p.goto('file://'+pg);await p.waitForFunction(()=>window.__E&&(()=>{try{__E('drawWarm=async()=>{}');return true}catch(e){return false}})(),null,{timeout:60000,polling:10});/* no hidden first draws: slow without a graphics card */
+await p.waitForFunction(()=>window.__E&&window.__E('BOOT.done.fight'),null,{timeout:80000,polling:200});await p.click('#toRobot');
+for(const k of(only||'speed,mixer,g1,g2,g3,g4,g5').split(',')){await p.evaluate(k=>document.querySelector('#mRobot .pick button[data-h="'+k+'"]').click(),k);
+  await p.waitForFunction(k=>window.__E('PREV&&PREV.H.root.visible&&PREV===ALL["'+k+'"]&&PREV._h>1'),k,{timeout:30000,polling:100});await p.waitForTimeout(2500);
+  const r=await p.evaluate(()=>window.__E(`(()=>{const W=1000,H=1300,Q=PREV.P,h=PREV._h,a=.55,D=h*2.35,s0=renderer.getSize(new THREE.Vector2()),pr=renderer.getPixelRatio(),o={p:camera.position.clone(),q:camera.quaternion.clone(),f:camera.fov,a:camera.aspect,bg:scene.background,fl:STU.g.visible,bl:BLOOM.on,fog:scene.fog};
+    camera.fov=31;camera.aspect=W/H;camera.updateProjectionMatrix();camera.position.set(Q.pos.x+Math.sin(Q.face-a)*D,Q.pos.y+h*.2,Q.pos.z+Math.cos(Q.face-a)*D);camera.lookAt(Q.pos.x,Q.pos.y+h*.53,Q.pos.z);camera.updateMatrixWorld();renderer.setPixelRatio(2);renderer.setSize(W,H,false);STU.g.visible=false;BLOOM.on=false;scene.fog=null;const L=[];
+    try{for(const c of[0,0xffffff]){scene.background=new THREE.Color(c);renderFrame();renderFrame();L.push(renderer.domElement.toDataURL('image/png'))}}finally{camera.position.copy(o.p);camera.quaternion.copy(o.q);camera.fov=o.f;camera.aspect=o.a;camera.updateProjectionMatrix();renderer.setPixelRatio(pr);renderer.setSize(s0.x,s0.y,false);scene.background=o.bg;STU.g.visible=o.fl;BLOOM.on=o.bl;scene.fog=o.fog}return L})()`));
+  // the same robot just as the robot list shows it (its own camera, 20:9)
+  const q=await p.evaluate(()=>window.__E(`(()=>{const W=1800,H=810,s0=renderer.getSize(new THREE.Vector2()),pr=renderer.getPixelRatio(),a0=camera.aspect;camera.aspect=W/H;camera.updateProjectionMatrix();G.snapCam=true;for(let i=0;i<200;i++)updCam(.05);renderer.setPixelRatio(1.3333);renderer.setSize(W,H,false);
+    try{renderFrame();renderFrame();return renderer.domElement.toDataURL('image/png')}finally{camera.aspect=a0;camera.updateProjectionMatrix();renderer.setPixelRatio(pr);renderer.setSize(s0.x,s0.y,false)}})()`));
+  fs.writeFileSync(out+'/'+k+'_l2.png',Buffer.from(q.split(',')[1],'base64'));
+  r.forEach((u,i)=>fs.writeFileSync(out+'/'+k+'_'+i+'.png',Buffer.from(u.split(',')[1],'base64')));console.log(k)}
+await b.close()})();

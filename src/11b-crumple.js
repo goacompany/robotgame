@@ -35,7 +35,7 @@ function crumpleNew(T,hit,dir,amt,no){const DM=T.H.DM,s=T.H.HSC,dep=Math.min(CRU
   const near=(o,l)=>{if(!crumpleShown(o,T.H.root))return;_crS.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);const d=_crS.center.distanceTo(from)-_crS.radius;if(d<reach)l.push({m:o,w:o.matrixWorld.clone(),q:d})};
   for(const o of DM.A)near(o,L);if(!L.length)return null;L.sort((a,b)=>a.q-b.q);for(const o of DM.O)near(o,B);
   const J={T,L,B,hit:from,dir:dir.clone(),dep,R,s,seed:Math.random(),v:Math.random()*CRUMPLE.length|0,up:0,tw:null,amt,no,sub:null,has:m=>L.some(l=>l.m===m)||!!J.sub&&J.sub.has(m)};J.it=crumpleJob(J);return J}
-function dentStep(){if(!DENTQ.length)return;const t=performance.now(),ms=DENTQ.length>6?5:3.5;let up=0;while(DENTQ.length){const J=DENTQ[0];if(J.it.next().done){DENTQ.shift();up+=J.up;if(up>5e5)break}if(performance.now()-t>ms)break}}
+function dentStep(){if(!DENTQ.length)return;const t=performance.now(),ms=DENTQ.length>6||DENTQ.rush?5:3.5;DENTQ.rush=false;let up=0;while(DENTQ.length){const J=DENTQ[0];if(J.it.next().done){DENTQ.shift();up+=J.up;if(up>5e5)break}if(performance.now()-t>ms)break}}
 // (what stands before a wanted one in the queue is finished too: they are worked out strictly one after the other)
 function dentFlush(f){let n=0;for(let i=0;i<DENTQ.length;i++)if(f(DENTQ[i]))n=i+1;while(n-->0){const J=DENTQ.shift();while(!J.it.next().done);}}
 // the corners of triangle q of a mesh, moved by the matrix e, into the array o

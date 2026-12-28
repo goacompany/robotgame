@@ -1,9 +1,9 @@
 // ---------- layout / fullscreen ----------
 // The page is NEVER drawn turned by 90 degrees (the user's rule). At a tap the game asks for fullscreen and landscape (goFull); where the
 // browser or the app refuses, it is played upright (body class `up`) until the device is turned.
-let portrait=false;
+let portrait=false,LAYS='';
 function layout(){const up=innerHeight>innerWidth;document.documentElement.classList.toggle('short',!up&&innerHeight<=380);document.documentElement.classList.toggle('up',up);
-  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+  const s=innerWidth+'x'+innerHeight+'x'+renderer.getPixelRatio();if(s!==LAYS){LAYS=s;renderer.setSize(innerWidth,innerHeight)}/* the same size again would only empty the canvas */camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',layout);layout();new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 // fullscreen is only offered where the page may use it (an embedding frame without allow=fullscreen refuses it)
@@ -27,7 +27,7 @@ function linkUpd(H,K,F){const C=TFCX.pick(F),vis=K>(C?C.P.fenderR.t[1]:.02);/* i
   L.sl.matrix.compose(_lP.copy(_lA).addScaledVector(_lD,len*.3),_lQ,_lS.set(1,1,len*.6));
   L.rd.matrix.compose(_lP.copy(_lB).addScaledVector(_lD,-len*.3),_lQ,_lS.set(1,1,len*.6));
   for(const m of[L.pa,L.pb,L.sl,L.rd])m.matrixWorldNeedsUpdate=true}}
-for(const k of['g1','g2','g3','g4','g5']){const F=ALL[k];if(!F)continue;const P=F.P,H=F.H,sv=[P.K,P.mode,P.state];
+for(const k of['g1','g2','g3','g4','g5']){await ldStep();const F=ALL[k];if(!F)continue;const P=F.P,H=F.H,sv=[P.K,P.mode,P.state];
   P.K=1;P.mode='robot';for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}H.root.updateMatrixWorld(true);const inv=H.root.matrixWorld.clone().invert();
   const mMetal=new THREE.MeshStandardMaterial({color:0x3d434c,metalness:.7,roughness:.42}),mRod=new THREE.MeshStandardMaterial({color:0xc4cad2,metalness:.9,roughness:.2});
   const box=(w,h,d,mat,z)=>{const g=new THREE.BoxGeometry(w,h,d);if(z&&g.translate)g.translate(0,0,0);const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;return m};
@@ -97,7 +97,7 @@ if((_saved.v||0)<4)SET.q=3;
 if((_saved.v||0)<4){SET.v=4;try{localStorage.setItem('ruinSet',JSON.stringify(SET))}catch(e){}}
 function saveSet(){try{localStorage.setItem('ruinSet',JSON.stringify(SET))}catch(e){}}
 function applyVol(){if(!MG)return;MG.gain.value=SET.vol/100;SFXG.gain.value=SET.sfx/100;ENGG.gain.value=SET.eng/100}
-function applyGfx(){sun.castShadow=!!SET.shadow;const q=SET.q??1;renderer.setPixelRatio(GOV.prev?Math.min(devicePixelRatio||1,1.75):(q>=3?Math.min(Math.max(devicePixelRatio||1,1.25),2):Math.min(devicePixelRatio||1,[1,1.75,2][q]||1.75))*GOV.prs());camera.near=OW2.on?2:.1;camera.far=OW2.on?7000*GOV.far():([560,820,1100,1400][q]||820)*GOV.far();{const sm=Math.min(q>=3?4096:SM,GOV.sm());if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}if(SHOW.on)BLOOM.on=REFL.on=q>=2;else if(OW2.on)BLOOM.on=false;camera.updateProjectionMatrix&&camera.updateProjectionMatrix();if(scene.fog)scene.fog.density=((OW2.on?.00046:SHOW.on?.0011:[.0039,.0026,.0019,.0016][q])||.0026)/GOV.far();layout()}
+function applyGfx(){if(WARMING)return;sun.castShadow=!!SET.shadow;const q=SET.q??1;renderer.setPixelRatio(GOV.prev?Math.min(devicePixelRatio||1,1.75):(q>=3?Math.min(Math.max(devicePixelRatio||1,1.25),2):Math.min(devicePixelRatio||1,[1,1.75,2][q]||1.75))*GOV.prs());camera.near=OW2.on?2:.1;camera.far=OW2.on?7000*GOV.far():([560,820,1100,1400][q]||820)*GOV.far();{const sm=Math.min(q>=3?4096:SM,GOV.sm());if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}if(SHOW.on)BLOOM.on=REFL.on=q>=2;else if(OW2.on)BLOOM.on=false;camera.updateProjectionMatrix&&camera.updateProjectionMatrix();if(scene.fog)scene.fog.density=((OW2.on?.00046:SHOW.on?.0011:[.0039,.0026,.0019,.0016][q])||.0026)/GOV.far();layout()}
 function syncSet(){document.querySelectorAll('#mSet input[data-k]').forEach(r=>{r.value=SET[r.dataset.k];r.nextElementSibling.textContent=SET[r.dataset.k]+'%'});
   document.querySelectorAll('#mSet [data-t]').forEach(b=>b.classList.toggle('on',!!SET[b.dataset.t]));
   document.querySelectorAll('#mSet [data-q]').forEach(b=>b.classList.toggle('sel',+b.dataset.q===SET.q))}
@@ -112,7 +112,8 @@ const RINFO={speed:{car:'스포츠카',a1:'거리·상황에 맞는 콤보 (잽�
   mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ultN:'대포',ult:'등 캐논 콘크리트 발사 · 게이지 없이 언제든, 버튼을 다시 누르면 이어서 발사 (맞으면 3초 굳음, 풀린 뒤 4초 동안은 다시 굳지 않음)'}};
 let PREV=null;
 function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b style="width:${Math.max(4,Math.min(100,v/max*100))}%"></b></i><em>${txt}</em></div>`}
-function renderStats(){const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.round(v*4.2)+' km/h',jm=S.jump*S.jump/(-2*GRAV);
+function renderStats(){$('rPic').src=VSL[pick]||'';
+  const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.round(v*4.2)+' km/h',jm=S.jump*S.jump/(-2*GRAV);
   const punchTotal=ALL[pick].ATK.reduce((t,k)=>t+Math.round(k.dmg*S.atk),0);
   $('rStats').innerHTML='<div class="st">기체 역할</div><div class="sk">'+S.role+'</div>'
    +'<div class="st">로봇 모드</div>'+bar('체력',S.hp,1300,S.hp)+bar('받는 피해',S.def,1.2,Math.round(S.def*100)+'%')+bar('걷기',S.walk,14.5,kmh(S.walk))+bar('달리기',S.run,29,kmh(S.run))+bar('점프 높이',jm,11,jm.toFixed(1)+' m')+bar('펀치 공격력',punchTotal,220,punchTotal+' (3연타)')
@@ -130,13 +131,13 @@ function studioSet(on){if(STU.on===on)return;STU.on=on;
 function menuPos(){studioSet(false);setArena(false);const [A,B]=FIGHTERS;A.H.root.visible=B.H.root.visible=true;resetFighter(A,ARENA.x+5,ARENA.z,-PI/2);resetFighter(B,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('car')}
 function setPrev(keep){assign();menuPos();const o=FIGHTERS[1];resetFighter(ALL[pick],STU.x,STU.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];studioSet(true);if(!keep){camYaw=camYawV=.6;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기'}
 function showM(id){['mMain','mBattle','mRobot','mSet'].forEach(k=>{const e=$(k);if(e)e.classList.toggle('hide',k!==id)});$('start').classList.toggle('prev',id==='mRobot');
-  if(id==='mRobot'){renderStats();setPrev();GOV.prev=true;applyGfx()}else if(PREV){PREV=null;menuPos();GOV.prev=false;applyGfx()}}// one robot on an empty floor: drawn at full resolution, so its edges are smooth
+  if(id==='mRobot'){boot3d(false);renderStats();setPrev();G.snapCam=true;/* the camera is there at once, instead of swinging over from the arena */GOV.prev=true;applyGfx()}else if(PREV){PREV=null;menuPos();GOV.prev=false;applyGfx()}}// one robot on an empty floor: drawn at full resolution, so its edges are smooth
 document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{pick=b.dataset.h;try{localStorage.setItem('ruinBot',pick)}catch(e){}renderStats();setPrev(true)}));
 $('tfPrev').addEventListener('click',()=>{initAudio();if(!PREV||Math.abs(PREV.P.K-(PREV.P.mode==='robot'?1:0))>.02)return;toggleTf(PREV);$('tfPrev').textContent=PREV.P.mode==='car'?'로봇으로 변신':'변신 보기'});
 $('toRobot').addEventListener('click',()=>{initAudio();showM('mRobot')});$('toSet').addEventListener('click',()=>{initAudio();showM('mSet')});
 document.querySelectorAll('#battleCount button').forEach(b=>b.addEventListener('click',()=>foeCount(+b.dataset.enemies)));
 syncBattleCount();
-$('battleStart').addEventListener('click',async()=>{if(CB.city&&CB.city()){cbPlay(false);return}initAudio();goFull();if(!await bootNeed('fight'))return;PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');startSquadBattle()});
+$('battleStart').addEventListener('click',async()=>{if(CB.city&&CB.city()){cbPlay(false);return}initAudio();goFull();if(BOOT.want)return;PREV=null;assignSquad(battleEnemyCount);if(!await bootNeed('fight'))return;started=true;$('start').classList.add('hide');startSquadBattle()});
 {let pd=null;const st=$('start'),PT=new Map();
 // robot preview zoom: mouse wheel or two-finger pinch
 st.addEventListener('wheel',e=>{if(!PREV||e.target.closest('.mm'))return;e.preventDefault();PVZ.z=clamp(PVZ.z*(e.deltaY>0?1.12:1/1.12),.35,1.8)},{passive:false});
@@ -150,7 +151,7 @@ $('oppBtn').addEventListener('click',()=>{syncBattleCount();showM('mBattle')});
 document.querySelectorAll('#oppPick button').forEach(b=>b.addEventListener('click',()=>{if(!b.disabled)foePick(b.dataset.o)}));
 renderStats();
 document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',async()=>{initAudio();if(b.dataset.play==='fight'){syncBattleCount();showM('mBattle');return}
-  goFull();if(!await bootNeed(b.dataset.play))return;PREV=null;assign(true);menuPos();started=true;$('start').classList.add('hide');document.body.classList.add('playing');G.squadBattle=false;if(b.dataset.play==='free')startFree();else if(b.dataset.play==='free2')startFree2()}));
+  goFull();if(!await bootNeed(b.dataset.play,b.textContent))return;PREV=null;assign(true);menuPos();started=true;$('start').classList.add('hide');document.body.classList.add('playing');G.squadBattle=false;if(b.dataset.play==='free')startFree();else if(b.dataset.play==='free2')startFree2()}));
 {let at=0;const xb=$('exitBtn');xb.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-at<2200){at=0;xb.classList.remove('arm');xb.textContent='나가기';$('menuBtn').dispatchEvent(new Event('click'))}else{at=performance.now();xb.classList.add('arm');xb.textContent='한 번 더 누르면 나가요';setTimeout(()=>{if(performance.now()-at>=2150){xb.classList.remove('arm');xb.textContent='나가기'}},2200)}})}
 $('again').addEventListener('click',()=>{if(G.squadBattle){assignSquad(battleEnemyCount);started=true;if(CB.on)cbStart(CB.mov);else startSquadBattle()}else startMatch()});
 $('menuBtn').addEventListener('click',()=>{restoreMenuRoster();$('result').classList.add('hide');$('start').classList.remove('hide');showM('mMain');document.body.classList.remove('playing');started=false;G.state='menu';G.squadBattle=false;banner('')});
@@ -207,10 +208,12 @@ body.mapon #bigMap{display:block}
  const GT='#aeb2bc',GI='#a6aab3',GG='#8fba5c',GF='#a9c870',TC={villa:GG,apt:GG,lane:GG,park:'#7fb14f',village:GF,farm:GF,green:GF,comm:GT,down:GT,plaza:GT,parking:GT,gas:GT,mart:GT,school:GG,hotel:GT,cons:'#b8ad94',garage:GT,
   ind:GI,tank:GI,whs:GI,cont:GI,quay:GI,beach:'#dcc48e',solar:GF};
  const SKIP={merged:1,forest:1,sea:1,lake:1,river:1};
- const BL=new Map(),GAR=[];for(const b of BLK){if(SKIP[b.type])continue;const z=b.zone||zoneAt(b.cx,b.cz),c=b.type==='park'?'#86b456':b.type==='beach'?'#dcc48e':(z==='farm'||RURAL[b.type])?GF:z==='suburb'?'#a3c47a':'#b3b6bf';if(!BL.has(c))BL.set(c,[]);BL.get(c).push([b.x0,b.z0,b.x1,b.z1]);if(b.type==='garage')GAR.push([b.cx,b.cz])}
+ // (worked out when the old city is first drawn on the map)
+ const BL=new Map(),GAR=[],LAYT={comm:1,villa:1,apt:1,lane:1,village:1,ind:1,whs:1,mart:1,school:1,hotel:1,garage:1,tank:1},LAY=new Map();let LB=[],LANES=[];
+ function mapPlan(){for(const b of BLK){if(SKIP[b.type])continue;const z=b.zone||zoneAt(b.cx,b.cz),c=b.type==='park'?'#86b456':b.type==='beach'?'#dcc48e':(z==='farm'||RURAL[b.type])?GF:z==='suburb'?'#a3c47a':'#b3b6bf';if(!BL.has(c))BL.set(c,[]);BL.get(c).push([b.x0,b.z0,b.x1,b.z1]);if(b.type==='garage')GAR.push([b.cx,b.cz])}
  for(const b of OG.lots){const c=b.type==='park'?'#86b456':'#a3c47a';if(!BL.has(c))BL.set(c,[]);BL.get(c).push([b.x0,b.z0,b.x1,b.z1])}
  // blocks whose buildings come from the shared layout functions: the map draws their real footprints when zoomed in
- const LAYT={comm:1,villa:1,apt:1,lane:1,village:1,ind:1,whs:1,mart:1,school:1,hotel:1,garage:1,tank:1},LB=BLK.concat(OG.lots).filter(b=>LAYT[b.type]),LAY=new Map(),LANES=BLK.concat(OG.lots).filter(b=>b.type==='lane').map(b=>lanePath(b,lotFor(b)));
+ LB=BLK.concat(OG.lots).filter(b=>LAYT[b.type]);LANES=BLK.concat(OG.lots).filter(b=>b.type==='lane').map(b=>lanePath(b,lotFor(b)))}
  function layOf(b){let r=LAY.get(b);if(r)return r;const L=lotFor(b),t=b.type;let o;try{o=t==='comm'?layComm(b,L):t==='villa'?layVilla(b,L):t==='apt'?layApt(b,L):t==='lane'?layLane(b,L):t==='village'?layVillage(b,L):t==='ind'?layInd(b,L):{B:[],Y:[]};
    if(t==='whs'){const q=whsBox(L);o={B:[{x:q.x,z:q.z,w:q.w,d:q.d,ry:0,k:'fac'}],Y:[]}}
    if(t==='mart'){const q=martBox(L);o={B:[{x:q.x,z:q.z,w:q.w,d:q.d,ry:0,k:'shop'}],Y:[]}}
@@ -240,7 +243,7 @@ body.mapon #bigMap{display:block}
   const p=FIGHTERS[0].P.pos,fw=new V3();camera.getWorldDirection(fw);const a=Math.atan2(fw.z,fw.x),r=11;
   ctx.save();ctx.translate(X(p.x),Y(p.z));ctx.rotate(a);ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(-r*.75,r*.72);ctx.lineTo(-r*.35,0);ctx.lineTo(-r*.75,-r*.72);ctx.closePath();
   ctx.fillStyle='#ff3b3b';ctx.fill();ctx.lineWidth=2.2;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore()}
- function draw(ctx,W,H,vx,vz,s,mini){if(SHOW.on)return drawShow(ctx,W,H,vx,vz,s);if(OW2.on)return;if(!TB)TB=terrain();const X=x=>W/2+(x-vx)*s,Y=z=>H/2+(z-vz)*s;
+ function draw(ctx,W,H,vx,vz,s,mini){if(SHOW.on)return drawShow(ctx,W,H,vx,vz,s);if(OW2.on)return;if(!TB){TB=terrain();mapPlan()}const X=x=>W/2+(x-vx)*s,Y=z=>H/2+(z-vz)*s;
   const x0=vx-W/2/s,x1=vx+W/2/s,z0=vz-H/2/s,z1=vz+H/2/s,vis=r=>!(r[2]<x0||r[0]>x1||r[3]<z0||r[1]>z1);
   ctx.fillStyle='#3c70c8';ctx.fillRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.drawImage(TB,X(-HALF),Y(-HALF),2*HALF*s,2*HALF*s);
   ctx.fillStyle=WATER;ctx.fillRect(X(-HALF),Y(RZ0+4),(RXB+HALF)*s,(RZ1-RZ0-8)*s);

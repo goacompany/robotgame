@@ -3,33 +3,40 @@
 // crisp and the car looks as before; both shapes are worked out at load, and only the panels in motion are written again.
 const _pfA=new THREE.Matrix4(),_pfB=new THREE.Matrix4();
 // shift of the point (x, y, z) in lattice space; cell (ci, cj, ck) fixed by the caller or -1 = looked up; J: also the 3 x 3 derivative
-function pfAt(f,x,y,z,o,c,J){const b=f.b,n=f.n,d=f.d,q=[x,y,z],i=[0,0,0],t=[0,0,0],h=[0,0,0];
-  for(let a=0;a<3;a++){const m=n[a]-1,u=(q[a]-b[a])/b[a+3]*m;i[a]=c?c[a]:Math.max(0,Math.min(m-1,Math.floor(u)));t[a]=u-i[a];h[a]=m/b[a+3];if(t[a]<0){t[a]=0}else if(t[a]>1){t[a]=1}}
-  o[0]=o[1]=o[2]=0;if(J)J.fill(0);
-  for(let k=0;k<2;k++)for(let j=0;j<2;j++)for(let e=0;e<2;e++){const p=((i[0]+e)+n[0]*((i[1]+j)+n[1]*(i[2]+k)))*3,wx=e?t[0]:1-t[0],wy=j?t[1]:1-t[1],wz=k?t[2]:1-t[2],w=wx*wy*wz;
-    for(let a=0;a<3;a++){const v=d[p+a]*1e-4;o[a]+=v*w;if(J){J[a*3]+=v*(e?1:-1)*h[0]*wy*wz;J[a*3+1]+=v*(j?1:-1)*h[1]*wx*wz;J[a*3+2]+=v*(k?1:-1)*h[2]*wx*wy}}}
-  return o}
-// triangles (flat list of corners, st numbers each, lattice coordinates in the last three) cut along every lattice plane
-function pfCut(V,st,f){let L=V;for(let a=0;a<3;a++)for(let i=1;i<f.n[a]-1;i++){const c=f.b[a]+f.b[a+3]*i/(f.n[a]-1),ax=st-3+a,O=[];
-    for(let q=0;q<L.length;q+=3){const T=[L[q],L[q+1],L[q+2]],r=T.map(v=>{const w=v[ax]-c;return Math.abs(w)<1e-5?0:w});
-      if(!(r.some(v=>v>0)&&r.some(v=>v<0))){O.push(T[0],T[1],T[2]);continue}
-      for(const s of[1,-1]){const P=[];for(let m=0;m<3;m++){const A=T[m],B=T[(m+1)%3],u=r[m]*s,v=r[(m+1)%3]*s;if(u>=0)P.push(A);if(u*v<0){const w=u/(u-v),N=new Float64Array(st);for(let g=0;g<st;g++)N[g]=A[g]+(B[g]-A[g])*w;P.push(N)}}
-        for(let m=1;m+1<P.length;m++)O.push(P[0],P[m],P[m+1])}}
-    L=O}
-  return L}
+function pfAt(f,x,y,z,o,c,J){const b=f.b,n=f.n,d=f.d,n0=n[0],n1=n[1],m0=n0-1,m1=n1-1,m2=n[2]-1,u0=(x-b[0])/b[3]*m0,u1=(y-b[1])/b[4]*m1,u2=(z-b[2])/b[5]*m2;
+  const i0=c?c[0]:Math.max(0,Math.min(m0-1,Math.floor(u0))),i1=c?c[1]:Math.max(0,Math.min(m1-1,Math.floor(u1))),i2=c?c[2]:Math.max(0,Math.min(m2-1,Math.floor(u2))),h0=m0/b[3],h1=m1/b[4],h2=m2/b[5];
+  let t0=u0-i0,t1=u1-i1,t2=u2-i2;if(t0<0)t0=0;else if(t0>1)t0=1;if(t1<0)t1=0;else if(t1>1)t1=1;if(t2<0)t2=0;else if(t2>1)t2=1;
+  let o0=0,o1=0,o2=0,a0=0,a1=0,a2=0,b0=0,b1=0,b2=0,c0=0,c1=0,c2=0;
+  for(let k=0;k<2;k++)for(let j=0;j<2;j++)for(let e=0;e<2;e++){const p=((i0+e)+n0*((i1+j)+n1*(i2+k)))*3,wx=e?t0:1-t0,wy=j?t1:1-t1,wz=k?t2:1-t2,w=wx*wy*wz,v0=d[p]*1e-4,v1=d[p+1]*1e-4,v2=d[p+2]*1e-4;o0+=v0*w;o1+=v1*w;o2+=v2*w;
+    if(J){const E=e?1:-1,F=j?1:-1,G=k?1:-1;a0+=v0*E*h0*wy*wz;a1+=v0*F*h1*wx*wz;a2+=v0*G*h2*wx*wy;b0+=v1*E*h0*wy*wz;b1+=v1*F*h1*wx*wz;b2+=v1*G*h2*wx*wy;c0+=v2*E*h0*wy*wz;c1+=v2*F*h1*wx*wz;c2+=v2*G*h2*wx*wy}}
+  o[0]=o0;o[1]=o1;o[2]=o2;if(J){J[0]=a0;J[1]=a1;J[2]=a2;J[3]=b0;J[4]=b1;J[5]=b2;J[6]=c0;J[7]=c1;J[8]=c2}return o}
+// triangles cut along every lattice plane. Q.d: rows of st numbers, one for each corner (lattice coordinates in the last three), Q.n rows, three to a triangle; cuts
+// add rows. Returns the row numbers of the corners of the pieces; what comes of a triangle stays together, in order
+function pfCut(Q,st,f){const AX=[],CC=[];for(let a=0;a<3;a++)for(let i=1;i<f.n[a]-1;i++){AX.push(st-3+a);CC.push(f.b[a]+f.b[a+3]*i/(f.n[a]-1))}
+  const np=AX.length;let O=new Int32Array(Q.n*2),m=0;
+  const mix=(A,B,u,v)=>{const w=u/(u-v);if((Q.n+1)*st>Q.d.length){const D=new Float64Array(Q.d.length*2);D.set(Q.d);Q.d=D}const D=Q.d,a=A*st,b=B*st,n=Q.n*st;for(let g=0;g<st;g++)D[n+g]=D[a+g]+(D[b+g]-D[a+g])*w;return Q.n++};
+  const go=(k,A,B,C)=>{for(;k<np;k++){const x=AX[k],c=CC[k],D=Q.d;let r=D[A*st+x]-c,s=D[B*st+x]-c,t=D[C*st+x]-c;if(Math.abs(r)<1e-5)r=0;if(Math.abs(s)<1e-5)s=0;if(Math.abs(t)<1e-5)t=0;
+      if(!((r>0||s>0||t>0)&&(r<0||s<0||t<0)))continue;
+      const e=r*s<0?mix(A,B,r,s):-1,g=s*t<0?mix(B,C,s,t):-1,h=t*r<0?mix(C,A,t,r):-1;
+      for(let q=1;q>-2;q-=2){const P=[];if(r*q>=0)P.push(A);if(e>=0)P.push(e);if(s*q>=0)P.push(B);if(g>=0)P.push(g);if(t*q>=0)P.push(C);if(h>=0)P.push(h);for(let i=1;i+1<P.length;i++)go(k+1,P[0],P[i],P[i+1])}
+      return}
+    if(m+3>O.length){const N=new Int32Array(O.length*2+3);N.set(O);O=N}O[m++]=A;O[m++]=B;O[m++]=C};
+  for(let q=0,n=Q.n;q<n;q+=3)go(0,q,q+1,q+2);return O.subarray(0,m)}
 function pfMesh(m,M,f){const g0=m.geometry,g=g0.index?g0.toNonIndexed():g0;if(!g.attributes||!g.attributes.position||Array.isArray(m.material))return null;
   const nm=Object.keys(g.attributes),A=nm.map(k=>g.attributes[k]);let st=3;const of={};nm.forEach((k,i)=>{of[k]=st-3;st+=A[i].itemSize});
-  const e=M.elements,N=g.attributes.position.count,V=new Array(N);
-  for(let i=0;i<N;i++){const v=new Float64Array(st);let p=0;for(const at of A)for(let c=0;c<at.itemSize;c++)v[p++]=at.normalized?at.array[i*at.itemSize+c]:c===0?at.getX(i):c===1?at.getY(i):c===2?at.getZ(i):at.getW(i);
-    const q=of.position,x=v[q],y=v[q+1],z=v[q+2];v[st-3]=e[0]*x+e[4]*y+e[8]*z+e[12];v[st-2]=e[1]*x+e[5]*y+e[9]*z+e[13];v[st-1]=e[2]*x+e[6]*y+e[10]*z+e[14];V[i]=v}
+  const e=M.elements,N=g.attributes.position.count,Q={d:new Float64Array(Math.max(1,N)*st*2),n:N};
+  for(let k=0,o=0;k<A.length;k++){const at=A[k],z=at.itemSize,B=at.array,D=Q.d;if(B&&!at.isInterleavedBufferAttribute)for(let i=0;i<N;i++)for(let c=0;c<z;c++)D[i*st+o+c]=B[i*z+c];
+    else for(let i=0;i<N;i++)for(let c=0;c<z;c++)D[i*st+o+c]=c===0?at.getX(i):c===1?at.getY(i):c===2?at.getZ(i):at.getW(i);o+=z}
+  for(let i=0,D=Q.d,q=of.position;i<N;i++,q+=st){const x=D[q],y=D[q+1],z=D[q+2],o=i*st+st;D[o-3]=e[0]*x+e[4]*y+e[8]*z+e[12];D[o-2]=e[1]*x+e[5]*y+e[9]*z+e[13];D[o-1]=e[2]*x+e[6]*y+e[10]*z+e[14]}
   // triangles that move come first, only that part of the buffers is written again while the panel bends
-  const C=pfCut(V,st,f),mv=[],still=[],_o=[0,0,0];for(let q=0;q<C.length;q+=3){const T=[C[q],C[q+1],C[q+2]];(T.some(v=>{pfAt(f,v[st-3],v[st-2],v[st-1],_o);return Math.abs(_o[0])+Math.abs(_o[1])+Math.abs(_o[2])>2e-5})?mv:still).push(...T)}
-  const L=mv.concat(still),n=L.length,nm1=mv.length,G=new THREE.BufferGeometry();if(!nm1)return null;
-  nm.forEach((k,i)=>{const at=A[i],s=at.itemSize,B=new at.array.constructor(n*s);for(let v=0;v<n;v++)for(let c=0;c<s;c++)B[v*s+c]=L[v][of[k]+c];const na=new THREE.BufferAttribute(B,s,at.normalized);if(k==='position'||k==='normal')na.setUsage(THREE.DynamicDrawUsage);G.setAttribute(k,na)});
+  const C=pfCut(Q,st,f),D=Q.d,n=C.length,L=new Int32Array(n),_o=[0,0,0],mvs=r=>{const a=r*st+st;pfAt(f,D[a-3],D[a-2],D[a-1],_o);return Math.abs(_o[0])+Math.abs(_o[1])+Math.abs(_o[2])>2e-5};let nm1=0;
+  {const mv=new Uint8Array(n/3);for(let q=0;q<n;q+=3)if(mvs(C[q])||mvs(C[q+1])||mvs(C[q+2])){mv[q/3]=1;L[nm1++]=C[q];L[nm1++]=C[q+1];L[nm1++]=C[q+2]}if(!nm1)return null;for(let q=0,w=nm1;q<n;q+=3)if(!mv[q/3]){L[w++]=C[q];L[w++]=C[q+1];L[w++]=C[q+2]}}
+  const G=new THREE.BufferGeometry();
+  nm.forEach((k,i)=>{const at=A[i],s=at.itemSize,B=new at.array.constructor(n*s);for(let v=0,q=of[k];v<n;v++)for(let c=0,r=L[v]*st+q;c<s;c++)B[v*s+c]=D[r+c];const na=new THREE.BufferAttribute(B,s,at.normalized);if(k==='position'||k==='normal')na.setUsage(THREE.DynamicDrawUsage);G.setAttribute(k,na)});
   const Pc=G.attributes.position.array.slice(),Pr=new Float32Array(n*3),Na=G.attributes.normal,Nc=Na?Na.array.slice():null,Nr=Na&&!f.s?new Float32Array(n*3):null;// f.s: a small shift, the shading stays the car's
   const I=_pfB.copy(M).invert().elements,o=[0,0,0],J=new Float64Array(9),c=[0,0,0];
-  for(let v=0;v<n;v++){const q=L[v],x=q[st-3],y=q[st-2],z=q[st-1];
-    if(v%3===0){const a=L[v],b=L[v+1],d=L[v+2];for(let k=0;k<3;k++){const m1=f.n[k]-1;c[k]=Math.max(0,Math.min(m1-1,Math.floor(((a[st-3+k]+b[st-3+k]+d[st-3+k])/3-f.b[k])/f.b[k+3]*m1)))}}
+  for(let v=0;v<n;v++){const q=L[v]*st+st-3,x=D[q],y=D[q+1],z=D[q+2];
+    if(v%3===0){const b=L[v+1]*st+st-3,d=L[v+2]*st+st-3;for(let k=0;k<3;k++){const m1=f.n[k]-1;c[k]=Math.max(0,Math.min(m1-1,Math.floor(((D[q+k]+D[b+k]+D[d+k])/3-f.b[k])/f.b[k+3]*m1)))}}
     pfAt(f,x,y,z,o,c,J);const X=x+o[0],Y=y+o[1],Z=z+o[2],w=v*3;Pr[w]=I[0]*X+I[4]*Y+I[8]*Z+I[12];Pr[w+1]=I[1]*X+I[5]*Y+I[9]*Z+I[13];Pr[w+2]=I[2]*X+I[6]*Y+I[10]*Z+I[14];
     if(Nr){const a=Nc[w],b=Nc[w+1],d=Nc[w+2],nx=I[0]*a+I[1]*b+I[2]*d,ny=I[4]*a+I[5]*b+I[6]*d,nz=I[8]*a+I[9]*b+I[10]*d;// to lattice space: inverse transpose of M
       const A0=J[0]+1,A1=J[1],A2=J[2],B0=J[3],B1=J[4]+1,B2=J[5],C0=J[6],C1=J[7],C2=J[8]+1;// cofactors of the bent cell
@@ -47,6 +54,8 @@ function panelForms(H){const D=typeof PFORM!=='undefined'&&PFORM[H.type];if(!D)r
           for(const q of[...o.children])W(q)};
       W(p.g);p.fw=0}}}
 // the bent share w of a panel: 0 in the car, 1 on the robot
+// a dent still being worked out in this panel: it is finished over the next frames and the panel bends on after it, instead of all at once in one frame
+function formWait(p){if(DENTQ&&DENTQ.length&&p.form.some(e=>e.m&&DENTQ.some(J=>J.has(e.m)))&&(p.fq=(p.fq||0)+1)<30){DENTQ.rush=true;return true}p.fq=0;return false}
 function formSet(p,w){p.fw=w;if(DENTQ&&DENTQ.length)dentFlush(J=>p.form.some(e=>e.m&&J.has(e.m)));for(const e of p.form){if(e.s){e.s.position.lerpVectors(e.a,e.b,w);continue}
     const mix=(at,a,b)=>{const o=at.array,n=e.n;for(let i=0;i<n;i++)o[i]=a[i]+(b[i]-a[i])*w;at.updateRange.offset=0;at.updateRange.count=n<o.length?n:-1;at.needsUpdate=true};
     mix(e.G.attributes.position,e.Pc,e.Pr);if(e.Nr)mix(e.G.attributes.normal,e.Nc,e.Nr);

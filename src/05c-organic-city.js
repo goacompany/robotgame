@@ -126,16 +126,16 @@ function orgLots(c,R){const g=4,nx=Math.ceil((c.x1-c.x0)/g),nz=Math.ceil((c.z1-c
   // regions of free land
   const reg=new Int32Array(nx*nz).fill(-1),regs=[];
   for(let s=0;s<nx*nz;s++){if(occ[s]||reg[s]>=0)continue;const id=regs.length,st=[s],list=[];reg[s]=id;
-    while(st.length){const q=st.pop();list.push(q);const i=q%nx,j=(q/nx)|0;for(const [a,b] of[[i-1,j],[i+1,j],[i,j-1],[i,j+1]]){if(a<0||b<0||a>=nx||b>=nz)continue;const t=cell(a,b);if(!occ[t]&&reg[t]<0){reg[t]=id;st.push(t)}}}
+    while(st.length){const q=st.pop();list.push(q);const i=q%nx,j=(q/nx)|0;for(let e=0;e<4;e++){if(e===0?i<1:e===1?i+1>=nx:e===2?j<1:j+1>=nz)continue;const t=e===0?q-1:e===1?q+1:e===2?q-nx:q+nx;if(!occ[t]&&reg[t]<0){reg[t]=id;st.push(t)}}}
     regs.push(list)}
   const out=[];
   for(let id=0;id<regs.length;id++){const list=regs[id];if(list.length<80)continue;let i0=1e9,i1=-1,j0=1e9,j1=-1;for(const q of list){const i=q%nx,j=(q/nx)|0;i0=Math.min(i0,i);i1=Math.max(i1,i);j0=Math.min(j0,j);j1=Math.max(j1,j)}
     const w=i1-i0+1,h=j1-j0+1;
     for(let pass=0;pass<14;pass++){// largest free rectangle (histogram method)
-      const H=new Int32Array(w);let best=null;
-      for(let j=0;j<h;j++){for(let i=0;i<w;i++){const q=cell(i0+i,j0+j);H[i]=reg[q]===id&&!occ[q]?H[i]+1:0}
-        const st=[];for(let i=0;i<=w;i++){const v=i<w?H[i]:0;while(st.length&&H[st[st.length-1]]>=v){const top=st.pop(),hh=H[top],left=st.length?st[st.length-1]+1:0,ww=i-left,ar=hh*ww;
-            if(hh>=7&&ww>=7&&(!best||ar>best.ar))best={ar,i:left,j:j-hh+1,w:ww,h:hh}}st.push(i)}}
+      const H=new Int32Array(w),st=new Int32Array(w+2);let best=null,ba=-1;
+      for(let j=0;j<h;j++){for(let i=0,q=cell(i0,j0+j);i<w;i++,q++)H[i]=reg[q]===id&&!occ[q]?H[i]+1:0;
+        let sp=0;for(let i=0;i<=w;i++){const v=i<w?H[i]:0;while(sp&&H[st[sp-1]]>=v){const hh=H[st[--sp]],left=sp?st[sp-1]+1:0,ww=i-left,ar=hh*ww;
+            if(hh>=7&&ww>=7&&ar>ba){ba=ar;best={ar,i:left,j:j-hh+1,w:ww,h:hh}}}st[sp++]=i}}
       if(!best||best.ar*g*g<1200)break;
       // keep lots to a sane size: very long strips are cut down
       let bw=best.w,bh=best.h;const maxS=Math.round(220/g);if(bw>maxS)bw=maxS;if(bh>maxS)bh=maxS;
@@ -179,16 +179,19 @@ withSeed(20261130,()=>{
     orgJunctions(c);for(const r of c.roads)orgMasks(r);
     // dead ends inside the cell get a turning circle
     for(const r of c.roads)if(!r.closed&&r.kind!=='cul')for(const end of[0,1]){const e=end?r.P[r.P.length-1]:r.P[0];if(!inInner(c,e.x,e.z,4))continue;
-      if(c.J.some(j=>Math.hypot(j.x-e.x,j.z-e.z)<8)||OG.rbs.some(rb=>rb.cell===c&&Math.hypot(rb.x-e.x,rb.z-e.z)<rb.R+4))continue;OG.culs.push({cell:c,x:e.x,z:e.z,R:10,road:r});orgMasks(r)}
+      if(c.J.some(j=>Math.hypot(j.x-e.x,j.z-e.z)<8)||OG.rbs.some(rb=>rb.cell===c&&Math.hypot(rb.x-e.x,rb.z-e.z)<rb.R+4))continue;OG.culs.push({cell:c,x:e.x,z:e.z,R:10,road:r});orgMasks(r)}}
+  // the lots are worked out when somebody first asks for them: none of the maps played today lies in this city (V422)
+  const LOTS=[],CHL=new Map();let made=false;const mk=()=>{if(made)return;made=true;for(const c of OG.cells){
     const LR=prng(hseed(c.ia,c.ja,902));let n=0;
     for(const q of orgLots(c,LR)){const b={i:4000+c.id,j:n++,x0:q.x0,x1:q.x1,z0:q.z0,z1:q.z1,cx:(q.x0+q.x1)/2,cz:(q.z0+q.z1)/2,w:q.x1-q.x0,d:q.z1-q.z0,type:'',zone:c.zone,org:c};
-      b.i2=b.i;b.j2=b.j;b.type=orgType(c,b,LR);c.lots.push(b);OG.lots.push(b)}}
+      b.i2=b.i;b.j2=b.j;b.type=orgType(c,b,LR);c.lots.push(b);LOTS.push(b)}}
+  for(const b of LOTS){for(let i=Math.floor((b.x0-6+HALF)/CS);i<=Math.floor((b.x1+6+HALF)/CS);i++)for(let j=Math.floor((b.z0-6+HALF)/CS);j<=Math.floor((b.z1+6+HALF)/CS);j++){const key=i*1024+j;let L=CHL.get(key);if(!L)CHL.set(key,L=[]);L.push(b)}}};
+  Object.defineProperties(OG,{lots:{get(){mk();return LOTS}},chunkLots:{get(){mk();return CHL}}});
   // indexes: road segments by 32 m bucket (ground queries), road segment ranges + lots per chunk (building)
   for(const r of OG.roads)for(let k=0;k<r.P.length-1;k++){const a=r.P[k],b=r.P[k+1],m=r.w/2+OSW+1;
     for(let i=Math.floor((Math.min(a.x,b.x)-m+HALF)/OHS);i<=Math.floor((Math.max(a.x,b.x)+m+HALF)/OHS);i++)for(let j=Math.floor((Math.min(a.z,b.z)-m+HALF)/OHS);j<=Math.floor((Math.max(a.z,b.z)+m+HALF)/OHS);j++){const key=i*8192+j;let L=OG.hash.get(key);if(!L)OG.hash.set(key,L=[]);L.push(r,k)}
     const e=r.w/2+OSW+14,keys=new Set();for(const [x,z] of[[Math.min(a.x,b.x)-e,Math.min(a.z,b.z)-e],[Math.max(a.x,b.x)+e,Math.min(a.z,b.z)-e],[Math.min(a.x,b.x)-e,Math.max(a.z,b.z)+e],[Math.max(a.x,b.x)+e,Math.max(a.z,b.z)+e]])keys.add(ochKey(x,z));
     for(const key of keys){let M=OG.chunkRoads.get(key);if(!M)OG.chunkRoads.set(key,M=new Map());let ks=M.get(r);if(!ks)M.set(r,ks=[]);ks.push(k)}}
-  for(const b of OG.lots){for(let i=Math.floor((b.x0-6+HALF)/CS);i<=Math.floor((b.x1+6+HALF)/CS);i++)for(let j=Math.floor((b.z0-6+HALF)/CS);j<=Math.floor((b.z1+6+HALF)/CS);j++){const key=i*1024+j;let L=OG.chunkLots.get(key);if(!L)OG.chunkLots.set(key,L=[]);L.push(b)}}
   for(const c of OG.cells)for(let i=Math.floor((c.X0+HALF)/CS);i<=Math.floor((c.X1+HALF)/CS);i++)for(let j=Math.floor((c.Z0+HALF)/CS);j<=Math.floor((c.Z1+HALF)/CS);j++){const key=i*1024+j;let L=OG.cellOf.get(key);if(!L)OG.cellOf.set(key,L=[]);L.push(c)}
   ORGC=OG.cells.length?OG:null});
 

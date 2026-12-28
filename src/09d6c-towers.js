@@ -7,7 +7,7 @@
 // grid grows coarser with the distance: they stay a pixel or two wide and do not flicker.
 const TW={T:[],P:[],H:new Map(),G:null,R0:380,R1:3500,cap:40,last:[1e9,0,0,0,0,0,0],fr:new THREE.Frustum(),pm:new THREE.Matrix4(),sp:new THREE.Sphere(),stat:null};
 const TW_OB=(x,z,a,w,d)=>[x,z,Math.cos(a),Math.sin(a),w/2,d/2],TW_PR=(O,ux,uz)=>Math.abs(O[2]*ux-O[3]*uz)*O[4]+Math.abs(O[3]*ux+O[2]*uz)*O[5],
-  TW_LAP=(A,B)=>{for(const [ux,uz] of[[A[2],-A[3]],[A[3],A[2]],[B[2],-B[3]],[B[3],B[2]]])if(Math.abs((A[0]-B[0])*ux+(A[1]-B[1])*uz)>TW_PR(A,ux,uz)+TW_PR(B,ux,uz))return false;return true};
+  TW_AP=(A,B,ux,uz)=>Math.abs((A[0]-B[0])*ux+(A[1]-B[1])*uz)>TW_PR(A,ux,uz)+TW_PR(B,ux,uz),TW_LAP=(A,B)=>!(TW_AP(A,B,A[2],-A[3])||TW_AP(A,B,A[3],A[2])||TW_AP(A,B,B[2],-B[3])||TW_AP(A,B,B[3],B[2]));
 // where they stand (called by 09d3, before the streets get their fronts). q: tests of the map's plan (octR, avLat, inShaft, nearEX)
 function*twPlan(D,q){const tt=performance.now();let sd=90210;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},T=TW.T,P=TW.P;
   for(const n in D){const m=D[n].meta;if(!m||m.cls===undefined)continue;const b=m.box[0];T.push({bl:n,cls:m.cls,box:m.box,col:m.col||m.box,w:2*b[2],d:2*b[3],h:Math.max(...m.box.map(o=>o[5])),n:0})}
