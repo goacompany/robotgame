@@ -3,15 +3,16 @@ DIP = ('slide', [(0, 0, 0, 0), (.05, 0, -.02, 0), (.12, 0, .01, 0), (.22, 0, -.0
 SZ = {}
 def meta(n, **m): SZ[n] = m
 def off(u0, u1, x, y, z): return [('slide', [(0, x, y, z), (u0, x, y, z), (u1, 0, 0, 0)])]     # stands off its place by this much, then sits down
-# arms: the door lies on the forearm from the start, the glass runs down into it
-pan('door', .02, host='chest', way=[(.01, .08, 'el')], lock=[('slide', [(0, 0, 0, 0), (.15, 0, 0, 0), (.19, *V('door1', (.03, -.03, 0), .04)), (.26, *V('door1', (.03, -.03, 0), .04)), (.31, *V('door2', (.05, .05, 0), .04)), (.51, *V('door2', (.05, .05, 0), .04)), (.62, 0, 0, 0)])]); meta('door', z=[.01, .08], f=[.26, .38])
-pan('window', .02, host='chest', way=[(.0, .03, 'el')], lock=[('slide', [(0, 0, 0, 0), (.02, 0, 0, 0), (.055, 0, 0, .3)])]); meta('window', z=[0, .03], hide=.055)
-# front wing opens like a flap and folds under the chest, the nose closes over it
-carry('wing', 'fender', .02, host='chest', hinge=[('slide', [(0, 0, 0, 0), (.08, 0, 0, 0), (.108, .28, 0, 0), (.155, .28, 0, -.95), (.23, *V('fs1', (.28, -.05, -1.0), .2)), (.29, *V('fs2', (0, -.10, -.6), .25)), (.345, *V('fs3', (-.05, -.05, .3), .3))]), ((.74, .30, 0), 'z', [(0, 0), (.02, 0), (.09, -92), (V('ft0', .235, .03), -92), (V('ft1', .30, .03), -262)])], way=[(.35, .44, 'chest', V('fd', (.36, .52, -.06), .1), 'q', (.86, .62, 1.22))])
-cut('fenderA', 'wing', [('slide', [(0, 0, 0, 0), (.17, 0, 0, 0), (.26, -.07, 0, -.47)])], .02); cut('fenderB', 'wing', [], .02); cut('fenderC', 'wing', [('slide', [(0, 0, 0, 0), (.19, 0, 0, 0), (.28, -.14, 0, .47)])], .02)
+# the door opens like a car door, on its front edge; the arm comes out behind it, lays the forearm against it and takes it along to the ground
+SWING = [('slide', [(0, 0, 0, 0), (.012, 0, 0, 0), (.035, .05, 0, 0), (1, .05, 0, 0)]), ((.93, 0, .60), 'y', [(0, 0), (.022, 0), (.125, V('dsw', -72, 12))])]
+pan('door', .02, host='chest', hinge=SWING, way=[(V('dr0', .145, .02), V('dr1', .235, .02), 'el')], lock=[('slide', [(0, *V('door2', (.06, .05, 0), .05)), (.51, *V('door2', (.06, .05, 0), .05)), (.62, 0, 0, 0)])]); meta('door', z=[.145, .235], f=[.26, .38])
+pan('window', .02, host='chest', hinge=SWING + [('slide', [(0, 0, 0, 0), (.004, 0, 0, 0), (.045, -.02, -.42, 0)])], way=[(.145, .235, 'el')]); meta('window', hide=.048)
+# front wing: stays shut until the arms carry the front, then lifts on its upper edge beside the bonnet, closes up into one leaf and goes in under the bonnet as that tips up
+carry('wing', 'fender', .02, host='chest', hinge=[('slide', [(0, 0, 0, 0), (.195, 0, 0, 0), (.225, .05, 0, 0), (.285, *V('fs1', (.07, .04, 0), .12)), (.34, *V('fs2', (-.20, .06, -.15), .2))]), ((.74, .93, 0), 'z', [(0, 0), (.205, 0), (V('ft1', .29, .015), V('fta', 98, 15))])], way=[(V('fw0', .315, .015), V('fw1', .385, .02), 'chest', V('fd', (.36, .52, -.06), .1), 'q', (.86, .62, 1.22))])
+cut('fenderA', 'wing', [('slide', [(0, 0, 0, 0), (.235, 0, 0, 0), (.305, -.07, 0, -.47)])], .02); cut('fenderB', 'wing', [], .02); cut('fenderC', 'wing', [('slide', [(0, 0, 0, 0), (.225, 0, 0, 0), (.295, -.14, 0, .47)])], .02)
 pan('fender', .0, host='chest', way=[(.30, .36, 'chest')]); meta('fender')
 # the front wheels stay on the car while it lifts off the ground; they swing up past the shoulders onto the back only as he comes up
-pan('wheelF', .025, host='chest', swap=1, way=[(V('wf0', .31, .02), V('wf1', .42, .03), 'chest', V('wf', (.95, 1.12, -.72), .12), (-60, 0, 0)), (V('wf2', .45, .03), V('wf3', .57, .03), 'chest')]); meta('wheelF')
+pan('wheelF', .025, host='chest', swap=1, way=[(V('wf0', .335, .02), V('wf1', .435, .02), 'chest', V('wf', (.95, 1.12, -.72), .12), (-60, 0, 0)), (V('wf2', .45, .03), V('wf3', .57, .03), 'chest')]); meta('wheelF')
 for n in ('nose', 'noseL'): P[n] = R.panel(n, dict(host='chest', way=[(V('ns0', .34, .03), .44, 'chest', (0, *V('ns', (1.46, .56), .12)), (-32, 0, 0)), (.40, .51, 'chest')], lock=off(.50, .56, 0, 0, .07))); meta(n, z=[.36, .50])
 # back: bonnet halves tip up on their front edge and come down on the shoulders, the roof runs forward under them
 carry('lid', 'hood', .02, host='chest', hinge=[('slide', [(0, 0, 0, 0), (.27, 0, 0, 0), (.31, 0, .09, 0)]), ((0, .93, 1.55), 'x', [(0, 0), (.30, 0), (.40, 60)])], way=[(.33, .42, 'chest', V('hd', (.39, 1.15, -.60), .15), (V('hda', -30, 25), 0, 0), (.49, 1.06, 1.34)), (.42, .50, 'chest', V('hdp', (.38, .97, -.02), .05), 'q', (.37, .93, 1.28))], lock=off(.45, .50, .14, .05, 0))
