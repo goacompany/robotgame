@@ -1,15 +1,17 @@
 # the panels of Slabshot's change (read by mixer.py). Points in the closed truck (metres, x outward), places in the space of the bone.
-# doors: open like truck doors on their front edge; when he squats they lay themselves along the thighs, the rear half wrapped round the corner
-DOOR = [('slide', [(0, 0, 0, 0), (.70, 0, 0, 0), (.745, *V('dfw', (.10, -.35, .45), .2)), (.80, *V('dwn', (.05, -1.60, .25), .25)), (1, *V('dwn', (.05, -1.60, .25), .25))]), ('slide', [(0, 0, 0, 0), (.02, 0, 0, 0), (.045, *V('dsl', (.09, 0, -.02), .05)), (1, *V('dsl', (.09, 0, -.02), .05))]), ((1.0, 0, 2.76), 'y', [(0, 0), (.03, 0), (.12, V('da', -64, 10)), (.16, V('da', -64, 10)), (.40, -56), (.50, -70), (.60, V('da2', -96, 12))])]
-pan('door', .025, host='cab', hinge=DOOR, way=[(V('d0', .785, .015), V('d1', .835, .01), 'th', V('dp', (1.00, -.55, .85), .2), (V('dpa', 120, 30), V('dpy', 0, 40), 0)), (V('d2', .835, .01), V('d3', .885, .01), 'th')], lock=off(.885, .94, *V('dlk', (.22, .02, .06), .12))); meta('door')
-pan('doorF', .025, host='cab', ride='door', out=0, way=[(V('d2', .835, .01), V('d3', .885, .01), 'th')])
+# doors: open on their front edge like any truck door and stay so while he gets up; at right angles to the cab they swing down in one arc, turned about a point
+# beside his waist; the rear half comes to lie on the front of the thigh and the front half folds round its outer side
+DOOR = [('slide', [(0, 0, 0, 0), (V('d0', .765, .012), 0, 0, 0), (.825, *V('dsw', (-.50, .20, .28), .25)), (.89, 0, 0, .12), (1, 0, 0, .12)]), ((V('dpx', 1.30, .3), V('dpz', .38, .3), 0), 'z', [(0, 0), (V('d0', .765, .015), 0), (V('d1', .885, .012), -180)]),
+        ((V('dhx', 1.10, .03), 0, V('dhz', 2.80, .03)), 'y', [(0, 0), (.03, 0), (.13, V('da', -72, 8)), (.50, V('da', -72, 8)), (.60, V('da2', -90, 6))])]
+SEAT = (V('d2', .87, .01), V('d3', .915, .01), 'th')
+pan('door', .025, host='cab', hinge=DOOR, way=[SEAT], lock=off(.91, .95, *V('dlk', (.10, 0, .14), .1))); meta('door')
+pan('doorF', .025, host='cab', ride='door', out=0, way=[SEAT])
 # the front wheel and its wing are one piece: they stay on the truck until its nose is in the air, then they are the shoulders
 pan('fender', .02, host='truck', way=[(V('fn0', .49, .02), V('fn1', .62, .02), 'sh')], lock=off(.62, .68, *V('fno', (.12, .05, 0), .1)))
 pan('wheelF', .02, host='truck', ride='fender', out=0, way=[(.49, .62, 'sh')])
-# rear wheels: the last pair rolls in with the shins, the pair before it is taken up by the forearms as the arms swing back
-ROLL = [('slide', [(0, 0, 0, 0), (.285, 0, 0, 0), (.335, .46, 0, 0), (1, .46, 0, 0)])]      # out past the wheel in front of it
-pan('wheelB', .07, host='truck', hinge=ROLL, way=[(.325, .435, 'kn')]); pan('covR', .07, host='truck', ride='wheelB', out=0, way=[(.36, .44, 'kn')])
-pan('wheelM', .0, host='truck', way=[(V('wm0', .52, .02), V('wm1', .595, .02), 'el')]); pan('covF', .0, host='truck', ride='wheelM', out=0, way=[(.53, .60, 'el')])
+# rear wheels: the pair in the middle sits on the forearms from the first moment, the last pair rolls in with the shins
+pan('wheelB', .07, host='truck', way=[(.325, .435, 'kn')]); pan('covR', .07, host='truck', ride='wheelB', out=0, way=[(.36, .44, 'kn')])
+pan('wheelM', 0, host='truck', way=[(0, .03, 'el')]); pan('covF', 0, host='truck', ride='wheelM', out=0, way=[(0, .03, 'el')])
 # the chassis is his legs and forearms
 pan('frameT', .02, host='truck', way=[(.20, .29, 'th')], lock=off(.72, .86, *V('fto', (0, 0, -.10), .12))); pan('frameK', .02, host='truck', way=[(.20, .29, 'kn')], lock=off(.72, .86, *V('fko', (0, -.26, -.18), .15))); pan('frameE', 0, host='truck', way=[(V('fe0', .50, .02), V('fe1', .59, .02), 'el')])
 pan('frameA', .0, host='truck', way=[(.44, .56, 'hips', V('fa', (.95, -.45, -.95), .2), (0, 0, 0), (.4, .85, -2.75)), (.60, .72, 'waist')]); one_('frameF', host='truck', way=[(.50, .60, 'chest')])
