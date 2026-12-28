@@ -40,7 +40,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     P.cyc=(((P.cyc||0)+(F.gunRev&&!F.back&&!sw?-cyc:cyc)*dt)%1+1)%1;P.ph=P.cyc*2*PI;const sp=Math.sin(P.ph);F.stp=sp;
     {const st=Math.sign(sp);if(st!==F.lastStep){F.lastStep=st;if(sw<.5&&P.mode==='robot'&&P.K>.9&&!air&&amp>.3/* no footsteps from a car, in the air or marking time at a wall */&&(F.isPlayer||F.P.pos.distanceTo(FIGHTERS[0].P.pos)<25))sfx.step(heavy)}}
     msample(cw,P.cyc,false,_mA);if(wrn>0)mmix(_mA,msample(cr,P.cyc,false,_mB),wrn/(ww+wrn));if(wsn>0)mmix(_mA,msample(cs,P.cyc,false,_mB),wsn);if(bw>0)mmix(_mA,msample(cb,P.cyc,false,_mB),bw);
-    if(amp<1)mmix(_mA,msample(mclip(F,'idle'),0,false,_mB),1-amp);
+    if(amp<1)mmix(_mA,msample(mclip(F,'idle'),0,IDM.has(F.type),_mB),1-amp);
     if(sw){const z=clamp(SR.slope/.45,-1,1),m=sw*(.5+.5*ss(F.S.walk*.4,F.S.run*.6,spd)),sc1=F.back?((SR.beta-P.cyc)%1+1)%1:P.cyc;if(z>.02)mmix(_mA,msample(mclip(F,'stairUp'),sc1,false,_mB),z*m);else if(z<-.02)mmix(_mA,msample(mclip(F,'stairDown'),sc1,false,_mB),-z*m)}
     landDip(F,dt,.5*(1-sw));mset(T,_mA);hy=HIP+_mA[46];hx=_mA[45];hz=_mA[47];rate=60;clipOn='loco';F.runW=Math.max(wr*amp,bw)};
   // only the legs of it (and the ride of the hips), under whatever the arms and trunk are doing
@@ -90,9 +90,9 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     mset(T,_mA);hy=HIP+_mA[46];rate=24;clipOn='air'}
   else if(stopRun(F,dt,spd)){use('stop',F.stopT,F.stopM)}
   else if(spd>.6&&!(F.aft&&F.aft.w>0&&F.inp.mag<.1))loco();
-  else{// standing: breathing and a slow weight shift; in a fight a light bounce in a loose guard
+  else{// standing (tools/motion-blender/living.py): the weight goes from one leg to the other, he breathes and looks round; knees soft with an enemy near; blades out: a clip of its own
     const t=time+(heavy?1.3:0)+(F.idleO??(F.idleO=Math.random()*9)),OO=opp(F),fight=!heavy&&!G.free&&(G.state==='fight'||G.state==='intro')&&OO&&OO.P.hp>0&&OO.P.pos.distanceTo(P.pos)<25*F.H.HSC;F.stp=0;
-    {const n=fight?'fight':'idle';msample(mclip(F,n),t,false,_mA);landDip(F,dt,.9);mset(T,_mA);hy=HIP+_mA[46];hx=_mA[45];hz=_mA[47];rate=60;clipOn=n}}
+    {const n=F.H.BLD&&F.H.BLD.c>.3&&mclip(F,'idleB')?'idleB':fight?'fight':'idle';msample(mclip(F,n),t,IDM.has(F.type),_mA);landDip(F,dt,.9);mset(T,_mA);hy=HIP+_mA[46];hx=_mA[45];hz=_mA[47];rate=60;clipOn=n}}
   bodyLean(F,dt,air);F.airB=air;if(clipOn!=='stop'){F.stopT=-1}F.wasLoco=clipOn==='loco'&&F.runW>.5&&!F.back&&!F.gunRev;
   // dash: the trailing arm passes the thigh with room on the way in and out again; with a blade or a cannon out it stays wider the whole time
   {const D=clipOn==='dash';if(D)F.dshT=.27;else if(F.dshT>0)F.dshT-=dt;
@@ -118,8 +118,8 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   if(P.swT>0&&P.state==='move'){setT('sh-1',-.95,0,-.18);setT('el-1',-.45);if(Math.hypot(P.vel.x,P.vel.z)<.6){setT('sh1',-.25,0,.35);setT('el1',-.6)}}// sword held ready
   if(P.state==='ultAtk'){rate=ultAtkPose(F,setT);clipOn=false;const u=P.st;if(u<UA_T.wind){hy=HIP-.26;hz=-.08}else if(u<UA_T.hit+.18){hy=HIP-(P.uv==='side'?.4:.52);hz=.3}else{hy=HIP-.26;hz=.1}}// the weight goes back, then down onto the front leg
   if(P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt&&P.mode==='robot'){if(spd>.6)locoLegs();rate=ultPose(F,setT,dt);if(spd<=.6)hy=HIP-.14}
-  if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){rate=Math.max(rate,12);// blades out: standing keeps the plain straight stance, the arms open just enough for the blades to hang clear of the legs; on the move the elbows bend and the blades point down and out past the knees
-    const br=Math.sin(time*1.8)*.03,mv2=Math.hypot(P.vel.x,P.vel.z),sw2=clipOn==='loco'?Math.cos(P.ph+1.05)*.35*Math.min(1,mv2/F.S.run):0;/* the arm goes back with the leg of its side in front */for(const q of[1,-1]){if(mv2>.6){setT('sh'+q,-.22+br+q*sw2,0,q*.3);setT('el'+q,-.67)}else setT('sh'+q,0,0,q*(BLADE_ARM+br*.2))}}
+  if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){rate=Math.max(rate,12);// blades out: standing has its own clip; on the move the elbows bend and the blades point down and out past the knees
+    const br=Math.sin(time*1.8)*.03,mv2=Math.hypot(P.vel.x,P.vel.z),sw2=clipOn==='loco'?Math.cos(P.ph+1.05)*.35*Math.min(1,mv2/F.S.run):0;/* the arm goes back with the leg of its side in front */for(const q of[1,-1]){if(mv2>.6){setT('sh'+q,-.22+br+q*sw2,0,q*.3);setT('el'+q,-.67)}else if(clipOn!=='idleB'){const o=q>0?15:30;if(q>0)msample(mclip(F,'idleB'),0,false,_mB);setT('sh'+q,_mB[o],_mB[o+1],_mB[o+2]);setT('el'+q,_mB[o+3])}}}
   // waist and chest turn toward the target, so the upper body tracks it while the legs keep their own heading
   if(P.mode==='robot'&&P.hp>0&&!G.free&&!(P.legLost>1)&&!F.l1&&['move','atkH','atkS','atkA','guard','hurt'].includes(P.state)&&!(P.state==='atkS'&&P.mv==='sweep')){const O=opp(F);if(O&&O.P.hp>0){const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);
     if(dd<40*F.H.HSC&&dd>.5){const tw=clamp(angD(P.face,Math.atan2(dx,dz)),-(gT?GUN.tw:1.1),gT?GUN.tw:1.1)*(P.state==='hurt'?.4:1);F.tw=lerp(F.tw||0,tw,1-Math.exp(-(gT?14:8)*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))
@@ -137,7 +137,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   if(heavy&&P.mode==='robot')for(const s of[1,-1]){const t=T['sh'+s];if(t&&t[0]>-.7&&s*(t[2]||0)<.16)T['sh'+s]=[t[0],t[1],s*.16]}// a lowered arm hangs clear of the thigh doors
   if(P.mode==='robot'){if(F.stair&&F.stair.w>0)stairArms(F,T);jointLim(F.H,T,heavy&&!!clipOn&&clipOn.startsWith('hv'))}
   F.clipOn=clipOn;
-  if(clipOn&&P.mode==='robot'){const xk=P.state==='atkH'||P.state==='atkS'?clipOn+P.step:clipOn;if(xk!==F.xfK){F.xfP=F.xfK;F.xfK=xk;F.xfT=0;F.xfD=clipOn==='stop'?.09:P.state==='hurt'||P.state==='held'?.05:(P.state==='atkH'||P.state==='atkS'||P.state==='atkG')?.07:P.state==='down'?.08:(clipOn==='idle'||clipOn==='fight')&&F.aft&&F.aft.w>0?.3:.16;
+  if(clipOn&&P.mode==='robot'){const xk=P.state==='atkH'||P.state==='atkS'?clipOn+P.step:clipOn;if(xk!==F.xfK){F.xfP=F.xfK;F.xfK=xk;F.xfT=0;F.xfD=clipOn==='stop'?.09:P.state==='hurt'||P.state==='held'?.05:(P.state==='atkH'||P.state==='atkS'||P.state==='atkG')?.07:P.state==='down'?.08:/^(idle|fight)/.test(clipOn)?.34:.16;
       const S=F.xfS||(F.xfS=[]),O=mbones(F.H);for(let j=0;j<15;j++){const a=AN.get(O[j]);S[j]=a?[a.x,a.y,a.z]:[0,0,0]}F.xfH=[F.hxC||0,F.hyCur,F.hzC||0]}
     if(F.xfT<F.xfD){F.xfT+=dt;const w=ss(0,1,F.xfT/F.xfD),S=F.xfS;for(let j=0;j<15;j++){const n=MBN[j],t=T[n]||[0,0,0],a=S[j];T[n]=[a[0]+(t[0]-a[0])*w,a[1]+(t[1]-a[1])*w,a[2]+(t[2]-a[2])*w]}
       if(clipOn==='dash'){const b=DASH_LEG*Math.sin(PI*w);for(const q of[1,-1]){const t=T['th'+q];T['th'+q]=[t[0],t[1],t[2]+q*b]}}// the legs pass each other on the way into the dash: feet apart
@@ -159,7 +159,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   for(const s of[1,-1]){spr(bn.sh[s],T['sh'+s],1);spr(bn.el[s],T['el'+s],.88);spr(bn.hand[s],T['hand'+s],.7);spr(bn.th[s],T['th'+s],1.05);spr(bn.kn[s],T['kn'+s],.95);spr(bn.ft[s],T['ft'+s],.82)}
   {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}
   {const om=W0*1.1,e=Math.exp(-om*dt);let d=(F.hxC||0)-hx,v=F.hxV||0,cc=v+om*d;F.hxC=hx+(d+cc*dt)*e;F.hxV=(v-om*cc*dt)*e;d=(F.hzC||0)-hz;v=F.hzV||0;cc=v+om*d;F.hzC=hz+(d+cc*dt)*e;F.hzV=(v-om*cc*dt)*e}}
-const FISTY={jab:4.7,cross:4.8,hook:5.2,drive:3.9,upper:6.2,hvPow:4.6},DASH_LEG=.12,LIMB_ARM=.65,TWIN_ARM=[.22,.4],TWIN_GRD=[.22,-.1]/* against raised shields: the lower blade not under them */,BLADE_ARM=.06;
+const FISTY={jab:4.7,cross:4.8,hook:5.2,drive:3.9,upper:6.2,hvPow:4.6},DASH_LEG=.12,LIMB_ARM=.65,TWIN_ARM=[.22,.4],TWIN_GRD=[.22,-.1]/* against raised shields: the lower blade not under them */,IDM=new Set(['g2','g4'])/* these two stand the other way round */;
 const invR=new THREE.Matrix4(),offM=new THREE.Matrix4(),pp=new V3(),pq=new Q4(),ps=new V3(),_ap=new V3(),_aq=new Q4();
 const _dv2=new V3(),_UP=new V3(0,1,0),_t0=new V3(),_t1=new V3(),_t2=new V3(),_t3=new V3(),_dp=new V3(),_dq=new Q4(),_fm=new THREE.Matrix4(),_fp=new V3(),_fq=new Q4(),_fs=new V3(),_robP=new V3(),_q0=new Q4(),_q1=new Q4(),_dv=new V3(),_e0=new THREE.Euler();
 const _hA=new THREE.Matrix4(),_hB=new THREE.Matrix4(),_hC=new THREE.Matrix4(),_h1=new V3(),_h2=new V3(),_hs1=new V3(),_hs2=new V3(),_hq1=new Q4(),_hq2=new Q4();
@@ -288,7 +288,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   cannonPose(H);const s=H.HSC;root.position.copy(P.pos);{const cl=(P.climbW>0||P.mant>0)&&P.mode==='robot',cb=cl?climbBack(F):0;P.mst=P.mant>0?(P.mst||0)+dt:0;const sw=P.mst>0&&P.mst<.3?(H.MIX?.45:.4)*H.HSC*Math.sin(PI*P.mst/.3):0;/* taking hold of the edge he swings out from the wall */P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
     if(Math.abs(P.cbk)>.001){root.position.x-=Math.sin(P.face)*(P.cbk+sw);root.position.z-=Math.cos(P.face)*(P.cbk+sw)}if(P.pos.x>20000&&P.mode==='robot'&&P.cbw>.02)root.position.y+=Math.max(0,climbDrop(F)*P.cbw+.03-(P.pos.y-(P.gy??P.pos.y)));}root.position.y+=Math.sin(P.fall)*.45*s+(F.stair?F.stair.off:0)+(F.ledge?F.ledge.off:0);root.position.y+=(P.lift||0)*(1-P.K);root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),(P.roll||0)*(1-P.K));tfaTurn(F,root);const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);
   if(F.H.MIX&&F.H.CHUTE.p)canRecoil(F);crustPose(F,dt);
-  {const fist=(TC&&K<TC.fist||P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='atkT'||(P.state==='atkG'&&P.hold&&(P.hold.k==='skew'||P.st<P.hold.D.hit+.06))||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(H.BLD&&H.BLD.c>.2)||(P.state==='move'&&(F.clipOn==='fight'||F.clipOn==='idle'&&!H.MIX||F.clipOn==='stop'||F.clipOn==='air'||F.clipOn==='loco'&&F.runW>.3));for(const s of[1,-1]){const h=bn.hands[s];if(h){const f=fist&&!(H.MIX&&s>0&&P.state==='ult')&&!(F.l1&&s===(P.legSide||1));h.O.visible=!f;h.Fi.visible=f}/* the hand that steadies the cannon stays flat */}}
+  {const fist=(TC&&K<TC.fist||P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='atkT'||(P.state==='atkG'&&P.hold&&(P.hold.k==='skew'||P.st<P.hold.D.hit+.06))||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(H.BLD&&H.BLD.c>.2)||(P.state==='move'&&(F.clipOn==='fight'||F.clipOn==='idleB'||F.clipOn==='stop'||F.clipOn==='air'||F.clipOn==='loco'&&F.runW>.3));for(const s of[1,-1]){const h=bn.hands[s];if(h){const f=fist&&!(H.MIX&&s>0&&P.state==='ult')&&!(F.l1&&s===(P.legSide||1));h.O.visible=!f;h.Fi.visible=f}/* the hand that steadies the cannon stays flat */}}
   yieldShoulders(H,ss(.9,1,K));if(H.MIX&&H.CHUTE.p)canGrip(F,dt);if(K>.9)applyLean(F);root.updateMatrixWorld(true);if(P.cbw>.01&&P.mode==='robot')climbHands(F);invR.copy(root.matrixWorld).invert();
   if(K>0&&K<1&&!TC)gcArms(H,invR);
   if(K>.9&&P.mode==='robot'){const sw=F.stair?F.stair.w:0,aw=aftStep(F,dt),pw=Math.max(sw,aw);if(pw<.5)footPlant(F,invR,ss(.9,1,K)*(1-pw*2));if(pw<1)ledgeLegs(F,dt,1-pw,invR);if(sw>0)stairLegs(F,dt);if(aw>0)aftLegs(F,dt)}else if(F.aft)F.aft.w=F.aft.on=0

@@ -71,7 +71,7 @@ def bake_clip(ob, c, k):
             kp.interpolation = it
             if es: kp.easing = es
         fc.update()
-    n = NLOOP if c['loop'] else int(round(dur * FPS)) + 1
+    n = c.get('n', NLOOP) if c['loop'] else int(round(dur * FPS)) + 1
     ts = [dur * i / n for i in range(n)] if c['loop'] else [min(dur, i / FPS) for i in range(n)]
     data = []; prev = None; sc = bpy.context.scene
     for t in ts:
@@ -94,7 +94,7 @@ def main():
     for skel, ty in (('base', 'speed'), ('base_g', 'g'), ('mixer', 'mixer')):
         ob, sk, W = rig.build('mixer' if skel == 'mixer' else 'base')
         C, k = clips.make('mixer' if skel == 'mixer' else 'base', ty)
-        if skel == 'base_g': C = {n: c for n, c in C.items() if n in ('land', 'idle', 'fight', 'climb', 'mantle') or n.startswith('gun')}  # where the mass-production units differ from Chugo
+        if skel == 'base_g': C = {n: c for n, c in C.items() if n in ('land', 'idle', 'fight', 'stop', 'climb', 'mantle') or n.startswith('gun')}  # where the mass-production units differ from Chugo
         res.setdefault(skel, {})
         for n in only:
             if n not in C: res[skel].pop(n, None)     # named but no longer made: gone

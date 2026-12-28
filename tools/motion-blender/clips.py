@@ -275,8 +275,7 @@ def aim(S, u, f):
     return {'sh' + S: (math.atan2(-Z[1], Z[2]), math.asin(max(-1, min(1, Z[0]))), math.atan2(-Y[0], X[0])), 'el' + S: (-math.acos(max(-1, min(1, c))), 0, 0)}
 
 
-# standing: plain and upright, knees straight (hips at full height, both feet level), feet at shoulder width, arms straight down at the sides; the same with an opponent near (fight). The arms
-# open only as far as the panels need (door / fender on the elbow of the mass-production units, tank on Slabshot)
+# plain and upright: the base the gun and cannon clips are built on; how the robots really stand is in living.py
 _ST = dict(hips=(0, 0, 0), waist=(0, 0, 0), chest=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0))
 HERO = P(_ST, hp=(0, 0, 0), shR=(0, 0, .06), elR=-.04, shL=(0, 0, .06), elL=-.04, fR=foot(.12, 0, yaw=.16), fL=foot(.12, 0, yaw=.16))
 THUG = P(_ST, hp=(0, 0, 0), shR=(0, 0, .09), elR=-.04, shL=(0, 0, .09), elL=-.04,
@@ -690,20 +689,8 @@ def slab_moves():
 def misc(hv, ty, k=1.0):
     C = {}
     st = STAND if not hv else P(STAND, fR=foot(.1, .1, yaw=.15), fL=foot(.1, -.08, yaw=.15), shR=(-.03, 0, .24), shL=(-.03, 0, .24), hp=(0, -.06, 0))
-    # standing, one character each: `a` the pose, then breath (b), a slow weight shift (w) and looks to the sides (y)
-    def stand(a, dur, b, w, y, up=0, tilt=0):
-        n0 = a['neck']; c0 = a['chest']; h0 = a['hips']; p0 = a['hp']; r0, l0 = a['shR'], a['shL']; hd = a['head']
-        def q(sx, br, yw):
-            return dict(hp=p0, hips=h0,
-                        chest=(c0[0] - br * b, c0[1] + sx * .02, c0[2] + sx * tilt), neck=(n0[0] + br * b * .5, n0[1] + yw * .3, n0[2]),
-                        head=(hd[0], hd[1] + yw * .7, hd[2]), shR=(r0[0], r0[1], r0[2] + br * up), shL=(l0[0], l0[1], l0[2] + br * up), _nog=1)
-        return clip(dur, [(0, P(a, q(0, 0, 0)), 'B'), (dur * .25, q(1, 1, y), 'B'), (dur * .5, q(0, 0, y * .4), 'B'),
-                          (dur * .75, q(-1, 1, -y), 'B'), (dur, q(0, 0, 0), 'B')], loop=True, mirror=False, gaze=False, head=False,
-                    lag={'chest': .15, 'sh': .25, 'neck': .3, 'head': .35})
-    if hv: C['idle'] = stand(VILLAIN, 5.0, .012, .025, .06, up=.01)
-    elif ty == 'speed': C['idle'] = stand(HERO, 4.5, .015, .02, .06, up=.01)
-    else: C['idle'] = stand(THUG, 4.0, .015, .025, .08, up=.01)
-    C['fight'] = C['idle']
+    import living     # standing: idle, fight, idleB (V421)
+    C.update(living.make(hv, ty))
     if not hv and ty != 'speed': C.update(gun_moves(k))
     if hv: C['canFire'] = can_fire()
     # guard (arms come from the game's tuned GUARD table): weight low, feet staggered, a slow sway

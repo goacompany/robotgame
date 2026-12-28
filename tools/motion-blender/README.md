@@ -13,9 +13,9 @@
 
 `mkjs.py` also adds the per-frame changes and turn room of `tools/overlap` (see its README), so no parts cross in any motion.
 
-## Standing (V336)
-Plain and upright, knees and arms straight, on purpose (the big hero / thug / villain poses were asked to go): `HERO`, `THUG`, `VILLAIN` in `clips.py` differ only slightly, `fight` is the same as `idle`. `python3 bake.py idle fight` bakes only these.
-The joint covers (`chest|waist`) are measured against the standing pose; after a change of `idle` compare them with the older standing pose before trusting the number.
+## Standing (V421)
+`living.py`: one table per body (`BODY` calm = `idle`, `READY` = `fight`, `BLADES` = `idleB`), `alive()` moves it: which leg carries (`w`), where he looks (`look`), breaths (`br`). Keep it natural and moderate: no big hero or villain poses, no standing to attention. `python3 bake.py idle fight idleB stop`, then `python3 mkjs.py idle fight stop` (`stop` ends in the stand).
+`HERO`, `THUG`, `VILLAIN` in `clips.py` are only the plain base of the gun and cannon clips. The upper arm's turn about itself is kept small (`tw`, `ym`): Slabshot's shoulder mounts and Chugo's bonnet leave little room.
 
 ## Moving (V338)
 `GAITS` / `HEAVY` in `clips.py` drive one model for walk, run, sprint and back: planted feet move at the body's speed and roll heel - sole - toe, the swinging leg is a curve that meets the planted leg's speed at both ends, the body sinks into the standing leg and flies in a parabola, pelvis and shoulders turn against each other, elbows drive back.
