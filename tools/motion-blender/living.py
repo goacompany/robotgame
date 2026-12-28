@@ -29,15 +29,21 @@ BODY = dict(
     speed=dict(dur=9.6, br=3, w=[(0, 1), (3.4, 1), (4.9, .7), (8.2, .7)], look=[(0, 0, .03), (1.6, 0, .03), (2.5, .24, .04), (3.9, .24, .04), (5.0, 0, .03), (6.0, 0, .03), (6.8, -.24, .02), (8.0, -.24, .02), (9.0, 0, .03)],
                fR=(.24, -.50, .26), fL=(.20, .54, .12), dip=.22, sway=(.08, .08), tilt=.03, fwd=-.12, yaw=.46, waist=(.02, .05), chest=(.0, .07), jut=.18, chin=.12, counter=.02, breath=.026, lift=.03, turn=.0, bend=.0,
                R=((.62, -.90, -.36), (-.05, -.30, .95)), L=((.46, -1, .30), (.05, -.70, .75)), swing=.03, ym=1.0),
-    # mass-production units: broader still, the shoulders square
-    g=dict(dur=8.4, br=3, w=[(0, -.45), (2.9, -.45), (4.1, .45), (7.4, .45)], look=[(0, 0, .05), (1.2, 0, .05), (1.7, -.26, .05), (2.9, -.26, .05), (3.7, 0, .06), (4.9, 0, .06), (5.4, .26, .04), (6.6, .26, .04), (7.3, 0, .05)],
-           fR=(.48, .26, .34), fL=(.42, -.22, .02), dip=.12, sway=(.05, .05), tilt=.01, fwd=.03, waist=(.0, .0), chest=(.0, .0), counter=.01, breath=.032, lift=.03, turn=.02, bend=.03,
-           R=((.56, -1, -.14), (.06, -1, .46)), L=((.56, -1, -.20), (.08, -1, .40)), swing=.03),
-    # Slabshot: a tower on wide legs, the arms heavy and held off the body
-    mixer=dict(knee=.0, dur=11.0, br=3, w=[(0, .45), (3.8, .45), (5.8, -.45), (9.2, -.45)], look=[(0, 0, .03), (1.8, 0, .03), (2.8, .20, .04), (4.4, .20, .04), (5.8, 0, .04), (7.0, 0, .04), (8.0, -.20, .02), (9.4, -.20, .02), (10.4, 0, .03)],
-               fR=(.40, -.16, .0), fL=(.48, .22, .30), dip=.11, sway=(.05, .05), tilt=.01, fwd=.03, waist=(.0, .0), chest=(.03, .0), counter=.01, breath=.038, lift=.03, turn=.02, bend=.06,
-               R=((.27, -1, .07), (.14, -1, .52)), L=((.30, -1, .04), (.12, -1, .58)), swing=.03, tw=.35),
+    # mass-production units: like the soldier on the ridge, seen from below. The trunk turned away, one shoulder high with the arm held off and the forearm hanging from the elbow,
+    # the other arm close, the head low between the shoulders, tall on long legs far apart (the joints were fitted to a picture)
+    g=dict(dur=8.4, br=3, w=[(0, 1), (2.9, 1), (4.1, .55), (7.4, .55)], look=[(0, 0, .04), (1.2, 0, .04), (1.7, -.22, .05), (2.9, -.22, .05), (3.7, 0, .05), (4.9, 0, .05), (5.4, .22, .04), (6.6, .22, .04), (7.3, 0, .04)],
+           fR=(.355, .90, .34), fL=(.53, -.30, .52), dip=.18, sway=(-.05, -.05), tilt=-.09, fwd=-.08, yaw=-.80, waist=(.015, -.04), chest=(.35, -.075), jut=.26, chin=.14, counter=-.076, breath=.032, lift=.03, turn=.0, bend=.0,
+           R=((1.19, -1, .05), (-.08, -1, .66)), L=((.13, -1, .31), (.18, -1, .47)), swing=.03, ym=1.0),
+    # Slabshot: the same bearing on a heavy body, turned the other way: planted on wide legs, the trunk turned so that the shoulder with the wheels comes at you, that shoulder high,
+    # the arms held off the body, heavy forearms hanging. His knees and ankles leave little room (src/19: soles), so the legs stay near straight
+    mixer=dict(knee=.0, dur=11.0, br=3, w=[(0, 1), (3.8, 1), (5.8, .55), (9.2, .55)], look=[(0, 0, .04), (1.8, 0, .04), (2.8, .18, .04), (4.4, .18, .04), (5.8, 0, .04), (7.0, 0, .04), (8.0, -.18, .03), (9.4, -.18, .03), (10.4, 0, .04)],
+               fR=(.60, -.02, .50), fL=(.42, .62, .20), dip=.165, sway=(.058, .058), tilt=.069, fwd=-.04, yaw=.37, waist=(.02, .055), chest=(.24, .08), jut=.22, chin=.10, counter=.063, breath=.038, lift=.03, turn=.0, bend=.0,
+               R=((.60, -1, .10), (.15, -1, .65)), L=((.99, -1, .0), (.067, -1, .55)), swing=.03, tw=.35, ym=.35),
 )
+# the square stand the mass-production units are put together in at load (src/20, src/21: bonnet cut, struts, heel plates are measured in it); never seen
+ASM = dict(dur=8.4, br=3, w=[(0, -.45), (2.9, -.45), (4.1, .45), (7.4, .45)], look=[(0, 0, .05), (1.2, 0, .05), (1.7, -.26, .05), (2.9, -.26, .05), (3.7, 0, .06), (4.9, 0, .06), (5.4, .26, .04), (6.6, .26, .04), (7.3, 0, .05)],
+           fR=(.48, .26, .34), fL=(.42, -.22, .02), dip=.12, sway=(.05, .05), tilt=.01, fwd=.03, waist=(.0, .0), chest=(.0, .0), counter=.01, breath=.032, lift=.03, turn=.02, bend=.03,
+           R=((.56, -1, -.14), (.06, -1, .46)), L=((.56, -1, -.20), (.08, -1, .40)), swing=.03)
 HY = .30
 # an enemy near: side on (`yaw`: the hips; neck and head turn back), one foot well ahead, low, both fists up
 READY = dict(
@@ -103,4 +109,5 @@ def make(hv, ty):
     b, r, m = (BODY['speed'], READY['speed'], 48) if ty == 'speed' else (BODY['g'], READY['g'], 44)
     a, f = alive(b, m), alive(r, 36 if ty == 'speed' else 32); o = dict(idle=a, fight=f, fightU=step(a, f), idleD=down(b, .06 if ty == 'speed' else .14))
     if ty == 'speed': o['idleB'] = alive(BLADES)
+    else: o['asm'] = alive(ASM, 1)
     return o

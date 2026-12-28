@@ -28,7 +28,7 @@ function linkUpd(H,K,F){const C=TFCX.pick(F),vis=K>(C?C.P.fenderR.t[1]:.02);/* i
   L.rd.matrix.compose(_lP.copy(_lB).addScaledVector(_lD,-len*.3),_lQ,_lS.set(1,1,len*.6));
   for(const m of[L.pa,L.pb,L.sl,L.rd])m.matrixWorldNeedsUpdate=true}}
 for(const k of['g1','g2','g3','g4','g5']){await ldStep();const F=ALL[k];if(!F)continue;const P=F.P,H=F.H,sv=[P.K,P.mode,P.state];
-  P.K=1;P.mode='robot';for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}H.root.updateMatrixWorld(true);const inv=H.root.matrixWorld.clone().invert();
+  P.K=1;P.mode='robot';poseAsm(F);H.root.updateMatrixWorld(true);const inv=H.root.matrixWorld.clone().invert();
   const mMetal=new THREE.MeshStandardMaterial({color:0x3d434c,metalness:.7,roughness:.42}),mRod=new THREE.MeshStandardMaterial({color:0xc4cad2,metalness:.9,roughness:.2});
   const box=(w,h,d,mat,z)=>{const g=new THREE.BoxGeometry(w,h,d);if(z&&g.translate)g.translate(0,0,0);const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;return m};
   const bb=(root,stop)=>{const mn=new V3(1e9,1e9,1e9),mx=new V3(-1e9,-1e9,-1e9),v=new V3(),ex=v=>{mn.x=Math.min(mn.x,v.x);mn.y=Math.min(mn.y,v.y);mn.z=Math.min(mn.z,v.z);mx.x=Math.max(mx.x,v.x);mx.y=Math.max(mx.y,v.y);mx.z=Math.max(mx.z,v.z)};root.traverse(o=>{if(!o.isMesh)return;for(let q=o;q&&q!==root;q=q.parent)if(stop&&q===stop)return;

@@ -123,7 +123,7 @@ for(const g of['g1','g2','g3','g4','g5'])CL[g]={A:load({type:g,dur:1.9,names:GN,
   fx:[[.25,'hand',1,.6],[.265,'hand',-1,.6],[.338,'ft',1,.6],[.352,'ft',-1,.6],[.5,0,.5],[.56,0,.5],[.585,'ft',1,.9],[.69,'ft',-1,.9],[.87,0,.7]],
   rev:{hips:[[0,1],[1,1]],waist:[[0,1],[1,1]],chest:[[0,.82],[.27,.83],[.35,1]],neck:[[0,.05],[.41,.05],[.47,1]],head:[[0,.05],[.41,.05],[.48,1]],sh:[[0,.62],[.05,.64],[.13,1]],el:[[0,.78],[.05,.8],[.12,1]],hand:[[0,1],[1,1]],th:[[0,.78],[.10,.8],[.19,1]],kn:[[0,.78],[.10,.8],[.19,1]],ft:[[0,.8],[.12,.82],[.2,1]]}},TFDATA[g].A)};
 // Slabshot: he heaves the whole truck up on his back and turns upright inside the cab (mixer.py)
-CL.mixer={A:load({type:'mixer',dur:2.8,names:[...MIX_PN,...['TL','KL','EL','AL','F'].map(n=>'frame'+n),'ped',...['ER','TR','KR','AR'].map(n=>'frame'+n)],live:[.80,1],fist:.53,off:.47,kin:{.8:[.72,.8]},cut:{},
+CL.mixer={A:load({type:'mixer',dur:2.8,names:[...MIX_PN,...['TL','KL','EL','AL','F'].map(n=>'frame'+n),'ped',...['ER','TR','KR','AR'].map(n=>'frame'+n)],live:[.90,1],fist:.53,off:.47,kin:{.8:[.72,.8]},cut:{},
   back:[['mroof','roof',.44,.72],['mcab','cab',.5,.70],['mdoor','door',.032,.93],['mdoorF','doorF',.032,.93]],
   link:[{t:[.46,.72],bone:'hips',a:[.3,-.05,-.25],to:'frameA',b:[.4,0,-2],w:1.1},{t:[.44,.76],bone:'chest',a:[.42,.95,-.55],to:'drum',b:[1,-0.4,0.75],snap:[-.16,0,0],w:1.5},{t:[.44,.76],bone:'hips',a:[.35,.0,-.25],to:'drum',b:[1,-0.7,-0.65],snap:[-.16,0,0],w:1.3},{t:[.50,.80],bone:'hips',a:[.18,-.1,-.25],to:'aframe',b:[0.45,-0.3,0],w:1.2},
     {t:[.52,.87],bone:'chest',a:[.2,.75,-.5],to:'chute',b:[-0.2,-0.12,-0.11],w:1.2},{t:[.46,.87],bone:'chest',a:[.14,.3,-.5],to:'chxA',b:[0,0.05,0.15],w:1},{t:[.46,.87],bone:'chest',a:[.3,.1,-.5],to:'chxB',b:[0,0.05,0.15],w:1},

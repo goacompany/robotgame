@@ -63,7 +63,9 @@ function geoCut(geo,M,rf){const names=[],Z=[],P=geo.attributes&&geo.attributes.p
       let p=0;for(let m=0;m<3;m++){const i=t+m,j=t+(m+1)%3,x=m===0?a:m===1?b:c,y=m===0?b:m===1?c:a;if(x){for(let g=0;g<W;g++)Q[p*W+g]=D[i*W+g];p++}if(x!==y){const w=R[i]/(R[i]-R[j]);for(let g=0;g<W;g++)Q[p*W+g]=D[i*W+g]+(D[j*W+g]-D[i*W+g])*w;p++}}
       for(let m=1;m+1<p;m++){put(sd,Q,0);put(sd,Q,m*W);put(sd,Q,(m+1)*W)}}
   return out.map(O=>{if(!O)return null;const g=new THREE.BufferGeometry();names.forEach((k,i)=>g.setAttribute(k,new THREE.BufferAttribute(O[i],Z[i])));return g})}
-for(const k of['speed','g1','g2','g3','g4','g5']){await ldStep();const F=ALL[k];if(!F)continue;const P=F.P,keep=[P.pos.x,P.pos.z,P.face];P.K=1;P.mode='robot';for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}
+// what is measured on a standing mass-production unit at load is measured in the square stand it was built for (clip asm), whatever its stand in the game looks like
+const poseAsm=F=>{const M=MCLIP.base_g,q=M.idle;if(F.type!=='speed'&&M.asm)M.idle=M.asm;for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}M.idle=q};
+for(const k of['speed','g1','g2','g3','g4','g5']){await ldStep();const F=ALL[k];if(!F)continue;const P=F.P,keep=[P.pos.x,P.pos.z,P.face];P.K=1;P.mode='robot';poseAsm(F);
   const H=F.H;H.root.updateMatrixWorld(true);
   // Chugo stands side on: his bonnet is measured along the chest, not along the way he faces, or the cut would move with the pose
   const inv=k==='speed'?new THREE.Matrix4().makeRotationX(-.12).multiply(H.bn.chest.matrixWorld.clone().invert()):H.root.matrixWorld.clone().invert();
