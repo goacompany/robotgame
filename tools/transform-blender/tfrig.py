@@ -11,6 +11,9 @@ SIDES = {'R': 1, 'L': -1}
 def eul(v): return Euler((v[0] * DG, v[1] * DG, v[2] * DG), 'ZYX')   # three.js 'XYZ' == Blender 'ZYX'
 
 
+def one(u): return 1
+
+
 def fcurves(ob):
     a = ob.animation_data.action
     if hasattr(a, 'fcurves'):
@@ -28,7 +31,7 @@ def smooth(ob):
 
 class Rig:
     def __init__(self, spec):
-        self.spec = spec; B = spec['bones']; self.made = {}
+        self.spec = spec; B = spec['bones']; self.made = {}; self.len = {}     # len: bone -> f(u), limbs that slide out of themselves
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.sc = bpy.context.scene; self.sc.frame_start = 0; self.sc.frame_end = FR
         W = {}; add = lambda a, b: tuple(x + y for x, y in zip(a, b))
@@ -102,7 +105,7 @@ class Rig:
                 m[n] = at(P[n].matrix.to_3x3() @ A[n].matrix_local.to_3x3().inverted(), P[n].matrix.translation)
             for S in SIDES:
                 for a, b, c, sg in (('sh', 'el', 'hand', -1), ('th', 'kn', 'ft', 1)):
-                    l0 = (W[b + S] - W[a + S]).length; l1 = (W[c + S] - W[b + S]).length; j = m[a + S].translation; ik = P['ik' + c + S]
+                    l0 = (W[b + S] - W[a + S]).length * self.len.get(b, one)(f / FR); l1 = (W[c + S] - W[b + S]).length * self.len.get(c, one)(f / FR); j = m[a + S].translation; ik = P['ik' + c + S]
                     t = ik.matrix.translation.copy(); pb = P['pole' + c + S]
                     if 'airw' in pb: t = t.lerp(j + Vector(pb['air']), max(0, min(1, pb['airw'])))
                     q0, q1, over = self.limb(j, t, P['pole' + c + S].location + W[b + S], l0, l1, sg)
@@ -114,6 +117,11 @@ class Rig:
         self.H = {}
         for n in names: self.H[n] = self.empty('b_' + n, [(f, self.BM[f][n]) for f in range(FR + 1)])
         return self.BM
+
+    def ghost(self, n, mats):
+        """a carrier that is no bone (the whole truck, its cab): panels may hang on it; the game gets them in the robot's own space"""
+        self.H[n] = self.empty('b_' + n, list(enumerate(mats))); self.ghosts = getattr(self, 'ghosts', set()) | {n}
+        for f, m in enumerate(mats): self.BM[f][n] = m
 
     def empty(self, n, mats=None, parent=None):
         e = bpy.data.objects.new(n, None); self.sc.collection.objects.link(e); e.rotation_mode = 'QUATERNION'; e.parent = parent
