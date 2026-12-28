@@ -25,10 +25,10 @@ def mix(a, b, w): return a + (b - a) * w if isinstance(a, (int, float)) else tup
 
 # w: which leg carries (+1 right, -1 left), sway: how far the hips go over to it (right, left). tw, ym: share of the upper arm's turn about itself and its most (his shoulder mounts and bonnet leave little room). bend: the arm on the free side is bent more. look: (yaw, pitch) of the head. br: breaths in the loop
 BODY = dict(
-    # Chugo: upright and sure of himself, chest open, feet well apart, arms out, fists
-    speed=dict(dur=9.6, br=3, w=[(0, .45), (3.4, .45), (4.9, -.45), (8.2, -.45)], look=[(0, 0, .03), (1.6, 0, .03), (2.5, .24, .04), (3.9, .24, .04), (5.0, 0, .03), (6.0, 0, .03), (6.8, -.24, .02), (8.0, -.24, .02), (9.0, 0, .03)],
-               fR=(.42, -.22, .02), fL=(.47, .24, .34), dip=.10, sway=(.05, .05), tilt=.01, fwd=.02, waist=(-.03, .0), chest=(-.09, .0), counter=.01, breath=.030, lift=.03, turn=.02, bend=.03,
-               R=((.50, -1, -.22), (.12, -1, .36)), L=((.50, -1, -.16), (.10, -1, .42)), swing=.03, tw=.5, ym=.05),
+    # Chugo: side on, one shoulder at whoever is in front, looking over it, the weight on the back leg, fists at the hips; the turn comes from the hips, the waist itself bends only a little
+    speed=dict(dur=9.6, br=3, w=[(0, 1), (3.4, 1), (4.9, .7), (8.2, .7)], look=[(0, 0, .03), (1.6, 0, .03), (2.5, .24, .04), (3.9, .24, .04), (5.0, 0, .03), (6.0, 0, .03), (6.8, -.24, .02), (8.0, -.24, .02), (9.0, 0, .03)],
+               fR=(.24, -.50, .26), fL=(.20, .54, .12), dip=.22, sway=(.08, .08), tilt=.03, fwd=-.12, yaw=.46, waist=(.02, .05), chest=(.0, .07), jut=.18, chin=.12, counter=.02, breath=.026, lift=.03, turn=.0, bend=.0,
+               R=((.62, -.90, -.36), (-.05, -.30, .95)), L=((.46, -1, .30), (.05, -.70, .75)), swing=.03, ym=1.0),
     # mass-production units: broader still, the shoulders square
     g=dict(dur=8.4, br=3, w=[(0, -.45), (2.9, -.45), (4.1, .45), (7.4, .45)], look=[(0, 0, .05), (1.2, 0, .05), (1.7, -.26, .05), (2.9, -.26, .05), (3.7, 0, .06), (4.9, 0, .06), (5.4, .26, .04), (6.6, .26, .04), (7.3, 0, .05)],
            fR=(.48, .26, .34), fL=(.42, -.22, .02), dip=.12, sway=(.05, .05), tilt=.01, fwd=.03, waist=(.0, .0), chest=(.0, .0), counter=.01, breath=.032, lift=.03, turn=.02, bend=.03,
@@ -70,8 +70,8 @@ def alive(b, n=48):
         keys.append((t, P(arms, hp=(b['sway'][0 if w > 0 else 1] * w, -b['dip'] + .025 * mid + .022 * br, b['fwd'] - .02 * w * (1 if b['fL'][1] > b['fR'][1] else -1)),
                           hips=(0, b.get('yaw', 0) + b['turn'] * w, b['tilt'] * w), waist=(b['waist'][0] - .004 * br, b['waist'][1], -b['counter'] * .45 * wl),
                           chest=(b['chest'][0] - b['breath'] * br, hy - b['turn'] * .7 * wl, -b['counter'] * wl),
-                          neck=(-.5 * (b['waist'][0] + b['chest'][0]) + b['breath'] * .5 * bl, yaw * .30 - .4 * tn, .02 * wl),
-                          head=(pit - .35 * (b['waist'][0] + b['chest'][0]), yaw * .62 - .6 * tn, .035 * wl - yaw * .05),
+                          neck=(b.get('jut', 0) - .5 * (b['waist'][0] + b['chest'][0]) + b['breath'] * .5 * bl, yaw * .30 - .4 * tn, .02 * wl),
+                          head=(b.get('chin', 0) - .6 * b.get('jut', 0) + pit - .35 * (b['waist'][0] + b['chest'][0]), yaw * .62 - .6 * tn, .035 * wl - yaw * .05),
                           fR=foot(b['fR'][0], b['fR'][1], yaw=b['fR'][2]), fL=foot(b['fL'][0], b['fL'][1], yaw=b['fL'][2]),
                           kR=out(b['fR'][2] - b.get('yaw', 0)), kL=out(b['fL'][2] + b.get('yaw', 0)), _nog=1), 'B'))
     c = clip(D, keys, loop=True, mirror=False, gaze=False, head=False); c['n'] = n
@@ -101,6 +101,6 @@ def step(a, b, dur=.62):
 def make(hv, ty):
     if hv: a = alive(BODY['mixer'], 52); return dict(idle=a, fight=a, idleD=down(BODY['mixer'], .05))
     b, r, m = (BODY['speed'], READY['speed'], 48) if ty == 'speed' else (BODY['g'], READY['g'], 44)
-    a, f = alive(b, m), alive(r, 36 if ty == 'speed' else 32); o = dict(idle=a, fight=f, fightU=step(a, f), idleD=down(b))
+    a, f = alive(b, m), alive(r, 36 if ty == 'speed' else 32); o = dict(idle=a, fight=f, fightU=step(a, f), idleD=down(b, .06 if ty == 'speed' else .14))
     if ty == 'speed': o['idleB'] = alive(BLADES)
     return o

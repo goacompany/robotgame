@@ -25,7 +25,7 @@ function body(F,H,C,u,live,lw=0){const bn=H.bn,an=H.AN,x=u*C.n,B=C.B;for(const o
   for(const s of[1,-1]){const S=s>0?'R':'L';smp(B['sh'+S],x,bn.sh[s].position,bn.sh[s].quaternion);for(const k of['el','hand','th','kn','ft'])smp(B[k+S],x,0,bn[k][s].quaternion);if(C.len)for(const k in C.len){const L=C.len[k],i=Math.min(C.n-1,x|0);bn[k][s].position.multiplyScalar(lerp(L[i],L[i+1],x-i))}/* limbs that slide out of themselves */}
   const y=s=>at(bn.ft[s],at(bn.kn[s],at(bn.th[s],at(bn.hips)))).elements[13];
   if(live){const k=Math.max(ss(C.live[0],C.live[1],u),lw*ss(.25,.5,u));if(k>0){const w=k<1&&!(lw>0)?Math.min(y(1),y(-1)):0;for(const o of H.POSB){const a=an.get(o);o.quaternion.slerp(a?q0.setFromEuler(e0.set(a.x,a.y,a.z)):q0.set(0,0,0,1),k);if(o===bn.hips)o.position.lerp(v0.set(F.hxC||0,F.hyCur,F.hzC||0),k)}
-    if(w)bn.hips.position.y+=lerp(w,H.MIX?.112:.146,k)-Math.min(y(1),y(-1))}}// half way between the two poses the feet still stand on the ground
+    if(w)bn.hips.position.y+=lerp(w,H.MIX?.112:F.type==='speed'?.131:.146,k)-Math.min(y(1),y(-1))}}// half way between the two poses the feet still stand on the ground
   const h=at(bn.hips),c=at(bn.chest,at(bn.waist,h));at(bn.head,at(bn.neck,c));for(const s of[1,-1]){at(bn.hand[s],at(bn.el[s],at(bn.sh[s],c)));at(bn.ft[s],at(bn.kn[s],at(bn.th[s],h)))}}
 // the legs may have been set on a step or a kerb since: the panels go by where the bones really are
 const sync=(H,invR)=>{for(const b of H.POSB){const m=rel.get(b);if(m)m.multiplyMatrices(invR,b.matrixWorld)}};
