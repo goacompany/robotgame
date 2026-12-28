@@ -1,10 +1,10 @@
 # the panels of Slabshot's change (read by mixer.py). Points in the closed truck (metres, x outward), places in the space of the bone.
 # doors: open on their front edge like any truck door and stay so while he gets up; at right angles to the cab they swing down in one arc, turned about a point
 # beside his waist; the rear half comes to lie on the front of the thigh and the front half folds round its outer side
-DOOR = [('slide', [(0, 0, 0, 0), (V('d0', .765, .012), 0, 0, 0), (.825, *V('dsw', (-.50, .20, .28), .25)), (.89, 0, 0, .12), (1, 0, 0, .12)]), ((V('dpx', 1.30, .3), V('dpz', .38, .3), 0), 'z', [(0, 0), (V('d0', .765, .015), 0), (V('d1', .885, .012), -180)]),
+DOOR = [('slide', [(0, 0, 0, 0), (V('d0', .765, .012), 0, 0, 0), (.825, -.22, .2, .52), (.89, 0, 0, .12), (1, 0, 0, .12)]), ((V('dpx', 1.30, .3), V('dpz', .38, .3), 0), 'z', [(0, 0), (V('d0', .765, .015), 0), (V('d1', .885, .012), -180)]),
         ((V('dhx', 1.10, .03), 0, V('dhz', 2.80, .03)), 'y', [(0, 0), (.03, 0), (.13, V('da', -72, 8)), (.50, V('da', -72, 8)), (.60, V('da2', -90, 6))])]
 SEAT = (V('d2', .87, .01), V('d3', .915, .01), 'th')
-pan('door', .025, host='cab', hinge=DOOR, way=[SEAT], lock=off(.91, .95, *V('dlk', (.10, 0, .14), .1))); meta('door')
+pan('door', .025, host='cab', hinge=DOOR, way=[SEAT], lock=off(.91, .95, .13, 0, .30)); meta('door')
 pan('doorF', .025, host='cab', ride='door', out=0, way=[SEAT])
 # the front wheel and its wing are one piece: they stay on the truck until its nose is in the air, then they are the shoulders
 pan('fender', .02, host='truck', way=[(V('fn0', .49, .02), V('fn1', .62, .02), 'sh')], lock=off(.62, .68, *V('fno', (.12, .05, 0), .1)))

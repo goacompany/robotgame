@@ -25,7 +25,7 @@ function body(F,H,C,u,live,lw=0){const bn=H.bn,an=H.AN,x=u*C.n,B=C.B;for(const o
   for(const s of[1,-1]){const S=s>0?'R':'L';smp(B['sh'+S],x,bn.sh[s].position,bn.sh[s].quaternion);for(const k of['el','hand','th','kn','ft'])smp(B[k+S],x,0,bn[k][s].quaternion);if(C.len)for(const k in C.len){const L=C.len[k],i=Math.min(C.n-1,x|0);bn[k][s].position.multiplyScalar(lerp(L[i],L[i+1],x-i))}/* limbs that slide out of themselves */}
   const y=s=>at(bn.ft[s],at(bn.kn[s],at(bn.th[s],at(bn.hips)))).elements[13];
   if(live){const k=Math.max(ss(C.live[0],C.live[1],u),lw*ss(.25,.5,u));if(k>0){const w=k<1&&!(lw>0)?Math.min(y(1),y(-1)):0;for(const o of H.POSB){const a=an.get(o);o.quaternion.slerp(a?q0.setFromEuler(e0.set(a.x,a.y,a.z)):q0.set(0,0,0,1),k);if(o===bn.hips)o.position.lerp(v0.set(F.hxC||0,F.hyCur,F.hzC||0),k)}
-    if(w)bn.hips.position.y+=lerp(w,.13,k)-Math.min(y(1),y(-1))}}// half way between the two poses the feet still stand on the ground
+    if(w)bn.hips.position.y+=lerp(w,H.MIX?.132:.145,k)-Math.min(y(1),y(-1))}}// half way between the two poses the feet still stand on the ground
   const h=at(bn.hips),c=at(bn.chest,at(bn.waist,h));at(bn.head,at(bn.neck,c));for(const s of[1,-1]){at(bn.hand[s],at(bn.el[s],at(bn.sh[s],c)));at(bn.ft[s],at(bn.kn[s],at(bn.th[s],h)))}}
 // the legs may have been set on a step or a kerb since: the panels go by where the bones really are
 const sync=(H,invR)=>{for(const b of H.POSB){const m=rel.get(b);if(m)m.multiplyMatrices(invR,b.matrixWorld)}};
@@ -111,19 +111,19 @@ const kin=(F,k)=>{const C=pick(F);return C&&C.kin[k[0]]||k};
 // size of the inner robot pieces: they stay small only as long as the closed panels hide them
 const sz=(C,k,u)=>{const T=C.rev[k]||C.rev[k.replace(/-?1$/,'')];if(!T)return 1;return Math.max(.001,trk(T,u,_o)[0])};
 const pick=F=>{const P=F.P,c=CL[F.type];return c&&P.K>0&&P.K<1&&!P.tfa?c.A:null};
-CL.speed={A:load({dur:2,names:['nose','floorF','cabin','rearWin','floorM',...['R','L'].flatMap(s=>['hood','fender','wheelF','door','window','quarter','trunk','floorR','wheelR','tail'].map(n=>n+s)),'noseL'],live:[.89,1],kin:{.84:[.5,.6],.38:[.74,.82]},cut:{tail:.56,hood:.5,fender:.47,rearWin:.54},back:[['nose','nose',.001,.56],['quarter','quarter',.001,.37]],link:[{t:[.305,.57],bone:'chest',a:[.64,.86,-.16],to:'wheelF',b:[-.13,0,0],w:1.15},{t:[.305,.57],bone:'chest',a:[.64,.62,-.14],to:'wheelF',b:[-.13,-.1,0],w:.75},
+CL.speed={A:load({dur:2,names:['nose','floorF','cabin','rearWin','floorM',...['R','L'].flatMap(s=>['hood','fender','wheelF','door','window','quarter','trunk','floorR','wheelR','tail'].map(n=>n+s)),'noseL'],live:[.80,1],kin:{.84:[.5,.6],.38:[.74,.82]},cut:{tail:.56,hood:.5,fender:.47,rearWin:.54},back:[['nose','nose',.001,.56],['quarter','quarter',.001,.37]],link:[{t:[.305,.57],bone:'chest',a:[.64,.86,-.16],to:'wheelF',b:[-.13,0,0],w:1.15},{t:[.305,.57],bone:'chest',a:[.64,.62,-.14],to:'wheelF',b:[-.13,-.1,0],w:.75},
     {t:[.2,.53],bone:'hips',a:[.16,.12,-.2],to:'tailA',b:[.10,.52,-2.16],w:.95},{t:[.2,.53],bone:'hips',a:[.3,-.02,-.2],to:'tailA',b:[.28,.74,-2.16],w:.75},{t:[.27,.55],bone:'chest',a:[.3,.0,-.2],to:'cabin',b:[.42,.08,-.44],w:.8},{t:[.27,.55],bone:'chest',a:[.34,.3,-.2],to:'cabin',b:[.42,.09,-.04],w:.8}],
   fx:[[.27,'hand',1,.6],[.305,'hand',-1,.6],[.35,'ft',1,.7],[.38,'ft',-1,.7],[.5,0,.5],[.57,0,.5],[.62,'ft',1,1],[.88,'ft',-1,1]],
   rev:{hips:[[0,1],[1,1]],waist:[[0,1],[1,1]],chest:[[0,.82],[.29,.83],[.37,1]],neck:[[0,.05],[.42,.05],[.48,1]],head:[[0,.05],[.42,.05],[.49,1]],sh:[[0,.48],[.13,.5],[.17,.66],[.22,1]],el:[[0,.7],[.045,.72],[.11,1]],hand:[[0,.8],[.05,.82],[.11,1]],th:[[0,.78],[.16,.8],[.26,1]],kn:[[0,.78],[.12,.8],[.22,1]],ft:[[0,.8],[.12,.82],[.2,1]]}},TFDATA.speed.A)};
 // the mass-production robots share one clip, baked for each car's own size
 const GN=CL.speed.A.names.slice(0,25);
-for(const g of['g1','g2','g3','g4','g5'])CL[g]={A:load({type:g,dur:1.9,names:GN,live:[.90,1],kin:{.84:[.56,.66],.5:[.5,.58],.46:[.48,.56],.38:[.80,.88]},cut:{tail:.55,hood:.5,trunk:.5,rearWin:.54},back:[['nose','nose',.001,.55],['quarter','quarter',.001,.345],['fender','fender',.001,.6]],
+for(const g of['g1','g2','g3','g4','g5'])CL[g]={A:load({type:g,dur:1.9,names:GN,live:[.80,1],kin:{.84:[.56,.66],.5:[.5,.58],.46:[.48,.56],.38:[.80,.88]},cut:{tail:.55,hood:.5,trunk:.5,rearWin:.54},back:[['nose','nose',.001,.55],['quarter','quarter',.001,.345],['fender','fender',.001,.6]],
   link:[{t:[.29,.56],bone:'chest',a:[.64,.80,-.16],to:'wheelF',b:[-.13,0,0],w:1.1},{t:[.29,.56],bone:'chest',a:[.64,.56,-.14],to:'wheelF',b:[-.13,-.1,0],w:.75},{t:[.03,.52],snap:[-.075,0,0],bone:'chest',a:[.62,.30,-.30],to:'door',b:[-.6,.12,-.05],w:.8},{t:[.03,.52],snap:[-.075,0,0],bone:'chest',a:[.62,.10,-.30],to:'door',b:[-.6,.12,-.3],w:.7},
     {t:[.18,.53],snap:[0,0,.075],bone:'hips',a:[.16,.12,-.2],to:'tailA',b:[.10,.52,-1.4],w:.95},{t:[.18,.53],snap:[0,0,.075],bone:'hips',a:[.3,-.02,-.2],to:'tailA',b:[.28,.74,-1.4],w:.75},{t:[.26,.54],snap:[0,-.07,0],bone:'chest',a:[.3,.0,-.2],to:'cabin',b:[.42,-.8,-.44],w:.8},{t:[.26,.54],snap:[0,-.07,0],bone:'chest',a:[.34,.3,-.2],to:'cabin',b:[.42,-.8,-.08],w:.8},{t:[.25,.93],bone:'kn',a:[.16,-.36,-.10],to:'wheelR',b:[-.10,0,0],w:.95}],
   fx:[[.25,'hand',1,.6],[.265,'hand',-1,.6],[.338,'ft',1,.6],[.352,'ft',-1,.6],[.5,0,.5],[.56,0,.5],[.585,'ft',1,.9],[.69,'ft',-1,.9],[.87,0,.7]],
   rev:{hips:[[0,1],[1,1]],waist:[[0,1],[1,1]],chest:[[0,.82],[.27,.83],[.35,1]],neck:[[0,.05],[.41,.05],[.47,1]],head:[[0,.05],[.41,.05],[.48,1]],sh:[[0,.62],[.05,.64],[.13,1]],el:[[0,.78],[.05,.8],[.12,1]],hand:[[0,1],[1,1]],th:[[0,.78],[.10,.8],[.19,1]],kn:[[0,.78],[.10,.8],[.19,1]],ft:[[0,.8],[.12,.82],[.2,1]]}},TFDATA[g].A)};
 // Slabshot: he heaves the whole truck up on his back and turns upright inside the cab (mixer.py)
-CL.mixer={A:load({type:'mixer',dur:2.8,names:[...MIX_PN,...['TL','KL','EL','AL','F'].map(n=>'frame'+n),'ped',...['ER','TR','KR','AR'].map(n=>'frame'+n)],live:[.90,1],fist:.53,off:.47,kin:{.8:[.72,.8]},cut:{},
+CL.mixer={A:load({type:'mixer',dur:2.8,names:[...MIX_PN,...['TL','KL','EL','AL','F'].map(n=>'frame'+n),'ped',...['ER','TR','KR','AR'].map(n=>'frame'+n)],live:[.80,1],fist:.53,off:.47,kin:{.8:[.72,.8]},cut:{},
   back:[['mroof','roof',.44,.72],['mcab','cab',.5,.70],['mdoor','door',.032,.93],['mdoorF','doorF',.032,.93]],
   link:[{t:[.46,.72],bone:'hips',a:[.3,-.05,-.25],to:'frameA',b:[.4,0,-2],w:1.1},{t:[.44,.76],bone:'chest',a:[.42,.95,-.55],to:'drum',b:[1,-0.4,0.75],snap:[-.16,0,0],w:1.5},{t:[.44,.76],bone:'hips',a:[.35,.0,-.25],to:'drum',b:[1,-0.7,-0.65],snap:[-.16,0,0],w:1.3},{t:[.50,.80],bone:'hips',a:[.18,-.1,-.25],to:'aframe',b:[0.45,-0.3,0],w:1.2},
     {t:[.52,.87],bone:'chest',a:[.2,.75,-.5],to:'chute',b:[-0.2,-0.12,-0.11],w:1.2},{t:[.46,.87],bone:'chest',a:[.14,.3,-.5],to:'chxA',b:[0,0.05,0.15],w:1},{t:[.46,.87],bone:'chest',a:[.3,.1,-.5],to:'chxB',b:[0,0.05,0.15],w:1},
@@ -134,6 +134,8 @@ CL.mixer={A:load({type:'mixer',dur:2.8,names:[...MIX_PN,...['TL','KL','EL','AL',
 // how long one change takes: calm = the clip's own time, in a fight or on the move as quick as ever; chosen when the change starts
 const dur=F=>{const P=F.P,c=CL[F.type];if(!c||P.tfa)return F.S.tf;if(P.K<=0||P.K>=1||F.tcM!==P.mode){F.tcM=P.mode;const up=P.mode==='robot',v=up?Math.hypot(P.vel.x,P.vel.z):Math.abs(P.carSpd||0);
     F.tcD=v<6&&(G.free||!opponentsOf(F).some(O=>O.P.hp>0&&O.P.pos.distanceTo(P.pos)<40))?c.A.dur*(up?1:.8):F.S.tf}return P.state==='move'||P.state==='guard'||P.state==='win'?F.tcD:Math.min(F.tcD,.7)};// struck in the middle of it: he closes up at once
+// the last part of it runs out slowly (going up) or gets under way slowly (going down): he comes to rest in his stand instead of stopping dead
+const pace=F=>{const P=F.P;return CL[F.type]&&!P.tfa&&P.state==='move'?1-(F.tcD>F.S.tf?.5:.3)*ss(.82,.97,P.K):1};
 // with hands and feet on the ground he does not slide about; the full pace is back as he comes up
 const grip=F=>{const P=F.P;return CL[F.type]&&P.K<.85&&!P.tfa&&!P.wasAir?.1+.9*ss(.58,.85,P.K):1};
 // what is heard and seen when a hand, a foot or a panel comes home
@@ -144,4 +146,4 @@ function fx(F,H,C,u){const a=F.prevK,P=F.P;if(a==null||a===u||Math.abs(u-a)>.2||
     for(const s of m[2]?[m[2]]:[1,-1]){v0.setFromMatrixPosition(H.bn[m[1]][s].matrixWorld);const y=P.pos.y;puff(v0.x,y+.15,v0.z,5+5*w,3,.45+.3*w);if(m[1]==='hand'||!m[2])burst(v0.x,y+.12,v0.z,m[2]?7:4,5,.7)}
     noise(.14+.08*w,.4*Math.min(1.2,w+.2),m[2]?900:600);tone(m[2]?85:62,.16+.08*w,'square',.1*w,38);if(F.isPlayer)shake=Math.max(shake,m[2]?.16+.12*w:.42)}
   if(!up&&a>=.035&&u<.035&&!P.wasAir){puff(P.pos.x,P.pos.y+.15,P.pos.z,7,3,.7);noise(.14,.35,800);tone(80,.16,'square',.09,40);if(F.isPlayer)shake=Math.max(shake,.2)}}
-return{dur,grip,fx,sync,CL,pick,own,prep,body,panel,pieces,boot,build,linksOff,kin,sz,rel}})();
+return{dur,pace,grip,fx,sync,CL,pick,own,prep,body,panel,pieces,boot,build,linksOff,kin,sz,rel}})();

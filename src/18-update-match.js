@@ -227,7 +227,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(P.state==='held'){hldHeld(F,
   if(F.isPlayer&&F.type!=='speed'&&F.bh!==!!P.blade){F.bh=!!P.blade;$('bB').classList.toggle('on2',F.bh)}
   F.H.BLD.c=appr(F.H.BLD.c,(P.blade&&!(F.type==='speed'&&F.H.CAN.c>0)&&P.mode==='robot'&&P.K>.97&&!['ult','down','getup','stun'].includes(P.state)&&!(P.climbW>0))?1:0,dt*4.5);
   F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97&&!(F.H.BLD.c>0))?1:0,dt*(F.type==='speed'?P.gun?CGUN.open:4:P.state==='ult'?5:3.2));
-  if(P.mode==='robot'||F.H.CAN.c<.03)P.K=appr(P.K,P.mode==='robot'?1:0,dt/TFCX.dur(F));
+  if(P.mode==='robot'||F.H.CAN.c<.03)P.K=appr(P.K,P.mode==='robot'?1:0,dt/TFCX.dur(F)*TFCX.pace(F));
   P.comboT-=dt;P.lag=P.lag>P.hp?Math.max(P.hp,P.lag-dt*(P.comboT>0?60:420)):P.hp}
 function update(dt){
   const PL=FIGHTERS[0];
@@ -303,7 +303,7 @@ function hud(dt=.016){const PL=FIGHTERS[0];tfaButton(dt);
   // the button on the left: Chugo's guns (lit while they are out), Slabshot's concrete cannon; the mass-production units have neither
   const bS=$('bS'),cg=PL.type==='speed',L=cg?'총':'대포';bS.style.display=PL.S.noUlt?'none':'';if(bS.textContent!==L||bS.classList.contains('gun')!==cg){bS.textContent=L;bS.setAttribute('aria-label',L);bS.classList.toggle('gun',cg)}
   if(bS.classList.contains('on2')!==(cg&&!!PL.P.gun))bS.classList.toggle('on2',cg&&!!PL.P.gun)}
-var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.88,d3:1,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};
+var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.87,d3:.965,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};
 
 // ---------- energy (open world): transforming, attacking and driving use it; slowly recovers on foot, a charging station fills it ----------
 let enEl=null,enFl=0;

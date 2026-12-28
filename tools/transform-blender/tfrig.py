@@ -14,6 +14,13 @@ def eul(v): return Euler((v[0] * DG, v[1] * DG, v[2] * DG), 'ZYX')   # three.js 
 def one(u): return 1
 
 
+def stance(body, mirror=False):
+    """the stand the change ends in (stance.js, from the clip `idle`); the feet come down where they stay"""
+    s = json.load(open(os.path.dirname(os.path.abspath(__file__)) + '/stance.json'))[body]
+    if mirror: s = dict(s, hips=[-s['hips'][0], *s['hips'][1:]], ftR=s['ftL'], ftL=s['ftR'], armR=s['armL'], armL=s['armR'])
+    return s
+
+
 def fcurves(ob):
     a = ob.animation_data.action
     if hasattr(a, 'fcurves'):

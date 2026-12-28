@@ -1,0 +1,6 @@
+// first frame of each body's stand (clip `idle`) in the robot's own space, for the end of its change of shape: run in a page of the game, save as stance.json.
+// hips x y z; ft x(outward) z yaw; waist chest neck head pitch; arm: hand from the shoulder joint, x outward
+(()=>{const o={};for(const [ME,n] of[['speed','speed'],['g1','g'],['mixer','mixer']]){const F=ALL[ME],P=F.P,H=F.H,bn=H.bn;G.free=true;P.pos.set(0,0,0);P.vel.set(0,0,0);P.face=0;P.mode='robot';P.K=1;F.prevK=1;P.state='move';P.hp=100;P.legLost=0;F.tw=0;F.lean=null;F.inp.mag=0;
+const m=new THREE.Matrix4(),v=new THREE.Vector3(),e=new THREE.Euler(),q=new THREE.Quaternion(),s=new THREE.Vector3(),R=x=>+x.toFixed(3);for(let i=0;i<40;i++){F.idT=time;F.idR=1;F.idleO=-time-(ME==='mixer'?1.3:0);pose(F,1/30);applyHero(F,1/60)}H.root.updateMatrixWorld(true);
+const g=(b,p)=>{m.copy((p||H.root).matrixWorld).invert().multiply(b.matrixWorld).decompose(v,q,s);e.setFromQuaternion(q,'YXZ');return [v.x,v.y,v.z,e.x*57.3,e.y*57.3]};
+const r=o[n]={hips:g(bn.hips).slice(0,3).map(R)};for(const [k,p] of[['waist','hips'],['chest','waist'],['neck','chest'],['head','neck']])r[k]=R(g(bn[k],bn[p])[3]);for(const j of[1,-1]){const S=j>0?'R':'L',f=g(bn.ft[j]),h=g(bn.hand[j]),a=g(bn.sh[j]);r['ft'+S]=[R(f[0]*j),R(f[2]),R(f[4]*j)];r['arm'+S]=[R((h[0]-a[0])*j),R(h[1]-a[1]),R(h[2]-a[2])]}}return JSON.stringify(o)})()
