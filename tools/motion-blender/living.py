@@ -1,6 +1,6 @@
 # Standing like something alive (V421): idle, fight and the stance with the blades out.
-# The weight rests on one leg, the free knee gives, the pelvis drops on that side and the shoulders tilt against it; the arms hang from their own
-# weight, bent a little and never the same on both sides. Over the loop the weight goes over to the other leg, the trunk breathes, the head
+# idle: legs nearly straight and wide apart, chest up, fists, never the same on both sides. fight: side on, low, one foot ahead, fists up. Nothing half
+# way between the two: that looks undecided. Over the loop the weight goes over to the other leg a little, the trunk breathes, the head
 # looks round and rests on what it sees. The feet stay where they are.
 # Every body has a table: numbers are the pose, functions below move it. bake.py keys the result on the rig (IK holds the soles to the ground).
 import math
@@ -20,38 +20,41 @@ def track(K, dur):
     return f
 
 
-def mix(a, b, w): return tuple(x + (y - x) * w for x, y in zip(a, b))
+def mix(a, b, w): return a + (b - a) * w if isinstance(a, (int, float)) else tuple(x + (y - x) * w for x, y in zip(a, b))
 
 
 # w: which leg carries (+1 right, -1 left), sway: how far the hips go over to it (right, left). tw, ym: share of the upper arm's turn about itself and its most (his shoulder mounts and bonnet leave little room). bend: the arm on the free side is bent more. look: (yaw, pitch) of the head. br: breaths in the loop
 BODY = dict(
-    # Chugo: upright and sure of himself, chest open, feet well apart, arms ready beside him
+    # Chugo: upright and sure of himself, chest open, feet well apart, arms out, fists
     speed=dict(dur=9.6, br=3, w=[(0, .45), (3.4, .45), (4.9, -.45), (8.2, -.45)], look=[(0, 0, .03), (1.6, 0, .03), (2.5, .24, .04), (3.9, .24, .04), (5.0, 0, .03), (6.0, 0, .03), (6.8, -.24, .02), (8.0, -.24, .02), (9.0, 0, .03)],
-               fR=(.38, -.22, .42), fL=(.38, .24, .32), dip=.23, sway=(.09, .09), tilt=.015, fwd=.04, waist=(.0, .0), chest=(-.05, .0), counter=.015, breath=.030, lift=.03, turn=.03, bend=.05,
-               R=((.40, -1, -.12), (.10, -1, .62)), L=((.40, -1, -.04), (.08, -1, .72)), swing=.05, tw=.5, ym=.05),
-    # mass-production units: lower and broader, shoulders forward, fists in front of the hips
+               fR=(.42, -.22, .02), fL=(.47, .24, .34), dip=.10, sway=(.05, .05), tilt=.01, fwd=.02, waist=(-.03, .0), chest=(-.09, .0), counter=.01, breath=.030, lift=.03, turn=.02, bend=.03,
+               R=((.50, -1, -.22), (.12, -1, .36)), L=((.50, -1, -.16), (.10, -1, .42)), swing=.03, tw=.5, ym=.05),
+    # mass-production units: broader still, the shoulders square
     g=dict(dur=8.4, br=3, w=[(0, -.45), (2.9, -.45), (4.1, .45), (7.4, .45)], look=[(0, 0, .05), (1.2, 0, .05), (1.7, -.26, .05), (2.9, -.26, .05), (3.7, 0, .06), (4.9, 0, .06), (5.4, .26, .04), (6.6, .26, .04), (7.3, 0, .05)],
-           fR=(.38, .26, .32), fL=(.38, -.22, .44), dip=.26, sway=(.09, .09), tilt=.015, fwd=.05, waist=(.04, .0), chest=(.07, .0), counter=.015, breath=.032, lift=.03, turn=.03, bend=.06,
-           R=((.46, -1, .02), (.02, -.92, .80)), L=((.46, -1, -.10), (.06, -1, .66)), swing=.06),
+           fR=(.48, .26, .34), fL=(.42, -.22, .02), dip=.12, sway=(.05, .05), tilt=.01, fwd=.03, waist=(.0, .0), chest=(.0, .0), counter=.01, breath=.032, lift=.03, turn=.02, bend=.03,
+           R=((.56, -1, -.14), (.06, -1, .46)), L=((.56, -1, -.20), (.08, -1, .40)), swing=.03),
     # Slabshot: a tower on wide legs, the arms heavy and held off the body
-    mixer=dict(dur=11.0, br=3, w=[(0, .45), (3.8, .45), (5.8, -.45), (9.2, -.45)], look=[(0, 0, .03), (1.8, 0, .03), (2.8, .20, .04), (4.4, .20, .04), (5.8, 0, .04), (7.0, 0, .04), (8.0, -.20, .02), (9.4, -.20, .02), (10.4, 0, .03)],
-               fR=(.42, -.20, .38), fL=(.42, .22, .32), dip=.16, sway=(.08, .08), tilt=.01, fwd=.03, waist=(.0, .0), chest=(.03, .0), counter=.01, breath=.038, lift=.03, turn=.02, bend=.06,
+    mixer=dict(knee=.0, dur=11.0, br=3, w=[(0, .45), (3.8, .45), (5.8, -.45), (9.2, -.45)], look=[(0, 0, .03), (1.8, 0, .03), (2.8, .20, .04), (4.4, .20, .04), (5.8, 0, .04), (7.0, 0, .04), (8.0, -.20, .02), (9.4, -.20, .02), (10.4, 0, .03)],
+               fR=(.40, -.16, .0), fL=(.48, .22, .30), dip=.11, sway=(.05, .05), tilt=.01, fwd=.03, waist=(.0, .0), chest=(.03, .0), counter=.01, breath=.038, lift=.03, turn=.02, bend=.06,
                R=((.27, -1, .07), (.14, -1, .52)), L=((.30, -1, .04), (.12, -1, .58)), swing=.03, tw=.35),
 )
-# an enemy near: knees soft, one foot ahead, forearms up and never quite still
+HY = .30
+# an enemy near: side on (`yaw`: the hips; neck and head turn back), one foot well ahead, low, both fists up
 READY = dict(
     speed=dict(dur=5.6, br=3, w=[(0, .5), (1.6, .5), (2.4, -.5), (4.6, -.5)], look=[(0, 0, .02), (5, 0, .02)],
-               fR=(.32, -.34, .46), fL=(.28, .32, .16), dip=.28, sway=(.09, .09), bend=.04, tilt=.01, fwd=.04, waist=(.03, .02), chest=(.05, .04), counter=.01, breath=.024, lift=.02, turn=.03,
-               R=((.34, -1, -.10), (.02, -.72, .74)), L=((.34, -1, .16), (-.02, -.56, .86)), swing=.07, ym=.16),
+               fR=(.38, -.42, .10), fL=(.44, .48, .30), dip=.40, sway=(.05, .05), bend=.03, tilt=.01, fwd=.06, yaw=HY, waist=(.08, .06), chest=(.10, .06), counter=.01, breath=.024, lift=.02, turn=.03,
+               R=((.52, -.85, -.22), (-.38, .32, .90)), L=((.46, -.80, .34), (.12, .30, .92)), swing=.04, ym=.6),
     g=dict(dur=5.0, br=3, w=[(0, -.5), (1.3, -.5), (2.1, .5), (4.0, .5)], look=[(0, 0, .02), (4, 0, .02)],
-           fR=(.28, .32, .18), fL=(.32, -.32, .46), dip=.30, sway=(.09, .09), bend=.04, tilt=.01, fwd=.05, waist=(.06, -.02), chest=(.10, -.03), counter=.01, breath=.027, lift=.02, turn=.03,
-           R=((.38, -1, .12), (.0, -.62, .82)), L=((.38, -1, -.08), (.02, -.76, .66)), swing=.08),
+           fR=(.46, .48, .30), fL=(.38, -.42, .10), dip=.42, sway=(.05, .05), bend=.03, tilt=.01, fwd=.07, yaw=-HY, waist=(.10, -.06), chest=(.14, -.06), counter=.01, breath=.027, lift=.02, turn=.03,
+           R=((.50, -.80, .30), (.12, .20, .95)), L=((.56, -.85, -.24), (-.36, .16, .93)), swing=.05),
 )
-# Chugo with both blades out: the same stand, the forearms a little up and out, points low in front of the feet
-BLADES = P(BODY['speed'], R=((.50, -1, -.10), (.46, -1, .46)), L=((.50, -1, -.02), (.46, -1, .54)), swing=.03, bend=.03)
+# Chugo with both blades out: the stand of a fight, one blade ahead, the other drawn back and out
+BLADES = P(READY['speed'], R=((.62, -.85, -.32), (.30, -.42, .60)), L=((.56, -.80, .22), (.30, -.30, .88)), swing=.03)
 
 
 def alive(b, n=48):
+    out = lambda y: 4 * math.tan(min(1.1, y + b.get('knee', .30)))     # the knee points where the toes point and a little further: the shin stands upright over the sole, the ankle gives only .12 sideways
+    tn = b.get('yaw', 0) + b['waist'][1] + b['chest'][1]            # how far the trunk is turned away: neck and head turn back, the eyes stay on the front
     D = b['dur']; W = track(b['w'], D); LY = track([(t, y) for t, y, _ in b['look']], D); LP = track([(t, p) for t, _, p in b['look']], D); keys = []
     nk = int(round(D * 5))
     for i in range(nk + 1):
@@ -65,11 +68,12 @@ def alive(b, n=48):
             x, y, z = arms['sh' + S]; arms['sh' + S] = (x, max(-b.get('ym', 9), min(b.get('ym', 9), y * b.get('tw', 1))), z + b['lift'] * bl)
         hy = b['chest'][1] + yaw * .10
         keys.append((t, P(arms, hp=(b['sway'][0 if w > 0 else 1] * w, -b['dip'] + .025 * mid + .022 * br, b['fwd'] - .02 * w * (1 if b['fL'][1] > b['fR'][1] else -1)),
-                          hips=(0, b['turn'] * w, b['tilt'] * w), waist=(b['waist'][0] - .004 * br, b['waist'][1], -b['counter'] * .45 * wl),
+                          hips=(0, b.get('yaw', 0) + b['turn'] * w, b['tilt'] * w), waist=(b['waist'][0] - .004 * br, b['waist'][1], -b['counter'] * .45 * wl),
                           chest=(b['chest'][0] - b['breath'] * br, hy - b['turn'] * .7 * wl, -b['counter'] * wl),
-                          neck=(-.5 * (b['waist'][0] + b['chest'][0]) + b['breath'] * .5 * bl, yaw * .30, .02 * wl),
-                          head=(pit - .35 * (b['waist'][0] + b['chest'][0]), yaw * .62 - b['chest'][1] * .6, .035 * wl - yaw * .05),
-                          fR=foot(b['fR'][0], b['fR'][1], yaw=b['fR'][2]), fL=foot(b['fL'][0], b['fL'][1], yaw=b['fL'][2]), _nog=1), 'B'))
+                          neck=(-.5 * (b['waist'][0] + b['chest'][0]) + b['breath'] * .5 * bl, yaw * .30 - .4 * tn, .02 * wl),
+                          head=(pit - .35 * (b['waist'][0] + b['chest'][0]), yaw * .62 - .6 * tn, .035 * wl - yaw * .05),
+                          fR=foot(b['fR'][0], b['fR'][1], yaw=b['fR'][2]), fL=foot(b['fL'][0], b['fL'][1], yaw=b['fL'][2]),
+                          kR=out(b['fR'][2] - b.get('yaw', 0)), kL=out(b['fL'][2] + b.get('yaw', 0)), _nog=1), 'B'))
     c = clip(D, keys, loop=True, mirror=False, gaze=False, head=False); c['n'] = n
     return c
 
@@ -81,7 +85,22 @@ def down(b, d=.14):
                 R=((b['R'][0][0], -1, b['R'][0][2] + .05), b['R'][1]), L=((b['L'][0][0], -1, b['L'][0][2] + .05), b['L'][1])), 1); return c
 
 
+def step(a, b, dur=.62):
+    """from the first picture of stand a into the first picture of stand b (played backwards the other way): the front foot steps out, then the back one,
+    each lifted clear of the ground while the weight is on the other"""
+    A = a['keys'][0][1]; B = b['keys'][0][1]; lead = 'R' if B['fR'][2] > B['fL'][2] else 'L'; keys = []; n = 24
+    for i in range(n + 1):
+        u = i / n; w = S01(u); q = {k: B[k] if k.startswith('_') else mix(A[k], B[k], w) for k in B}; sh = 0
+        for S, t0, t1 in ((lead, .12, .54), ('L' if lead == 'R' else 'R', .50, .92)):
+            v = S01((u - t0) / (t1 - t0)); up = math.sin(math.pi * v); x, y, z, p, yw = mix(A['f' + S], B['f' + S], v)
+            q['f' + S] = (x, y + .11 * up, z, p, yw); sh += (-1 if S == 'R' else 1) * .07 * up
+        x, y, z = q['hp']; q['hp'] = (x + sh, y - .03 * math.sin(math.pi * w), z); keys.append((dur * u, q, 'L'))
+    return clip(dur, keys, mirror=False, gaze=False, head=False)
+
+
 def make(hv, ty):
     if hv: a = alive(BODY['mixer'], 52); return dict(idle=a, fight=a, idleD=down(BODY['mixer'], .05))
-    if ty == 'speed': return dict(idle=alive(BODY['speed']), fight=alive(READY['speed'], 36), idleB=alive(BLADES), idleD=down(BODY['speed']), fightD=down(READY['speed']))
-    return dict(idle=alive(BODY['g'], 44), fight=alive(READY['g'], 32), idleD=down(BODY['g']), fightD=down(READY['g']))
+    b, r, m = (BODY['speed'], READY['speed'], 48) if ty == 'speed' else (BODY['g'], READY['g'], 44)
+    a, f = alive(b, m), alive(r, 36 if ty == 'speed' else 32); o = dict(idle=a, fight=f, fightU=step(a, f), idleD=down(b))
+    if ty == 'speed': o['idleB'] = alive(BLADES)
+    return o

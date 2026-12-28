@@ -40,6 +40,7 @@ def key_pose(ob, full, f, k, lag):
         fx, fy, fz, fp, fyaw = full['f' + S]; ik = P['ikFoot' + S]
         ik.location = (q * fx * k, fy * k, fz * k); ik.keyframe_insert('location', frame=fr('f'))
         ik.rotation_euler = (fp, q * fyaw, 0); ik.keyframe_insert('rotation_euler', frame=fr('f'))
+        pl = P['pole' + S]; pl.location = (q * full.get('k' + S, 0) * k, 0, 0); pl.keyframe_insert('location', frame=fr('f'))      # k: the knee turned out (the pole stands 4 ahead)
         w = float(full['ik' + S])
         for cn, bn in (('IK', 'kn' + S), ('FootRot', 'ft' + S)):
             c = P[bn].constraints[cn]; c.influence = w; c.keyframe_insert('influence', frame=fr('f'))
@@ -94,7 +95,7 @@ def main():
     for skel, ty in (('base', 'speed'), ('base_g', 'g'), ('mixer', 'mixer')):
         ob, sk, W = rig.build('mixer' if skel == 'mixer' else 'base')
         C, k = clips.make('mixer' if skel == 'mixer' else 'base', ty)
-        if skel == 'base_g': C = {n: c for n, c in C.items() if n in ('land', 'idle', 'fight', 'idleD', 'fightD', 'stop', 'climb', 'mantle') or n.startswith('gun')}  # where the mass-production units differ from Chugo
+        if skel == 'base_g': C = {n: c for n, c in C.items() if n in ('land', 'idle', 'fight', 'idleD', 'fightU', 'stop', 'climb', 'mantle') or n.startswith('gun')}  # where the mass-production units differ from Chugo
         res.setdefault(skel, {})
         for n in only:
             if n not in C: res[skel].pop(n, None)     # named but no longer made: gone
