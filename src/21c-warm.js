@@ -1,6 +1,6 @@
 for(const k in ALL)yieldInit(ALL[k].H);// the layouts are final: moving panels (19a)
 // ---------- there is no loading screen (V422): the menu stands from the first picture on, and behind it everything is made ready ----------
-// The work is cut into jobs: 'fight' (all shaders of the robots and effects, the arena), 'free2' and 'free' (the two big maps), 'join'. Each is made, its
+// The work is cut into jobs: 'fight' (all shaders of the robots and effects, the arena), 'free2' (the city), 'join'. Each is made, its
 // shaders compiled and everything in it drawn once where nobody sees it, so a mode begins at once. fight and free2 run side by side: while the driver
 // compiles for the one, the other is computed. A mode chosen too early begins with the entrance (VS in the page's head), which plays till all is there.
 // Shaders are handed to the driver all at once and picked up when it has finished them (KHR_parallel_shader_compile; without it one at a time).
@@ -64,7 +64,7 @@ async function drawWarm(k,on,off,only,all){const R=o=>o.isMesh||o.isLine||o.isPo
         const d=performance.now()-t;n=clamp(d<4?n*2:d>12?n>>1:n,2,Math.min(120,cap))}while(i<L.length&&i-i0<cap&&performance.now()-t0<ms)}finally{for(const o of V)o.visible=true}}finally{if(off)off();RB.hold--}});if(WGL.fenceSync){FS.push([WGL.fenceSync(WGL.SYNC_GPU_COMMANDS_COMPLETE,0),performance.now()]);WGL.flush()}}
   for(const [f] of FS)WGL.deleteSync(f)}
 // a map's own lights and sky for a moment, without touching the page or the size of the picture (WARMING)
-const BMAP={free:[SHOW,v=>shSet(v)],free2:[OW2,v=>ow2Set(v)]};let _bmV=true,_bmS=false;
+const BMAP={free2:[OW2,v=>ow2Set(v)]};let _bmV=true,_bmS=false;
 function bootMap(k,on){const F=FIGHTERS[0];if(on){_bmS=STU.on;studioSet(false);/* the robot list's own backdrop is put aside meanwhile */_bmV=F?F.H.root.visible:true;WARMING=true;BMAP[k][1](true);if(k==='free2')BLOOM.on=false}else{BMAP[k][1](false);WARMING=false;if(F)F.H.root.visible=_bmV;studioSet(_bmS)}}
 // the robot list opens with the picture of the robot (VSL in the page's head); the 3D view, which looks the same, takes over with its fourth frame (loop, 22):
 // till then it is out of sight, as the hidden draws leave their traces in it and the camera is still finding its place
@@ -95,7 +95,7 @@ async function bootJob(k){
 function bootRun(k){return BOOT.run[k]||(BOOT.run[k]=(async()=>{await BOOT.base;BOOT.busy++;try{await bootJob(k)}catch(e){console.warn('warm',k,e)}BOOT.done[k]=BOOT.drawn[k]=true;BOOT.busy--})())}
 // a mode was chosen (its fighters are picked already): at once if all it needs is there, else the entrance plays meanwhile. The mode then starts unseen for
 // two frames, what it has put up itself is drawn once, and the picture opens
-async function bootNeed(k,place){if(BOOT.want)return false;BOOT.want=k;BOOT.need=[...new Set(['fight',k,...(PCX&&k!=='free'?[]:['fx'])])];const ok=BOOT.need.every(j=>BOOT.drawn[j]);
+async function bootNeed(k,place){if(BOOT.want)return false;BOOT.want=k;BOOT.need=[...new Set(['fight',k,...(PCX?[]:['fx'])])];const ok=BOOT.need.every(j=>BOOT.drawn[j]);
   if(ok&&!VS.t)VS.cut();else VS.show(pick,place?null:FIGHTERS.slice(1).map(F=>F.type),place);BOOT.hold=1;rbAskAll(FIGHTERS);
   await Promise.all(BOOT.need.map(bootRun));while(!VS.el('ld').classList.contains('cut')&&performance.now()-VS.t<1500)await nextFrame();/* once begun it is seen to its end */
   for(const F of FIGHTERS)TFCX.boot(F.type);/* (nothing left to do, as a rule) */
@@ -107,4 +107,4 @@ async function bootBase(){const safe=f=>{try{return f()}catch(e){console.warn('b
 function menuReady(){VS.on=false;for(const [e,v] of VS.q.splice(0))try{if(v!==undefined){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}else e.click()}catch(x){console.warn('menu',x)}}
 async function bootWarm(){BOOT.base=bootBase();menuReady();await BOOT.base;loop();BOOT.up=true;dispatchEvent(new Event('resize'));
   const f=bootRun('fight');if(navigator.deviceMemory&&navigator.deviceMemory<4){await f;await bootRun('fx');await bootRun('rest');await bootRun('join');return}
-  for(let i=0;i<3;i++)await ldBreath();const m=bootRun('free2');await f;await m;await bootRun('fx');await bootRun('rest');await bootRun('join');await bootRun('free')}
+  for(let i=0;i<3;i++)await ldBreath();const m=bootRun('free2');await f;await m;await bootRun('fx');await bootRun('rest');await bootRun('join')}

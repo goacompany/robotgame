@@ -83,8 +83,6 @@ function restoreMenuRoster(){cbStop();clearFx();G.squadBattle=false;G.free=false
   for(const k of Object.keys(ALL)){const F=ALL[k];if(F!==ALL.speed&&F!==ALL.mixer){F.H.root.visible=false;resetFighter(F,90000,90000,0)}}
   ALL.speed.H.root.visible=true;ALL.mixer.H.root.visible=true;resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('squadBattle','free','car');}
 let gmode='fight';
-function startFree(){G.free=true;setArena(false);$('result').classList.add('hide');const [A,B]=FIGHTERS;resetFighter(A,SHX+12,SHWZ,PI/2);/* open world = cyber city showroom for now */resetFighter(B,90000,90000,0);B.H.root.visible=false;clearFx();
-  document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;camYaw=-PI/2;camPitch=.28}
 const SET_DEF={vol:100,sfx:100,eng:100,auto:true,sens:100,dist:100,shake:true,shadow:true,q:3,v:4};
 const _saved=(()=>{try{return JSON.parse(localStorage.getItem('ruinSet')||'{}')}catch(e){return{}}})();
 const SET=Object.assign({},SET_DEF,_saved);
@@ -97,7 +95,7 @@ if((_saved.v||0)<4)SET.q=3;
 if((_saved.v||0)<4){SET.v=4;try{localStorage.setItem('ruinSet',JSON.stringify(SET))}catch(e){}}
 function saveSet(){try{localStorage.setItem('ruinSet',JSON.stringify(SET))}catch(e){}}
 function applyVol(){if(!MG)return;MG.gain.value=SET.vol/100;SFXG.gain.value=SET.sfx/100;ENGG.gain.value=SET.eng/100}
-function applyGfx(){if(WARMING)return;sun.castShadow=!!SET.shadow;const q=SET.q??1;renderer.setPixelRatio(GOV.prev?Math.min(devicePixelRatio||1,1.75):(q>=3?Math.min(Math.max(devicePixelRatio||1,1.25),2):Math.min(devicePixelRatio||1,[1,1.75,2][q]||1.75))*GOV.prs());camera.near=OW2.on?2:.1;camera.far=OW2.on?7000*GOV.far():([560,820,1100,1400][q]||820)*GOV.far();{const sm=Math.min(q>=3?4096:SM,GOV.sm());if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}if(SHOW.on)BLOOM.on=REFL.on=q>=2;else if(OW2.on)BLOOM.on=false;camera.updateProjectionMatrix&&camera.updateProjectionMatrix();if(scene.fog)scene.fog.density=((OW2.on?.00046:SHOW.on?.0011:[.0039,.0026,.0019,.0016][q])||.0026)/GOV.far();layout()}
+function applyGfx(){if(WARMING)return;sun.castShadow=!!SET.shadow;const q=SET.q??1;renderer.setPixelRatio(GOV.prev?Math.min(devicePixelRatio||1,1.75):(q>=3?Math.min(Math.max(devicePixelRatio||1,1.25),2):Math.min(devicePixelRatio||1,[1,1.75,2][q]||1.75))*GOV.prs());camera.near=OW2.on?2:.1;camera.far=OW2.on?7000*GOV.far():([560,820,1100,1400][q]||820)*GOV.far();{const sm=Math.min(q>=3?4096:SM,GOV.sm());if(sun.shadow.mapSize.x!==sm){sun.shadow.mapSize.set(sm,sm);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}if(OW2.on)BLOOM.on=false;camera.updateProjectionMatrix&&camera.updateProjectionMatrix();if(scene.fog)scene.fog.density=((OW2.on?.00046:[.0039,.0026,.0019,.0016][q])||.0026)/GOV.far();layout()}
 function syncSet(){document.querySelectorAll('#mSet input[data-k]').forEach(r=>{r.value=SET[r.dataset.k];r.nextElementSibling.textContent=SET[r.dataset.k]+'%'});
   document.querySelectorAll('#mSet [data-t]').forEach(b=>b.classList.toggle('on',!!SET[b.dataset.t]));
   document.querySelectorAll('#mSet [data-q]').forEach(b=>b.classList.toggle('sel',+b.dataset.q===SET.q))}
@@ -148,7 +146,7 @@ $('oppBtn').addEventListener('click',()=>{syncBattleCount();showM('mBattle')});
 document.querySelectorAll('#oppPick button').forEach(b=>b.addEventListener('click',()=>{if(!b.disabled)foePick(b.dataset.o)}));
 renderStats();
 document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',async()=>{initAudio();if(b.dataset.play==='fight'){syncBattleCount();showM('mBattle');return}
-  goFull();if(!await bootNeed(b.dataset.play,b.textContent))return;PREV=null;assign(true);menuPos();started=true;$('start').classList.add('hide');document.body.classList.add('playing');G.squadBattle=false;if(b.dataset.play==='free')startFree();else if(b.dataset.play==='free2')startFree2()}));
+  goFull();if(!await bootNeed(b.dataset.play,b.textContent))return;PREV=null;assign(true);menuPos();started=true;$('start').classList.add('hide');document.body.classList.add('playing');G.squadBattle=false;startFree2()}));
 {let at=0;const xb=$('exitBtn');xb.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-at<2200){at=0;xb.classList.remove('arm');xb.textContent='나가기';$('menuBtn').dispatchEvent(new Event('click'))}else{at=performance.now();xb.classList.add('arm');xb.textContent='한 번 더 누르면 나가요';setTimeout(()=>{if(performance.now()-at>=2150){xb.classList.remove('arm');xb.textContent='나가기'}},2200)}})}
 $('again').addEventListener('click',()=>{if(G.squadBattle){assignSquad(battleEnemyCount);started=true;if(CB.on)cbStart(CB.mov);else startSquadBattle()}else startMatch()});
 $('menuBtn').addEventListener('click',()=>{restoreMenuRoster();$('result').classList.add('hide');$('start').classList.remove('hide');showM('mMain');document.body.classList.remove('playing');started=false;G.state='menu';G.squadBattle=false;banner('')});
@@ -158,7 +156,7 @@ const MAPO=(()=>{const M={open:false,tick(){}};
  try{if(!document.body||!document.body.insertAdjacentHTML||!document.createElement('canvas').getContext)return M}catch(e){return M}
  const st=document.createElement('style');st.textContent=`
 #mini{position:fixed;left:calc(var(--sal) + 12px);top:10px;width:132px;height:132px;z-index:7;display:none;touch-action:none}
-body.free #mini{display:block}body.mapon #mini{display:none}body.showroom #mini{display:none!important}
+body.free #mini{display:block}body.mapon #mini{display:none}
 #miniC{width:132px;height:132px;border-radius:50%;border:3px solid #fffffff0;box-shadow:0 2px 10px #0008;display:block;background:#cfdcc0}
 #miniN{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font:900 11px 'Noto Sans KR',sans-serif;color:#fff;background:#d33;border-radius:9px;padding:0 5px;line-height:16px;pointer-events:none}
 #mini .zb{position:absolute;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:#000b;color:#fff;font:900 17px/1 sans-serif;display:grid;place-items:center;padding:0;touch-action:none}
@@ -228,19 +226,7 @@ body.mapon #bigMap{display:block}
  const LABEL=[['도심',-260,-520],['공업단지',3900,-2400],['컨테이너 항만',4900,2900],['신도시',-3900,-2600],['신도시',2900,3650],['신도시',-1500,-4300],['호수공원',-3600,-1650],
   ['농촌 마을',-4600,3500],['해수욕장',5650,-3100],['섬',7560,-560],['바다',7300,3900],['북쪽 산',-2500,-7250],['서쪽 산',-7250,-3000],['남쪽 산',2500,7250],['강',-5200,662]];
  // ---- drawing (x to the right, z down: north is up) ----
- // open world is the showroom now: its map shows only the showroom (glass floor, walkway, buildings), not the old city
- const shR=()=>({x0:SHX-100,x1:(SHOW.end||SHX+1000)+100,z0:SHZ-260,z1:SHOW.zEnd||SHZ+260});
- function drawShow(ctx,W,H,vx,vz,s){const X=x=>W/2+(x-vx)*s,Y=z=>H/2+(z-vz)*s,R=shR();
-  ctx.fillStyle='#0b111a';ctx.fillRect(0,0,W,H);ctx.fillStyle='#16283a';ctx.fillRect(X(R.x0),Y(R.z0),(R.x1-R.x0)*s,(R.z1-R.z0)*s);
-  ctx.fillStyle='#2c4258';for(const r0 of SHOW.rows||[SHZ])ctx.fillRect(X(SHX-25),Y(SHWZ-SHZ+r0-5),(R.x1-R.x0-150)*s,10*s);
-  ctx.textAlign='center';ctx.textBaseline='middle';
-  let lx=-1e9;for(const it of SHOW.items){const w=(it.w||40)*s,iz=it.z??SHZ;ctx.fillStyle='#4b5d72';ctx.fillRect(X(it.x)-w/2,Y(iz)-w/2,w,w);ctx.lineWidth=1.2;ctx.strokeStyle='#8fa6bf';ctx.strokeRect(X(it.x)-w/2,Y(iz)-w/2,w,w);
-   ctx.font="900 13px 'Noto Sans KR',sans-serif";const tw=ctx.measureText(it.name).width;if(X(it.x)-tw/2<lx+8)continue;lx=X(it.x)+tw/2;ctx.lineWidth=3;ctx.strokeStyle='#0b111a';ctx.strokeText(it.name,X(it.x),Y(iz)+w/2+12);ctx.fillStyle='#e8eef5';ctx.fillText(it.name,X(it.x),Y(iz)+w/2+12)}
-  if(M.cp)pin(ctx,X(M.cp.x),Y(M.cp.z),1,false);
-  const p=FIGHTERS[0].P.pos,fw=new V3();camera.getWorldDirection(fw);const a=Math.atan2(fw.z,fw.x),r=11;
-  ctx.save();ctx.translate(X(p.x),Y(p.z));ctx.rotate(a);ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(-r*.75,r*.72);ctx.lineTo(-r*.35,0);ctx.lineTo(-r*.75,-r*.72);ctx.closePath();
-  ctx.fillStyle='#ff3b3b';ctx.fill();ctx.lineWidth=2.2;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore()}
- function draw(ctx,W,H,vx,vz,s,mini){if(SHOW.on)return drawShow(ctx,W,H,vx,vz,s);if(OW2.on)return;if(!TB){TB=terrain();mapPlan()}const X=x=>W/2+(x-vx)*s,Y=z=>H/2+(z-vz)*s;
+ function draw(ctx,W,H,vx,vz,s,mini){if(OW2.on)return;if(!TB){TB=terrain();mapPlan()}const X=x=>W/2+(x-vx)*s,Y=z=>H/2+(z-vz)*s;
   const x0=vx-W/2/s,x1=vx+W/2/s,z0=vz-H/2/s,z1=vz+H/2/s,vis=r=>!(r[2]<x0||r[0]>x1||r[3]<z0||r[1]>z1);
   ctx.fillStyle='#3c70c8';ctx.fillRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.drawImage(TB,X(-HALF),Y(-HALF),2*HALF*s,2*HALF*s);
   ctx.fillStyle=WATER;ctx.fillRect(X(-HALF),Y(RZ0+4),(RXB+HALF)*s,(RZ1-RZ0-8)*s);
@@ -301,7 +287,7 @@ body.mapon #bigMap{display:block}
  const B={vx:0,vz:0,s:.06};const sMin=()=>Math.min(innerWidth,innerHeight)/(2*HALF+800),sMax=2.2;
  let bDirty=true;const redraw=()=>{bDirty=true};
  function drawBig(){const W=innerWidth,H=innerHeight,d=DPR();if(bigC.width!==Math.round(W*d)||bigC.height!==Math.round(H*d)){bigC.width=Math.round(W*d);bigC.height=Math.round(H*d)}
-  if(SHOW.on||OW2.on){const R=OW2.on?OW2.R:shR();B.s=clamp(B.s,Math.min(W/(R.x1-R.x0),H/(R.z1-R.z0))*.9,sMax);B.vx=clamp(B.vx,R.x0,R.x1);B.vz=clamp(B.vz,R.z0,R.z1)}else{B.s=clamp(B.s,sMin(),sMax);B.vx=clamp(B.vx,-HALF,HALF);B.vz=clamp(B.vz,-HALF,HALF)}bctx.setTransform(d,0,0,d,0,0);draw(bctx,W,H,B.vx,B.vz,B.s,false);
+  if(OW2.on){const R=OW2.R;B.s=clamp(B.s,Math.min(W/(R.x1-R.x0),H/(R.z1-R.z0))*.9,sMax);B.vx=clamp(B.vx,R.x0,R.x1);B.vz=clamp(B.vz,R.z0,R.z1)}else{B.s=clamp(B.s,sMin(),sMax);B.vx=clamp(B.vx,-HALF,HALF);B.vz=clamp(B.vz,-HALF,HALF)}bctx.setTransform(d,0,0,d,0,0);draw(bctx,W,H,B.vx,B.vz,B.s,false);
   // scale bar
   const m=[50,100,200,500,1000,2000,5000].find(v=>v*B.s>70)||5000,bx=22,by=H-22;
   bctx.fillStyle='#000a';bctx.fillRect(bx-6,by-20,m*B.s+12,28);bctx.fillStyle='#fff';bctx.fillRect(bx,by,m*B.s,3);bctx.fillRect(bx,by-6,2,9);bctx.fillRect(bx+m*B.s-2,by-6,2,9);
@@ -309,7 +295,7 @@ body.mapon #bigMap{display:block}
  function info(){const el=$('bigInfo'),del=$('bigDel');if(!M.cp){el.style.display='none';del.style.display='none';$('bigHint').textContent='지도를 탭하면 체크포인트가 찍혀요';return}
   const p=FIGHTERS[0].P.pos;el.style.display='inline-block';el.textContent='체크포인트까지 '+fmtD(Math.hypot(M.cp.x-p.x,M.cp.z-p.z));del.style.display='inline-block';$('bigHint').textContent='다른 곳을 탭하면 옮겨져요'}
  function openMap(){if(M.open||!G.free||OW2.on)return;M.open=true;try{joy.id=null;joy.x=joy.y=0;joyEl.style.display='none';document.body.classList.remove('joying');drag.id=null}catch(e){}
-  const p=FIGHTERS[0].P.pos;B.vx=p.x;B.vz=p.z;B.s=SHOW.on?.6:OW2.on?.35:Math.max(sMin(),.09);document.body.classList.add('mapon');drawBig();bDirty=false;bLoop()}
+  const p=FIGHTERS[0].P.pos;B.vx=p.x;B.vz=p.z;B.s=OW2.on?.35:Math.max(sMin(),.09);document.body.classList.add('mapon');drawBig();bDirty=false;bLoop()}
  function closeMap(){M.open=false;document.body.classList.remove('mapon');mT=1}
  function bLoop(){if(!M.open)return;requestAnimationFrame(bLoop);if(bDirty){bDirty=false;drawBig()}}
  const zoomAt=(sx,sy,f)=>{const W=innerWidth,H=innerHeight,wx=B.vx+(sx-W/2)/B.s,wz=B.vz+(sy-H/2)/B.s;B.s=clamp(B.s*f,sMin(),sMax);B.vx=wx-(sx-W/2)/B.s;B.vz=wz-(sy-H/2)/B.s;redraw()};
@@ -324,7 +310,7 @@ body.mapon #bigMap{display:block}
    m0x=(q.x+o.x)/2,m0y=(q.y+o.y)/2,m1x=(e.clientX+o.x)/2,m1y=(e.clientY+o.y)/2;zoomAt(m0x,m0y,d1/d0);B.vx-=(m1x-m0x)/B.s;B.vz-=(m1y-m0y)/B.s}
   q.x=e.clientX;q.y=e.clientY;redraw()});
  const bUp=e=>{if(!PT.has(e.pointerId))return;if(PT.size===1&&moved<10&&performance.now()-downT<600){const W=innerWidth,H=innerHeight,wx=B.vx+(e.clientX-W/2)/B.s,wz=B.vz+(e.clientY-H/2)/B.s;
-   const R=OW2.on?OW2.R:shR();if(SHOW.on||OW2.on?(wx>R.x0&&wx<R.x1&&wz>R.z0&&wz<R.z1):(Math.abs(wx)<HALF-20&&Math.abs(wz)<HALF-20)){setCp({x:wx,z:wz});toast('체크포인트를 찍었어요');redraw()}}PT.delete(e.pointerId)};
+   const R=OW2.R;if(OW2.on?(wx>R.x0&&wx<R.x1&&wz>R.z0&&wz<R.z1):(Math.abs(wx)<HALF-20&&Math.abs(wz)<HALF-20)){setCp({x:wx,z:wz});toast('체크포인트를 찍었어요');redraw()}}PT.delete(e.pointerId)};
  bigC.addEventListener('pointerup',bUp);bigC.addEventListener('pointercancel',e=>PT.delete(e.pointerId));
  bigC.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.18:1/1.18)},{passive:false});
  addEventListener('keydown',e=>{if(e.code==='KeyM'&&G.free){M.open?closeMap():openMap()}else if(e.code==='Escape'&&M.open)closeMap()});

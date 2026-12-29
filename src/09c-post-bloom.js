@@ -1,4 +1,4 @@
-// ---------- PC-quality post: neon bloom + night reflection environment for the showroom ----------
+// ---------- PC-quality post: neon bloom + night reflection environment ----------
 // Bloom: the scene is drawn once more at half size with every object black (so walls still hide neon behind them),
 // then only the glow parts (layer 1) are drawn on top; that image is blurred at three sizes and added over the frame.
 const BLOOM={on:false,rt:null,lv:[],w:0,h:0,blk:new THREE.MeshBasicMaterial({color:0,fog:false}),quad:null,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),scn:new THREE.Scene(),strength:1.9};
@@ -17,7 +17,7 @@ function bloomSize(){const v=renderer.getDrawingBufferSize(new THREE.Vector2()),
   BLOOM.lv=[2,4,8].map(d=>{const a=Math.max(2,Math.round(w/d)),b=Math.max(2,Math.round(h/d));return[mk(a,b),mk(a,b),a,b]})}
 function bloomPass(m,src,dst,dx,dy){BLOOM.quad.material=m;if(m===BLOOM.blur){m.uniforms.tD.value=src;m.uniforms.dir.value.set(dx,dy)}renderer.setRenderTarget(dst);renderer.render(BLOOM.scn,BLOOM.cam)}
 function renderFrame(){occTick();if(RZ.on)RZ.fit();rbStep();frameDraw();RZ.show()}
-function frameDraw(){fxDraw();robEnvTick();reflRender();
+function frameDraw(){fxDraw();robEnvTick();
   if(!BLOOM.on||!GOV.bloom()){renderer.render(scene,camera);return}
   renderer.render(scene,camera);scene.autoUpdate=false;MECH_LO.v=true;
   bloomSize();const bg=scene.background,fog=scene.fog,ov=scene.overrideMaterial,au=renderer.shadowMap.autoUpdate,ac=renderer.autoClear,lm=camera.layers.mask,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();
@@ -42,25 +42,3 @@ function shEnv(){if(SH_ENV)return SH_ENV;const es=new THREE.Scene();
     const nc=r()<.6?new THREE.Color(.35,2.2,2.6):new THREE.Color(2.6,1.3,.35),s=new THREE.Mesh(new THREE.BoxGeometry(w*1.02,.35,w*1.02),new THREE.MeshBasicMaterial({color:nc}));s.position.copy(b.position);s.position.y=-3+h*(.3+r()*.65);s.rotation.copy(b.rotation);es.add(s)}
   for(const [px,py,pz,cl] of[[0,40,0,new THREE.Color(1.6,1.7,2)],[-22,18,14,new THREE.Color(3,2.4,1.6)],[20,14,-18,new THREE.Color(.6,2.4,3)]]){const l=new THREE.Mesh(new THREE.BoxGeometry(14,1,4),new THREE.MeshBasicMaterial({color:cl}));l.position.set(px,py,pz);l.lookAt(0,0,0);es.add(l)}
   const pm=new THREE.PMREMGenerator(renderer);SH_ENV=pm.fromScene(es,.015).texture;pm.dispose();return SH_ENV}
-// glossy floor reflection: the scene is drawn from a camera mirrored under the floor into a half-size target,
-// then laid over the floor (soft 9-tap blur, stronger at grazing angles) so neon and towers reflect in the glass
-const REFL={on:false,rt:null,w:0,h:0,cam:new THREE.PerspectiveCamera(),mesh:null,tm:new THREE.Matrix4(),
-  mat:new THREE.ShaderMaterial({uniforms:{tR:{value:null},tm:{value:new THREE.Matrix4()},px:{value:new THREE.Vector2(1/512,1/512)},k:{value:.55}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-    vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nuniform mat4 tm;varying vec4 vR;varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vR=tm*w;gl_Position=projectionMatrix*viewMatrix*w;\n#include <logdepthbuf_vertex>\n}',
-    fragmentShader:'#include <logdepthbuf_pars_fragment>\nuniform sampler2D tR;uniform vec2 px;uniform float k;varying vec4 vR;varying vec3 vW;void main(){\n#include <logdepthbuf_fragment>\n'+'vec2 uv=vR.xy/vR.w;vec3 c=texture2D(tR,uv).rgb*.36;'+
-      'c+=(texture2D(tR,uv+vec2(px.x*2.,0.)).rgb+texture2D(tR,uv-vec2(px.x*2.,0.)).rgb+texture2D(tR,uv+vec2(0.,px.y*3.)).rgb+texture2D(tR,uv-vec2(0.,px.y*3.)).rgb)*.11;'+
-      'c+=(texture2D(tR,uv+px*3.).rgb+texture2D(tR,uv-px*3.).rgb+texture2D(tR,uv+vec2(px.x,-px.y)*3.).rgb+texture2D(tR,uv-vec2(px.x,-px.y)*3.).rgb)*.05;'+
-      'vec3 V=normalize(cameraPosition-vW);float f=.35+.65*pow(1.-max(V.y,0.),3.);float d=length(cameraPosition.xz-vW.xz);f*=clamp(1.3-d/700.,0.,1.);'+
-      'gl_FragColor=vec4(pow(max(c,0.),vec3(.4545))*k*f,1.);}'})};
-function reflSize(){const v=renderer.getDrawingBufferSize(new THREE.Vector2()),w=Math.max(2,v.x>>1),h=Math.max(2,v.y>>1);if(REFL.rt&&w===REFL.w&&h===REFL.h)return;REFL.w=w;REFL.h=h;if(REFL.rt)REFL.rt.dispose();
-  // half floats: in 8 bits the dark tones of the night scene break into steps that show up as crawling dots on the floor
-  REFL.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,stencilBuffer:true});REFL.mat.uniforms.tR.value=REFL.rt.texture;REFL.mat.uniforms.px.value.set(1/w,1/h)}
-const _rd=new THREE.Vector3(),_ru=new THREE.Vector3();
-function reflRender(){if(!REFL.on||!GOV.refl()||!REFL.mesh||!REFL.mesh.visible||camera.position.y<.2)return;reflSize();const c=camera,m=REFL.cam;
-  m.projectionMatrix.copy(c.projectionMatrix);m.projectionMatrixInverse.copy(c.projectionMatrixInverse);
-  c.getWorldDirection(_rd);_ru.set(0,1,0).applyQuaternion(c.quaternion);m.position.set(c.position.x,-c.position.y,c.position.z);m.up.set(_ru.x,-_ru.y,_ru.z);
-  m.lookAt(m.position.x+_rd.x,m.position.y-_rd.y,m.position.z+_rd.z);m.updateMatrixWorld();
-  REFL.tm.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);REFL.mat.uniforms.tm.value.copy(REFL.tm);
-  const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;REFL.mesh.visible=false;const fl=SHOW.floor;if(fl)fl.visible=false;
-  renderer.setRenderTarget(REFL.rt);renderer.clear();MECH_LO.v=true;renderer.render(scene,m);MECH_LO.v=false;renderer.setRenderTarget(null);
-  REFL.mesh.visible=true;if(fl)fl.visible=true;renderer.shadowMap.autoUpdate=au}

@@ -39,10 +39,9 @@
   - `orgPad`가 지면 높이(도로 0, 인도·부지 PAD)를 판정
 - `05d-districts.js`: 지역 이름(`districtAt`), 지도 경계선·이름표, 지역 진입 배너
 
-## 사이버 도시 쇼룸 (src/09b-cyber-showroom.js)
-- 자유(오픈맵) 모드는 기존 도시 대신 x=30000의 투명 유리 바닥 쇼룸에서 시작(그 영역은 지면 0·벽 제한 없음)
-- `SHP` 목록의 건물 13종이 x축으로 일렬 배치, 각 앞에 이름표 / 움직이는 부품은 `K.mov`
-- 쇼룸에 있는 동안 밤하늘·조명으로 전환, 나가면 복구(`shTick`)
+## 도시의 재질과 모형 (src/09b-cyber-showroom.js)
+- 예전 오픈월드 1(전시장)은 V438에서 지웠고, 그 건물 모형은 git 기록에 있음. 이 파일에는 도시(예전 오픈월드 2, 지금의 오픈월드)가 쓰는 재질, 모형 읽기, 밤하늘만 남음
+- `09aa`, `09ab`: 도시가 실제로 세우는 건물의 모형과 충돌 상자만
 
 ## Death and hits without a stall (V341)
 
@@ -251,6 +250,7 @@ Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by a
 - V435: Slabshot is a mid-boss (2000 strength, 120 damage), the mass robots are about a tenth stronger.
 - V436: the mass robots' `idle` is calmer: shoulders level, both arms hang (`living.py`, `g`); `stance.json` and their changes A, C, E, F baked to it.
 - V437: the mass robots' change from a jump into the car (clip F) is a forward roll instead of a cartwheel: a dive, a tight ball once round, the car down on its nose. `tools/tow-blender`: the car of a tow-truck robot, model only, not in the game.
+- V438: open world 1 (the showroom, map 1) is gone: its buildings, ramp, kiosks, mirror floor, spectator and map. `09aa`/`09ab` keep only what the city uses; the city was compared before and after (places of 29,979 buildings, meshes, colliders: the same). The page is 2 MB smaller, room for the tow-truck robot.
 In the flat cuts the leading blade goes high and the other low (`TWIN_ARM`). `SMV[..].w` shifts the moment a blow counts to when the blades are really there. What dies of a cut (`bisect`) is copied as it stands, stays whole until both blades have passed, then
 falls into three pieces: across chest and waist, or (from above) down through both shoulders. Every cut material has two clipping planes, so there is one kind of shader (warmed up in `fxVariants`).
 

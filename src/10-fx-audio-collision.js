@@ -26,7 +26,7 @@ const sfx={shot:()=>{noise(.07,.3,3200);tone(380,.08,'square',.07,110)},big:()=>
   tf:()=>{for(let i=0;i<8;i++)noise(.035,.28,3500,i*.085);tone(260,.7,'square',.06,820)},crash:()=>{noise(.3,.6,1400);tone(90,.2,'square',.12,40)}};
 
 // ---------- collisions ----------
-function nearCols(x,z,fn,R=1){if(x>20000&&OW2W.on&&ow2In(x)){ow2Cols(x,z,fn);return}if(x>20000){const si=Math.floor((x+HALF)/SHCS),sj=Math.floor((z+HALF)/SHCS);for(let i=si-R;i<=si+R;i++)for(let j=sj-R;j<=sj+R;j++){const L=SHC.get(shcK(i,j));if(L)for(const c of L)fn(c)}pwCols(SHOW.pw,x,z,fn);const m=(R+1)*SHCS;for(const d of SHOW.dyn)if(d.on&&Math.abs(d.x-x)<m+d.rs&&Math.abs(d.z-z)<m+d.rs)for(const c of d.cs)fn(c);return}const ci=Math.floor((x+HALF)/BS),cj=Math.floor((z+HALF)/BS);for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const L=cells.get(i*1024+j);if(L)for(const c of L)fn(c)}}
+function nearCols(x,z,fn,R=1){if(x>20000&&OW2W.on&&ow2In(x)){ow2Cols(x,z,fn);return}if(x>20000)return;const ci=Math.floor((x+HALF)/BS),cj=Math.floor((z+HALF)/BS);for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const L=cells.get(i*1024+j);if(L)for(const c of L)fn(c)}}
 function collide(p,r,step=0,bh=1.2,sk=null){let hit=null;nearCols(p.x,p.z,c=>{
   if(c.cam||(sk&&sk(c)))return;if(p.y>=(c.h??1.8)-step-.03||p.y+bh<(c.y0||0))return;
   if(c.r){const dx=p.x-c.cx,dz=p.z-c.cz,d=Math.hypot(dx,dz),m=c.r+r;if(d<m&&d>1e-4){p.x=c.cx+dx/d*m;p.z=c.cz+dz/d*m;hit={x:dx/d,z:dz/d}}return}
@@ -57,7 +57,7 @@ function climbCol(p,r,hx,hz,sk,cos=.35,hl=-1e9){let best=null,lh=-1e9,ld=1e9,td=
 function rayDist(o0,d0,max){let t=max;nearCols(o0.x,o0.z,c=>{if(c.r||c.nv)return;let t0=0,t1=max,o=o0,d=d0,X0=c.x0,X1=c.x1,Z0=c.z0,Z1=c.z1;
   if(c.rb){const ox=o0.x-c.cx,oz=o0.z-c.cz;o={x:ox*c.c-oz*c.s,y:o0.y,z:ox*c.s+oz*c.c};d={x:d0.x*c.c-d0.z*c.s,y:d0.y,z:d0.x*c.s+d0.z*c.c};X0=-c.hx;X1=c.hx;Z0=-c.hz;Z1=c.hz}
   for(const [a,lo,hi] of[['x',X0,X1],['y',c.y0||0,c.h],['z',Z0,Z1]]){const v=d[a];if(Math.abs(v)<1e-6){if(o[a]<lo||o[a]>hi)return}else{let ta=(lo-o[a])/v,tb=(hi-o[a])/v;if(ta>tb){const q=ta;ta=tb;tb=q}t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return}}
-  if(t0<t)t=t0},Math.ceil(max/SHCS)+1);return t}
+  if(t0<t)t=t0});return t}
 
 // ---------- metallic robot sounds ----------
 function bnoise(d,v,fq,q=3,dl=0){if(!AC)return;const t=AC.currentTime+dl,s=AC.createBufferSource(),fl=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noiseBuf;fl.type='bandpass';fl.frequency.value=fq;fl.Q.value=q;
