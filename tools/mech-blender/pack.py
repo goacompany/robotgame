@@ -2,10 +2,15 @@
 # armour (a?_*.npz, build_armor.py) is split: its paint stays a group of its own (a?_*), its bare metal and lights go into the mechanics of the same bone (tone 40 = light -> 16)
 # Slabshot's concrete round (build_shell.py) likewise: pack.py shell && node pack.mjs shell -> src/08b3c-shell-mesh.js
 # Chugo's cannon (ac_g?) has a file of its own: python3 pack.py chugo && node pack.mjs chugo -> src/08b3b-chugo-cannon-mesh.js
+# The tow truck's own set (build_tow_bot.py): pack.py tow && node pack.mjs tow -> src/08b3e-tow-armour-mesh.js: w_* = the shared frame (s_*) with its metal, aw_* white paint, ax_* teal paint
 import os,sys,json,numpy as np
-OWNS={'chugo':{'ac_gb','ac_gr','ac_gs','ac_gf'},'shell':{'am_rb','am_r0','am_r1','am_r2','am_sp0','am_sp1','am_hg'}};CH=next((k for k in OWNS if k in sys.argv),None);OUT_=CH or 'mech';OWN=OWNS[CH] if CH else set().union(*OWNS.values())
+OWNS={'chugo':{'ac_gb','ac_gr','ac_gs','ac_gf'},'tow':set(),'shell':{'am_rb','am_r0','am_r1','am_r2','am_sp0','am_sp1','am_hg'}};CH=next((k for k in OWNS if k in sys.argv),None);OUT_=CH or 'mech';OWN=OWNS[CH] if CH else set().union(*OWNS.values())
 D=os.path.dirname(os.path.abspath(__file__));O=os.path.join(D,'out');H=[];B=b'';Z={}
-for f in sorted(os.listdir(O)):
+if CH=='tow':
+    for f in sorted(os.listdir(D+'/out_tow')):
+        z=np.load(D+'/out_tow/'+f);Z[f[:-4]]={k:z[k] for k in z.files};q=O+'/s_'+f[3:]
+        if os.path.exists(q):z=np.load(q);Z['w_'+f[3:-4]]={k:z[k] for k in z.files}
+for f in sorted(os.listdir(O)) if CH!='tow' else ():
     if f.endswith('.npz') and (f[:-4] in OWN)==bool(CH):z=np.load(os.path.join(O,f));Z[f[:-4]]={k:z[k] for k in z.files}
 for z in Z.values():
     for q in 'fl':z.setdefault(q+'E',np.zeros(len(z[q+'P'])))
@@ -25,10 +30,13 @@ def join(a,b):
         r[q+'I']=np.concatenate([a[q+'I'].reshape(-1,3),b[q+'I'].reshape(-1,3)+len(a[q+'P'])])
     return r
 for n in [n for n in Z if n[0]=='a']:
-    z=Z[n];m=sub(z,lambda c:(c!=32)&(c!=33));Z[n]=sub(z,lambda c:(c==32)|(c==33))
+    z=Z[n]
+    if CH=='tow':
+        Z['ax_'+n[3:]]=sub(z,lambda c:c==33);z=join(sub(z,lambda c:c<32),sub(z,lambda c:(c==32)|(c==40)))
+    m=sub(z,lambda c:(c!=32)&(c!=33));Z[n]=sub(z,lambda c:(c==32)|(c==33))
     for q in 'fl':m[q+'C'][m[q+'C']==40]=16
     if not len(m['fI']):continue   # all paint
-    t={'c':'c_','g':'s_','m':'m_'}[n[1]]+{'hand':'hb'}.get(n[3:],n[3:]);Z[t]=join(Z[t],m) if t in Z else m
+    t={'c':'c_','g':'s_','m':'m_','w':'w_'}[n[1]]+{'hand':'hb'}.get(n[3:],n[3:]);Z[t]=join(Z[t],m) if t in Z else m
 Z={n:z for n,z in Z.items() if len(z['fI'])}   # nothing left (a piece without paint)
 for n in sorted(Z):
     z=Z[n];P=np.concatenate([z['fP'],z['lP']]);s=float(np.abs(P).max());nf=len(z['fP'])

@@ -1,0 +1,104 @@
+diff --git a/src/08-robot-model.js b/src/08-robot-model.js
+index b1ae556..27bef65 100644
+--- a/src/08-robot-model.js
++++ b/src/08-robot-model.js
+@@ -82,7 +82,8 @@ const GRUNT={
+   g2:{no:'02',car:'경차 해치백',col:0xe8eaec,dk:0xa9aeb4,kz:.9,rs:.9,style:'mini'},
+   g3:{no:'03',car:'중형 세단',col:0xaeb3b9,dk:0x6c7279,kz:1.0,rs:1,style:'mid'},
+   g4:{no:'04',car:'준중형 세단',col:0x4b5259,dk:0x2c3136,kz:.96,rs:0.96,style:'cpt'},
+-  g5:{no:'05',car:'준대형 세단',col:0x1f2c48,dk:0x141c2e,kz:1.05,rs:1,style:'grand'}};
++  g5:{no:'05',car:'준대형 세단',col:0x1f2c48,dk:0x141c2e,kz:1.05,rs:1,style:'grand'},
++  g6:{no:'06',car:'견인차',col:0xe4e7ea,dk:0x00697a,kz:1,rs:1.15,style:'mid'}};
+ for(const k in GRUNT){const v=GRUNT[k];v.m=paint(v.col);v.md=std(v.dk,.5,.4);v.md.side=THREE.DoubleSide;v.num=numMat(v.no)}
+ // Gundam-style hand: compact palm under a bevelled back plate, four 3-joint fingers with a graded natural curl, a big opposed thumb
+ function buildHand(Hd,s,mPalm,mBack,mFing,mJoint){
+@@ -542,6 +543,7 @@ for(const s of[1,-1]){
+   // spare chute extensions hung under the drum -> slide onto the shoulder cannon (longer barrel in robot mode)
+   CHUTE.x=[[.9,.55,-.45],[-.9,.55,-.45]].map((c,k)=>part(new THREE.Group(),c,bn.chest,[.85,1.79,.367+k*.652],[0,0,0],[1,1,1],[.8+k*.06,.92+k*.06]));
+ }
++if(type==='g6')towMakeParts(root,parts,bn,part);
+ if(MIX&&typeof mixerTruck==="function")mixerTruck(parts,wheels,root);
+ if(MIX&&typeof mixerLayout==="function"){mixerLayout(parts,bn);if(CHUTE.p)CHUTE.p.alt=null}
+ root.traverse(o=>{if(o.isMesh){o.castShadow=true}});
+@@ -610,7 +612,7 @@ for(const w of wheels){const sp=w.w.sp,st=w.w.st;
+   for(let k=0;k<18;k++){const a=k/18*2*PI;mk(new THREE.BoxGeometry(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
+   if(!MIX)/* the truck's wheels have their own nuts */for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
+ if(!VR&&!MIX&&typeof chugoCar==='function'){chugoCar(root,parts,wheels,bn);Object.assign(BL,root.userData.BL)}// arm blades: 19c
+-if(VR&&typeof gruntCar==='function')gruntCar(root,parts,wheels,VR,type);
++if(type==='g6')towCar(root,parts,wheels,VR);else if(VR&&typeof gruntCar==='function')gruntCar(root,parts,wheels,VR,type);
+ if(VR&&typeof gruntBot==='function')gruntBot(root,parts,wheels,bn,VR);
+ // no plain boxes on the robot: every block-shaped part gets rounded, light-catching edges (big parts get a smoother roll)
+ {const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,m=o.material;if(!m||m.type==='MeshBasicMaterial'||m.transparent||m===mGlass||o.userData.hard)return;
+@@ -622,7 +624,7 @@ for(const p of parts){mergeMeshes(p.g);if(p.g.userData.inr)mergeMeshes(p.g.userD
+ for(const s of[1,-1]){mergeMeshes(bn.hands[s].O);mergeMeshes(bn.hands[s].Fi)}
+ for(const w of wheels){mergeMeshes(w.w.sp);mergeMeshes(w.w.st)}
+ if(!MIX)for(const s of[1,-1])mergeMeshes(CN[s]);
+-if(VR){// mass-production layout: hood chest plate, door wings on the back, all four wheels on the arms, nose on the lower back, fenders on the thighs, quarters on the calves
++if(type==='g6')towLayout(root,parts,bn);else if(VR){// mass-production layout: hood chest plate, door wings on the back, all four wheels on the arms, nose on the lower back, fenders on the thighs, quarters on the calves
+   const PN=['nose','floorF','cabin','rearWin','floorM'];for(const s of['R','L'])for(const n of['hood','fender','wheelF','door','window','quarter','trunk','floorR','wheelR','tail'])PN.push(n+s);
+   const P=n=>parts[PN.indexOf(n)];
+   const set=(p,bone,pos,rot,win,ord='XYZ',bump)=>{p.bone=bone;p.pR.set(...pos);p.qR.setFromEuler(_eu.set(rot[0],rot[1],rot[2],ord));p.w0=win[0];p.w1=win[1];delete p.park;delete p.parkM;delete p.pk;p.bump=bump?new V3(...bump):undefined};
+diff --git a/src/08d-grunt-bot.js b/src/08d-grunt-bot.js
+index 8b24693..d948f82 100644
+--- a/src/08d-grunt-bot.js
++++ b/src/08d-grunt-bot.js
+@@ -2,7 +2,7 @@
+ // Same skeleton and height as Chugo. Under the car panels: Chugo's Blender inner mechanics (tools/mech-blender) in a darker tint, and the
+ // shared armour set (ag_*, tools/mech-blender/build_armor.py): long swept plates, lapped shoulder shells and split toes in the unit's own paint;
+ // the head with its lens eyes is ag_head / s_head there too (tools/mech-blender/build_heads.py).
+-const YOKE={g1:[.862,.045,1.07,.95],g2:[.861,.278,.955,.865],g3:[.811,.09,1.06,.955],g4:[.837,.09,1.005,.95],g5:[.824,.07,1.07,.99]};
++const YOKE={g1:[.862,.045,1.07,.95],g2:[.861,.278,.955,.865],g3:[.811,.09,1.06,.955],g4:[.837,.09,1.005,.95],g5:[.824,.07,1.07,.99],g6:[.80,.05,1,.95]};
+ // back armour (ag_back, modelled on a flat back at z = -.60) laid onto each unit's own rear window and roof: how far back these stand at the heights .40, .07 (the fold
+ // between the upper and the lower plates, whose seam rises outwards) and -.23, in mm
+ const GBACK={g1:[472,391,352],g2:[459,405,346],g3:[432,383,350],g4:[461,393,359],g5:[438,383,352]},GBGEO={};
+@@ -16,7 +16,7 @@ function gruntBot(root,parts,wheels,bn,VR){
+   const HDROP=VR===GRUNT.g2?.1:VR===GRUNT.g1?.13:.17;
+   const vis=b=>{let g=b.children.find(c=>c.userData&&c.userData.vis);if(!g){g=new THREE.Group();g.userData.vis=1;b.add(g)}return g};
+   const wipe=b=>{const g=vis(b);for(const c of[...g.children])g.remove(c);for(const c of[...b.children])if(c.isSprite||c.isMesh)b.remove(c);return g};
+-  const mMech=mechMat(0xc8c7c6,0,0xe60408),mArm=armorPaint(typeof gcarMats==='function'?gcarMats(VR).paint:mPaint),am=(k,p,mir)=>mechMesh('ag_'+k,mir,mArm,p),fm=(k,p,mir)=>{const m=mechMesh('s_'+k,mir,mMech,p);if(MECH_T['ag_'+k])am(k,p,mir);return m};
++  const TW=VR===GRUNT.g6;if(TW)towBotGeo();const mMech=mechMat(0xc8c7c6,0,TW?0xffa01c:0xe60408),mTeal=TW?armorPaint(towMats(VR).teal):null,mArm=armorPaint(typeof gcarMats==='function'?gcarMats(VR).paint:mPaint),am=(k,p,mir)=>mechMesh('ag_'+k,mir,mArm,p),fm=(k,p,mir)=>{if(TW&&MECH_T['w_'+k]){mechMesh('aw_'+k,mir,mArm,p);if(MECH_T['ax_'+k])mechMesh('ax_'+k,mir,mTeal,p);return mechMesh('w_'+k,mir,mMech,p)}const m=mechMesh('s_'+k,mir,mMech,p);if(MECH_T['ag_'+k])am(k,p,mir);return m};
+   {const C=wipe(bn.chest);fm('chest',C)}
+   {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
+     {const c=fm('collar',vis(bn.chest));c.position.copy(np);c.position.y-=HDROP;c.userData.collar=1;fm('neck',N)}
+@@ -24,12 +24,12 @@ function gruntBot(root,parts,wheels,bn,VR){
+     const Y=YOKE[Object.keys(YOKE).find(k=>GRUNT[k]===VR)],y=new THREE.Group();vis(bn.chest).add(y);fm('yoke',y);y.position.y=Y[0];y.rotation.x=Y[1];y.scale.set(Y[2],1,Y[3]);
+     // shoulder line round the neck with its blades (tools/mech-blender/build_traps.py), in the same plane
+     const g=new THREE.Group(),q=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.84,.93];(root.userData.rob||(root.userData.rob=[])).push(g);g.add(q);q.position.copy(y.position);q.rotation.copy(y.rotation);q.scale.copy(y.scale);fm('trap',q)}
+-  {const H0=wipe(bn.head),H=new THREE.Group();H.position.y=-HDROP;H0.add(H);fm('head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.07,.322,.28,.13,0xff1018,.22)}
++  {const H0=wipe(bn.head),H=new THREE.Group();H.position.y=-HDROP;H0.add(H);fm('head',H);if(!TW&&typeof glow==='function')for(const k of[1,-1])glow(H,k*.07,.322,.28,.13,0xff1018,.22)}
+   {const W=wipe(bn.waist);fm('waist',W)}
+   {const H=wipe(bn.hips);fm('hips',H)}
+   // robot mode: each shoulder wheel sits on a short boxed arm out of the back (clamp, arm, hub flange), so it never hangs loose; slim armour on the back
+   for(const s of[1,-1]){const g=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.5,.64];(root.userData.rob||(root.userData.rob=[])).push(g);const a=root.userData['arm'+s]=new THREE.Group();g.add(a);fm('axle',a,s<0)}
+-  {const g=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.84,.93];root.userData.rob.push(g);fm('back',g);const k=Object.keys(GRUNT).find(q=>GRUNT[q]===VR);if(GBACK[k])for(const m of g.children)gBackFit(m,k)}
++  if(!TW){const g=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.84,.93];root.userData.rob.push(g);fm('back',g);const k=Object.keys(GRUNT).find(q=>GRUNT[q]===VR);if(GBACK[k])for(const m of g.children)gBackFit(m,k)}
+   for(const s of[1,-1]){const m=s<0;
+     {const S=wipe(bn.sh[s]);fm('sh',S,m)}
+     {const E=wipe(bn.el[s]);fm('el',E,m)}
+diff --git a/src/11-fighters-damage.js b/src/11-fighters-damage.js
+index dbd6a44..263db49 100644
+--- a/src/11-fighters-damage.js
++++ b/src/11-fighters-damage.js
+@@ -12,7 +12,8 @@ const STATS={
+   g2:{noUlt:true,fight:'melee',name:'양산기 미니',role:'근접 특화 · 돌격형',run:27,walk:13.5,jump:36,tf:1.05,carMax:43,boost:63,def:1,ucd:10,hp:780,atk:.6},
+   g3:{noUlt:true,fight:'ranged',name:'양산기 미드',role:'원거리 특화 · 사격형',run:22.5,walk:11.25,jump:30.5,tf:1.3,carMax:46,boost:68,def:1,ucd:10,hp:880,atk:.7},
+   g4:{noUlt:true,fight:'ranged',name:'양산기 컴팩트',role:'원거리 특화 · 견제형',run:24,walk:12,jump:32.5,tf:1.15,carMax:51,boost:75,def:1,ucd:10,hp:830,atk:.65},
+-  g5:{noUlt:true,fight:'melee',name:'양산기 그랜드',role:'근접 특화 · 중장갑형',run:19.5,walk:9.75,jump:27,tf:1.6,carMax:44,boost:63,def:1,ucd:10,hp:1050,atk:.8}
++  g5:{noUlt:true,fight:'melee',name:'양산기 그랜드',role:'근접 특화 · 중장갑형',run:19.5,walk:9.75,jump:27,tf:1.6,carMax:44,boost:63,def:1,ucd:10,hp:1050,atk:.8},
++  g6:{noUlt:true,fight:'melee',name:'견인차 로봇',role:'근접 특화 · 구조 장비형',run:20.5,walk:10.25,jump:28,tf:1.5,carMax:42,boost:60,def:1,ucd:10,hp:1200,atk:.9}
+ };
+ const ATK_S=[{d:.36,a:.1,b:.2,arm:-1,r:1.8,pow:15,dmg:42},{d:.36,a:.1,b:.2,arm:1,r:1.8,pow:15,dmg:42},{d:.56,a:.2,b:.32,arm:-1,r:2.3,pow:26,dmg:78,down:1}];
+ const ATK_M=[{d:.46,a:.15,b:.28,arm:-1,r:2.0,pow:18,dmg:48},{d:.46,a:.15,b:.28,arm:1,r:2.0,pow:18,dmg:48},{d:.7,a:.28,b:.42,arm:-1,r:2.6,pow:30,dmg:88,down:1}];
+diff --git a/src/20-camera-roster.js b/src/20-camera-roster.js
+index bdacc9a..0ddbd94 100644
+--- a/src/20-camera-roster.js
++++ b/src/20-camera-roster.js
+@@ -37,7 +37,7 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
+   if(eng){const on=P.mode==='car'||P.K<.98;eng.g.gain.setTargetAtTime(on?.035+P.carSpd*.0008:0,AC.currentTime,.1);eng.o.frequency.setTargetAtTime(38+P.carSpd*2.6,AC.currentTime,.08)}
+   skyDome.position.copy(camera.position);worldTick(camera.position,dt);updParked(camera.position,dt);$('spd').textContent=(P.carSpd<-.5?'R ':'')+Math.round(Math.abs(P.carSpd)*4.2)+' km/h'}
+ // ---------- both robots exist from the start; the start screen decides who plays whom ----------
+-const ALL={};for(const t of['speed','mixer','g1','g2','g3','g4','g5']){ALL[t]=makeFighter(t);await ldStep()}
++const ALL={};for(const t of['speed','mixer','g1','g2','g3','g4','g5','g6']){ALL[t]=makeFighter(t);await ldStep()}
+ FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;
+ for(const k in ALL)if(k!=='speed'&&k!=='mixer'){ALL[k].H.root.visible=false;resetFighter(ALL[k],90000,90000,0)}
+ // parked cars across the city use the mass-production vehicles: pose each one as a car once and bake it
