@@ -5,14 +5,14 @@ let camFallP=0;const _pvB=new THREE.Box3(),PVZ={z:1};
 const SFOV={v0:4,k:.3,max:25};
 function spdFov(F){const P=F.P,q=F.S0?F.S.run/F.S0.run:1;/* some maps make everybody faster: that does not count */if(!started||P.hp<=0||['hurt','down','getup','held','stun'].includes(P.state))return 0;return clamp((Math.hypot(P.vel.x,P.vel.z)/q-SFOV.v0)*SFOV.k,0,SFOV.max)}
 function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)return ow2Cam(dt);if(M1S.on&&started)return ow2Cam(dt,M1S.sp,M1S.B);const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
-  const k=ease(P.K);camT.set(P.pos.x,P.pos.y+(PL.stair?PL.stair.off:0)+(PL.ledge?PL.ledge.off:0)+lerp(3.4,3.5,k)*s,P.pos.z);
+  const k=ease(P.K);camT.set(P.pos.x,P.pos.y+(PL.stair?PL.stair.off:0)+(PL.ledge?PL.ledge.off:0)+lerp(3.4,3.5,k)*s+(PL.fly||0)*.45,P.pos.z);/* up with him a little when he leaps out of the car */
   let want=lerp(11.5,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
   const dx=P.pos.x-O.pos.x,dz=P.pos.z-O.pos.z,d=Math.hypot(dx,dz);
   if(!started&&PREV){const Q=PREV.P;
     // frame the whole robot by its real height (tall robots stay in view), zoomable, and keep it on the right of the screen
     /* measured once, standing as a robot: the view stays where it is while he turns into a car and back */if(!PREV._h||(PREV._hn||0)<1&&Q.K>=1){PREV._hn=Q.K>=1?(PREV._hn||0)+dt:0;_pvB.setFromObject(PREV.H.root);PREV._h=clamp(_pvB.max.y-Q.pos.y,1.2,40)}
-    const h=PREV._h||4,asp=Math.max(.6,camera.aspect);want=h*1.75*PVZ.z/Math.min(1,asp*.75);
-    const off=want*.577*asp*.38;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+h*.5,Q.pos.z+Math.sin(camYawV)*off)}
+    const h=PREV._h||4,asp=Math.max(.6,camera.aspect);want=h*1.75*(1+.1*PVR.w)*PVZ.z/Math.min(1,asp*.75);
+    const off=want*.577*asp*.38;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+h*.5+(PREV.fly||0)*.35,Q.pos.z+Math.sin(camYawV)*off)}
   else if(!started){camYaw+=dt*.12;camPitch=lerp(camPitch,.16,dt);want=12;camT.set(ARENA.x,3,ARENA.z)}
   else{dragT-=dt;if(G.squadBattle)balMid(dt,P,O,d,s);
     if(SET.auto&&dragT<=0&&!(P.climbW>0)&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;

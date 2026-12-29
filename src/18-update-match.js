@@ -7,7 +7,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   if(helpless&&P.hp>0&&G.state==='fight'){const t0=P.sdT||0;P.sdT=t0+dt;const per=P.sdT<3?.5:P.sdT<4.3?.25:.1;if(Math.floor(t0/per)!==Math.floor(P.sdT/per)){const s2=F.H.HSC;
       sparks2(P.pos.x,P.pos.y+1.2*s2,P.pos.z,0,1,0,10,4,1);try{fireFx(P.pos.x,P.pos.y+1.2*s2,P.pos.z,.9*s2,.5)}catch(e){}}
     if(P.sdT>=5){P.hp=0;P.deathT=.01;if(!G.squadBattle)koEvent(F)}}else if(!helpless)P.sdT=0
-  const live=G.state==='fight'&&P.hp>0;
+  const live=(G.state==='fight'||F===PREV&&!started)&&P.hp>0;
   if(P.conc>0&&P.state!=='stun'&&P.K>.95)breakCrust(F);
   P.ca=appr(P.ca,F.kit==='mixer'&&P.state==='ult'?1:0,dt*2.6);
   if(P.state!=='down'&&P.state!=='getup')P.fall=appr(P.fall,0,dt*4);
@@ -56,14 +56,14 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     P.st+=dt;if((inp.b&&P.st>.15)||P.K<.9||G.state!=='fight'||(F.ai&&!F.isPlayer&&!inp.bh)){P.state='move';sfx.cannon()}}
   else if(P.state==='win'){P.vel.multiplyScalar(Math.pow(.01,dt))}
   else{
-    gunStep(F,dt,live);let ts=0;const mag=live?inp.mag:0;if(mag>.1)ts=mag>.82?S.run:S.walk*(mag/.82);if(P.can&&F.type!=='speed')ts*=.8;if(F.back)ts=Math.min(ts,S.walk*.8);if(P.wet)ts*=.45;ts*=TFCX.grip(F);if(P.legLost)ts*=P.legLost>1?.3:.6;if(F.stair&&F.stair.w>0)ts=Math.min(ts,S.run*lerp(1,F.stair.pace>0?.6:.66,ss(.05,.3,Math.abs(F.stair.pace))));// stairs are taken at a climbing pace
-    if(P.tfMo>0){P.tfMo-=dt;if(onG&&Math.hypot(P.vel.x,P.vel.z)>6&&Math.random()<.5)puff(P.pos.x,P.pos.y+.15,P.pos.z,1,3,.7)}
-    const k=1-Math.exp(-(onG?(P.tfMo>0?1.7+(1.4-P.tfMo)*4:11):3.5)*dt),dx=mag>.1?inp.x/inp.mag:0,dz=mag>.1?inp.z/inp.mag:0;
+    gunStep(F,dt,live);let ts=0;const own=live?inp.mag:0,ro=live?TFCX.carry(F,dt):0,mag=ro&&own<=.1?1:own;if(mag>.1)ts=mag>.82?S.run:S.walk*(mag/.82);if(P.can&&F.type!=='speed')ts*=.8;if(F.back)ts=Math.min(ts,S.walk*.8);if(P.wet)ts*=.45;ts*=TFCX.grip(F);if(ro)ts=ro;if(P.legLost)ts*=P.legLost>1?.3:.6;if(F.stair&&F.stair.w>0)ts=Math.min(ts,S.run*lerp(1,F.stair.pace>0?.6:.66,ss(.05,.3,Math.abs(F.stair.pace))));// stairs are taken at a climbing pace
+    if(P.tfMo>0){P.tfMo-=dt;if(onG&&!(F.fly>.2)&&Math.hypot(P.vel.x,P.vel.z)>6&&Math.random()<.5)puff(P.pos.x,P.pos.y+.15,P.pos.z,1,3,.7)}
+    const k=1-Math.exp(-(onG?(P.tfMo>0?1.7+(1.4-P.tfMo)*4:11):3.5)*dt),dx=own>.1?inp.x/own:ro?Math.sin(P.face):0,dz=own>.1?inp.z/own:ro?Math.cos(P.face):0;
     const sk=TFCX.skid(F);if(sk)P.vel.multiplyScalar(sk);else{P.vel.x=lerp(P.vel.x,dx*ts,k);P.vel.z=lerp(P.vel.z,dz*ts,k)}
     F.back=false;if(mag>.1&&G.free&&F.isPlayer){const cf=-Math.sin(camYawV),cz=-Math.cos(camYawV),ff=fwd(F);if(dx*cf+dz*cz<-.45&&ff.x*cf+ff.z*cz>.35)F.back=true}
     if(mag>.1&&!G.free&&O.P.hp>0){const ex=O.P.pos.x-P.pos.x,ez=O.P.pos.z-P.pos.z,ed=Math.hypot(ex,ez);if(ed<30&&(dx*ex+dz*ez)/(ed||1)<-.45&&!(F.isAI&&F.ai.run>time)){F.back=true}}
     if(F.back){const kb=Math.pow(.985,dt*60);P.vel.x*=kb;P.vel.z*=kb;if(!G.free&&!gunFace(F,dt,mag,dx,dz))P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),10*dt)}
-    else if(gunFace(F,dt,mag,dx,dz));else if(mag>.1)P.face=lerpAng(P.face,Math.atan2(dx,dz),(onG?12:6)*TFCX.grip(F)*dt);
+    else if(gunFace(F,dt,mag,dx,dz));else if(mag>.1)P.face=lerpAng(P.face,Math.atan2(dx,dz),(onG?F.fly>.1?3:12:6)*TFCX.grip(F)*dt);
     if(live){
       if(inp.j&&onG){P.vy=S.jump;sfx.jump();puff(P.pos.x,P.pos.y+.2,P.pos.z,6,4)}
       if(F.kit==='speed'){
@@ -82,7 +82,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
         else if(inp.s&&P.K>.9)startUlt(F)
         else if(inp.a&&(!(P.armLost>1)||kickOnly(F)))startA(F)}}}
   P.fcd-=dt;P.fireT-=dt;P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt);for(const q of[1,-1])P.rec[q]=Math.max(0,P.rec[q]-dt*7)}
-function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=G.state==='fight'&&P.hp>0;
+function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=(G.state==='fight'||F===PREV&&!started)&&P.hp>0;const v0=P.carSpd;
   if(P.conc>0){P.conc-=dt;live=false;P.carSpd=0;if(P.conc<=0){P.conc=0;P.inv=.5;crustBurst(F)}}
   let boost=false;const wetK=P.wet?.45:1;
   // driving burns energy (more with the booster); an empty tank leaves the car coasting
@@ -96,6 +96,7 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
   else{if(live&&inp.mag>.1){const want=Math.atan2(inp.x,inp.z);d=angD(P.face,want);const tr=2.9*clamp(Math.abs(P.carSpd)/18,.35,1);P.face+=clamp(d,-tr*dt,tr*dt);thr=inp.mag*(Math.abs(d)>2.3?.35:1)}
     boost=inp.boost&&thr>0;const max=(boost?S.boost:S.carMax)*wetK;
     if(thr>0)P.carSpd=appr(P.carSpd,max*thr,(boost?63:36)*dt);else P.carSpd=appr(P.carSpd,0,22*dt)}
+  {const w=live&&!(inp.carCtl&&inp.gas<0)?TFCX.dash(F,dt):0;if(w>P.carSpd)P.carSpd=Math.max(P.carSpd,appr(v0,w,45*dt))}/* he landed at a run: the wheels take it up */
   P.turn=lerp(P.turn,clamp(d,-1,1)*Math.min(1,P.carSpd/20),1-Math.exp(-6*dt));
   const f=fwd(F),rx=f.z,rz=-f.x;let lat=P.vel.x*rx+P.vel.z*rz;{const grip=(P.wet?2:boost?3.5:6.5)+(thr>0?0:2);lat*=Math.exp(-grip*dt);
     if(Math.abs(lat)>3)P.carSpd=appr(P.carSpd,0,Math.abs(lat)*.35*dt);if(Math.abs(lat)>7&&Math.random()<.35)fxTrail(P.pos.x-f.x*1.8,P.pos.y+.3,P.pos.z-f.z*1.8,f,P.carSpd,1.7)}
@@ -233,7 +234,7 @@ function update(dt){
   const PL=FIGHTERS[0];
   if(started)readPlayer(PL);else{const i=PL.inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.boost=false}
   if(!G.free){if(G.squadBattle){squadTurn(dt);for(const E of FIGHTERS.slice(1))if(E.P.hp>0)aiThink(E,dt)}else if(FIGHTERS[1])aiThink(FIGHTERS[1],dt)}
-  if(CB.on)cbThink(dt);
+  if(CB.on)cbThink(dt);if(PREV&&!started)PVR.tick(dt);
   trMove(dt);
   for(const F of FIGHTERS)if(!(G.free&&!F.isPlayer))stepFighter(F,dt);
   trStand(dt);seaMove(dt);

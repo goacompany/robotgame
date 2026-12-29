@@ -18,5 +18,5 @@ function gsMesh(F){const C=F.H.MIX?GS_MIX:GS_CAR,k=F.H.MIX?'m':'c',E=GS.E,X=C.hw
   const g=new THREE.PlaneGeometry(X*2,Z1-Z0);g.rotateX(-PI/2);g.rotateY(PI);g.translate(0,0,(Z0+Z1)/2);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:GS.T[k],color:0,transparent:true,depthWrite:false}));offMat(m.material,-2,-8);m.renderOrder=-1;m.castShadow=m.receiveShadow=false;m.visible=false;scene.add(m);return m}
 function gsTick(){for(const [F,m] of GS.M)if(!FIGHTERS.includes(F)){scene.remove(m);m.geometry.dispose();m.material.dispose();GS.M.delete(F)}
-  for(const F of FIGHTERS){const P=F.P,R=F.H.root,h=P.pos.y-(P.gy??P.pos.y);let a=R.visible&&!F.wreck?1-clamp(P.K*2.5,0,1):0;a*=1-clamp((h-.05)/1.6,0,1);let m=GS.M.get(F);if(!(a>.01)){if(m)m.visible=false;continue}
-    if(!m)GS.M.set(F,m=gsMesh(F));m.visible=true;m.material.opacity=a;m.position.copy(R.position);m.position.y-=Math.max(0,h)-.03;m.quaternion.copy(R.quaternion);m.scale.copy(R.scale)}}
+  for(const F of FIGHTERS){const P=F.P,R=F.H.root,h=P.pos.y-(P.gy??P.pos.y);let a=R.visible&&!F.wreck?1-clamp(P.K*2.5,0,1):0;a*=1-clamp((h-.05)/1.6,0,1);if(F.fli)a*=1-clamp((F.fly||0)/1.2,0,1);let m=GS.M.get(F);if(!(a>.01)){if(m)m.visible=false;continue}
+    if(!m)GS.M.set(F,m=gsMesh(F));m.visible=true;m.material.opacity=a;m.position.copy(R.position);m.position.y-=Math.max(0,h)-.03;if(F.fli){m.position.set(P.pos.x,P.gy+.03,P.pos.z);m.rotation.set(0,P.face,0)}else m.quaternion.copy(R.quaternion);m.scale.copy(R.scale)}}

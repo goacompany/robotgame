@@ -2,7 +2,7 @@
 # all low bytes, then all high bytes, deflated, base64. A track is [offset, samples], or [offset, samples, x]: the difference to the track at x.        python3 mkjs.py
 import json, os, sys, base64, zlib
 import numpy as np
-H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); from grunt_car import Car
+H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); from grunt_car import Car; import fling
 def pack(b):
     """deflate; zopfli finds the shorter way to write the same if it is there"""
     try: import zopfli.zlib as Z; return Z.compress(b, numiterations=8)[2:-4]
@@ -18,6 +18,7 @@ def enc(rows, ref=None):
 # what keeps the parts clear of each other on the way (relax.js finds it in the open game, clear.json holds it): small steps aside, in the space each track is in.
 # They are tracks of their own (cA, cB, for bones c), so that the four ways of changing can share every track that is the same in them
 CLEAR = json.load(open(H + '/clear.json')) if os.path.exists(H + '/clear.json') and not os.environ.get('NOCLEAR') else {}
+FLOOR = json.load(open(H + '/floor.json')) if os.path.exists(H + '/floor.json') else {}
 def enc3(o, n, i0):
     r = np.zeros((n, 3)); [r.__setitem__(int(i) - i0, np.round(v, 3)) for i, v in o.items()]; return enc(r)
 first = {}
@@ -46,6 +47,7 @@ for key in 'ABCD':
             parts[n] = q
         D = {'n': N, 'bones': {n: share((typ, '*' + n), r) for n, r in d['bones'].items()}, 'parts': parts}; c = {n[1:]: enc3(o, N, 0) for n, o in X.items() if n[0] == '*'}
         if c: D['c'] = c
+        if 'fling' in d: D['f'] = enc(fling.track(d['fling'], FLOOR.get(typ + key)))
         out.setdefault(typ, {})[key] = D
         if key == 'A':
             if 'len' in d: D.update(len=d['len'], cuts={})

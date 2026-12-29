@@ -1,6 +1,6 @@
 // read by relax.py, runs inside cinst.js: RELAX a first go, ANNEAL tries at random with less and less heat, TIDY makes the finds smaller and smoother
 (()=>{const TC=TFCX.CL[F.type][window.CLIP||'A'],N=TC.n,Z=window.ZZ||2,DU=1/(N*Z),Q=(H.root.scale.x||1);
-const FR=[],Bx=new THREE.Box3(),E={};for(const x of it)E[x.n]=x.p||x.pc?ends(TC,x.n):null;set(.3);if(H.tcp)for(const x of it)if(x.pc){const e=H.tcp.N.find(e=>e.k===x.n);if(e)x.o=e.n}
+TC.F=null;/* the throw of the whole body left out: the steps are in the body's own space, whichever way up it is */const FR=[],Bx=new THREE.Box3(),E={};for(const x of it)E[x.n]=x.p||x.pc?ends(TC,x.n):null;set(.3);if(H.tcp)for(const x of it)if(x.pc){const e=H.tcp.N.find(e=>e.k===x.n);if(e)x.o=e.n}
 const hasP=n=>!!TC.parts[n],R3=new THREE.Matrix4();
 const pairOk=(a,b,u)=>{const an=a.x.n,bn_=b.x.n,k=an+'|'+bn_;if(adj.has(an+bn_))return false;const mx=F.type==='mixer';if(mx&&u>.46&&/^(wheelF|fender)(.)\|\*sh\2/.test(k))return false;if(mx&&u<.5&&[a,b].some(q=>q.x.n[0]==='*')&&[a,b].some(q=>/^(frame|backL|chx)/.test(q.x.n)))return false;
  if(/^(floorR|trunk).\|\*|^\*.*\|(floorR|trunk)/.test(k)||/floorR/.test(k)&&/fender|quarter/.test(k))return false;const pa=a.x.p||a.x.pc,pb=b.x.p||b.x.pc;if(pa&&pb&&u<E[an][0]&&u<E[bn_][0])return false;if(/^(door.\|window|trunk.\|trunk|tail.\|tail)/.test(k)&&!(a.x.pc&&b.x.pc&&/^tail/.test(k)&&0)&&/^(door.\|window|trunk.\|trunk|tail.\|tail)/.test(k)||k==='nose|noseL'||/^floorR.\|\*kn/.test(k)&&u>(E[an][2]||.43)-.03)return false;

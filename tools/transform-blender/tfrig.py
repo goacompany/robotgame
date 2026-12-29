@@ -94,6 +94,29 @@ class Rig:
         for k in keys:
             p['air'] = [float(k[1] * SIDES[S]), float(k[2]), float(k[3])]; p['airw'] = float(k[4]); p.keyframe_insert('["air"]', frame=k[0] * FR); p.keyframe_insert('["airw"]', frame=k[0] * FR)
 
+    def own(self, n, S, keys):          # hand / foot off the ground in the space of the chest / the hips: (u, x outward, y, z from the joint, weight[, direction of the elbow / knee])
+        p = self.P['pole' + n + S]; s = SIDES[S]
+        for k in keys:
+            d = k[5:8] if len(k) > 5 else ((.5, -.4, -1) if n == 'hand' else (.12, .1, 1))
+            p['own'] = [float(k[1] * s), float(k[2]), float(k[3])]; p['ownw'] = float(k[4]); p['ownp'] = [float(d[0] * s), float(d[1]), float(d[2])]
+            for q in ('own', 'ownw', 'ownp'): p.keyframe_insert(f'["{q}"]', frame=k[0] * FR)
+
+    def fling(self, keys, air=(), on=(0, 1), com=()):
+        """the whole body thrown about its middle, as one piece, so nothing in it can meet: (u, forward, round to the left, over to the left) in degrees; air: (from, to, height)
+        it flies there, elsewhere between `on` it lies on the road with whatever is lowest (fling.py); com: (u, height of the middle over the road) where that is given by hand"""
+        e = self.fl = self.empty('fling'); e.rotation_mode = 'ZXY'
+        for k in keys: e.rotation_euler = [x * DG for x in (*k[1:4], 0, 0)[:3]]; e.keyframe_insert('rotation_euler', frame=k[0] * FR)
+        smooth(e); self.fli = dict(air=[list(a) for a in air], on=list(on), com=[list(c) for c in com])
+
+    def flown(self, fr):
+        """middle of the body and its turn at these frames"""
+        o = dict(self.fli, c=[], q=[]); q0 = None
+        for f in fr:
+            self.sc.frame_set(f); q = self.fl.matrix_world.to_quaternion(); c = self.BM[f]['hips'].translation * .5 + self.BM[f]['chest'].translation * .5
+            if q0 and q0.dot(q) < 0: q = -q
+            q0 = q; o['c'].append([round(x, 4) for x in c]); o['q'].append([round(x, 5) for x in (q.x, q.y, q.z, q.w)])
+        return o
+
     def pole(self, n, mid, S, keys):    # direction the elbow / knee stands out to
         keys = self.vary('pole.' + n + S, keys)
         for k in keys:
@@ -127,7 +150,10 @@ class Rig:
                     l0 = (W[b + S] - W[a + S]).length * self.len.get(b, one)(f / FR); l1 = (W[c + S] - W[b + S]).length * self.len.get(c, one)(f / FR); j = m[a + S].translation; ik = P['ik' + c + S]
                     t = ik.matrix.translation.copy(); pb = P['pole' + c + S]
                     if 'airw' in pb: t = t.lerp(j + Vector(pb['air']), max(0, min(1, pb['airw'])))
-                    q0, q1, over = self.limb(j, t, P['pole' + c + S].location + W[b + S], l0, l1, sg)
+                    pl = P['pole' + c + S].location + W[b + S]
+                    if 'ownw' in pb:
+                        w = max(0, min(1, pb['ownw'])); B = m['chest' if a == 'sh' else 'hips'].to_3x3(); t = t.lerp(j + B @ Vector(pb['own']), w); pl = pl.normalized().lerp((B @ Vector(pb['ownp'])).normalized(), w)
+                    q0, q1, over = self.limb(j, t, pl, l0, l1, sg)
                     if over > 0: self.over.setdefault(c + S, []).append((round(f / FR, 3), round(over, 2)))
                     m[a + S] = at(q0, j); m[b + S] = at(q1, j - q0.col[1] * l0); e = m[b + S].translation - q1.col[1] * l1
                     free = q1 @ P[c + S].matrix_basis.to_3x3(); w = max(0, min(1, ik['hold']))

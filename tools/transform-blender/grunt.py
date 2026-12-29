@@ -76,6 +76,7 @@ for n in R.bones: out['bones'][n] = pack([(R.BM[f][par[n]].inverted() @ R.BM[f][
 for n, L in PM.items():
     D = P[n]; host = D['host']; end = D['end'] if D['end'] in R.bones else D['end'] + n[-1]; sw = D['sw']; i = min(len(fr) - 1, int(sw * FR / STEP))
     out['parts'][n] = {'sw': i, 't': [round(x, 3) for x in D['t']], 'op': round(D['op'], 3), 'a': host, 'b': end, 'A': pack([(R.BM[f][host].inverted() if host != 'root' else Matrix()) @ L[j] for j, f in enumerate(fr[:i + 1])]), 'B': pack([R.BM[f][end].inverted() @ L[j + i] for j, f in enumerate(fr[i:])]), **SZ[n if n in SZ else n[:-1]]}
+if hasattr(R, 'fl'): out['fling'] = R.flown(fr)
 os.makedirs(HERE + '/out', exist_ok=True); json.dump(out, open(os.environ.get('TFOUT', f'{HERE}/out/{T}-{CLIP.lower()}.json'), 'w'), separators=(',', ':'))
 if '--blend' in sys.argv: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sys.argv[sys.argv.index('--blend') + 1]))
 json.dump(SPAN, open(os.environ['TFSPAN'], 'w')) if 'TFSPAN' in os.environ else 0
