@@ -9,6 +9,7 @@ def V(name, d, span):
     SPAN[name] = (d, span); return BEST.get(name, d)
 SPAN = {}
 spec = json.load(open(HERE + '/chugo-parts.json')); R = Rig(spec); ST = stance('speed'); hx, hy, hz = ST['hips']
+CLIP = os.environ.get('CLIP', 'A'); exec(open(HERE + '/moves.py').read()) if CLIP != 'A' else 0      # B, C, D: the ways he changes at speed
 
 R.loc('hips', [(0, 0, .62, -.35), (.05, 0, .60, -.35), (.12, 0, .63, -.35), (.22, 0, .60, -.36), (.30, 0, .86, -.50), (.41, 0, 1.52, -.78), (.48, 0, 1.55, -.72), (.58, 0, 1.50, -.50),
                (.63, 0, 1.47, -.44), (.70, 0, 1.70, -.30), (.79, 0, 2.30, -.05), (.86, hx * .5, 2.76, .02), (.925, hx, hy + .01, hz + .03), (1, hx, hy, hz)])
@@ -75,7 +76,7 @@ for n, L in PM.items():
     D = P[n]; host = D['host']; end = D['end'] if D['end'] in R.bones else D['end'] + n[-1]; sw = D['sw']; i = min(len(fr) - 1, int(sw * FR / STEP))
     out['parts'][n] = {'sw': i, 't': [round(x, 3) for x in D['t']], 'op': round(D['op'], 3), 'a': host, 'b': end, 'A': pack([(R.BM[f][host].inverted() if host != 'root' else Matrix()) @ L[j] for j, f in enumerate(fr[:i + 1])]), 'B': pack([R.BM[f][end].inverted() @ L[j + i] for j, f in enumerate(fr[i:])]), **SZ[n if n in SZ else n[:-1]]}
 out['feet'] = {S: [[round(x, 3) for x in R.BM[f]['ft' + S].translation] for f in fr] for S in SIDES}
-json.dump(out, open(os.environ.get('TFOUT', HERE + '/chugo-a.json'), 'w'), separators=(',', ':'))
+json.dump(out, open(os.environ.get('TFOUT', f'{HERE}/chugo-{CLIP.lower()}.json' if CLIP == 'A' else f'{HERE}/out/speed-{CLIP.lower()}.json'), 'w'), separators=(',', ':'))
 if '--blend' in sys.argv: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sys.argv[sys.argv.index('--blend') + 1]))
 json.dump(SPAN, open(os.environ['TFSPAN'], 'w')) if 'TFSPAN' in os.environ else 0
 print('baked', out['n'], 'samples', 'samples')

@@ -9,18 +9,20 @@ function trk(T,u,o){const n=T.length;if(u<=T[0][0])return cp(T[0],o);if(u>=T[n-1
   for(let k=1;k<a.length;k++){const s=(b[k]-a[k])/d;let m0=0,m1=0;if(z){const r=(a[k]-z[k])/(a[0]-z[0]);m0=r*s<=0?0:2/(1/r+1/s)}if(c){const r=(c[k]-b[k])/(c[0]-b[0]);m1=r*s<=0?0:2/(1/r+1/s)}
     o[k-1]=(2*x3-3*x2+1)*a[k]+(x3-2*x2+x)*d*m0+(3*x2-2*x3)*b[k]+(x3-x2)*d*m1}return o}
 const cp=(a,o)=>{for(let k=1;k<a.length;k++)o[k-1]=a[k];return o};
-const M=()=>new THREE.Matrix4(),mT=M(),mU=M(),v0=new V3(),q0=new Q4(),e0=new THREE.Euler();
+const M=()=>new THREE.Matrix4(),mT=M(),mU=M(),_1=new V3(1,1,1),_p=new V3(),_s=new V3(),_q=new Q4(),v0=new V3(),q0=new Q4(),e0=new THREE.Euler();
 // the tracks: see mkjs.py
-let raw=null;const dec=([at,n],w)=>{if(!raw){const z=SH_INFL(txU8(TFRAW.d),new Uint8Array(TFRAW.n)),h=z.length>>1;raw=new Int16Array(h);for(let i=0;i<h;i++)raw[i]=z[i]|z[h+i]<<8;TFRAW.d=''}
-  const a=new Float32Array(n*w);for(let k=0;k<w;k++){let v=0;for(let i=0;i<n;i++){v+=raw[at+k*n+i];a[i*w+k]=v/5000}}a.w=w;return a};
+let raw=null;const DEC=new Map(),dec=(t,w)=>{let a=DEC.get(t[0]);if(!a)DEC.set(t[0],a=dec0(t,w));return a},dec0=([at,n,ref],w)=>{if(!raw){const z=SH_INFL(txU8(TFRAW.d),new Uint8Array(TFRAW.n)),h=z.length>>1;raw=new Int16Array(h);for(let i=0;i<h;i++)raw[i]=z[i]|z[h+i]<<8;TFRAW.d=''}
+  const a=new Float32Array(n*w);for(let k=0;k<w;k++){let v=0;for(let i=0;i<n;i++){v+=raw[at+k*n+i];a[i*w+k]=v/5000}}if(ref!==undefined){const r=dec([ref,n],w);for(let i=0;i<a.length;i++)a[i]+=r[i]}/* the difference to a track of the first way */a.w=w;return a};
 // between two samples (places run through four of them, turns through two)
 function smp(a,x,p,q){const w=a.w,n=a.length/w-1,i=Math.min(n-1,Math.max(0,Math.floor(x))),f=clamp(x-i,0,1),A=i*w,B=A+w,o=w-4;
   if(p&&o){const z=Math.max(0,i-1)*w,c=Math.min(n,i+2)*w,f2=f*f,f3=f2*f;for(let k=0;k<3;k++)_o[k]=.5*(2*a[A+k]+(a[B+k]-a[z+k])*f+(2*a[z+k]-5*a[A+k]+4*a[B+k]-a[c+k])*f2+(3*a[A+k]-a[z+k]-3*a[B+k]+a[c+k])*f3);p.set(_o[0],_o[1],_o[2])}
   let d=a[A+o]*a[B+o]+a[A+o+1]*a[B+o+1]+a[A+o+2]*a[B+o+2]+a[A+o+3]*a[B+o+3];d=d<0?-1:1;q.set(a[A+o]+(a[B+o]*d-a[A+o])*f,a[A+o+1]+(a[B+o+1]*d-a[A+o+1])*f,a[A+o+2]+(a[B+o+2]*d-a[A+o+2])*f,a[A+o+3]+(a[B+o+3]*d-a[A+o+3])*f).normalize()}
 const rel=new Map();// bone -> its matrix in the robot's space at this moment
 const at=(b,p)=>{let m=rel.get(b);if(!m)rel.set(b,m=M());m.compose(b.position,b.quaternion,b.scale);if(p)m.premultiply(p);return m};
-const load=(C,D)=>{C.n=D.n-1;C.B={};C.P={};for(const k in D.bones)C.B[k]=dec(D.bones[k],/^(hips|neck|sh.)$/.test(k)?7:4);for(const k in D.parts){const p=D.parts[k];C.P[k]=Object.assign({},p,{A:dec(p.A,7),B:dec(p.B,7)})}C.parts=C.P;C.len=D.len;C.cuts=D.cuts||TFCUT;for(const k in C.cut)for(const q of[k,k+'R',k+'L']){const S=C.P[q];if(S&&C.names.includes(q)){S.cut=C.cut[k];S.f=[C.cut[k]-.001,C.cut[k]]}}return C};
-function body(F,H,C,u,live,lw=0){const bn=H.bn,an=H.AN,x=u*C.n,B=C.B;for(const o of H.POSB)if(o!==bn.hips)o.position.copy(o.userData.rp);
+// c: small steps aside that keep the parts clear of each other
+const add=(a,c)=>{if(!c)return a;const b=dec(c,3),o=a.slice();o.w=a.w;for(let i=0,n=b.length/3;i<n;i++)for(let k=0;k<3;k++)o[i*a.w+k]+=b[i*3+k];return o};
+const load=(C,D)=>{C.n=D.n-1;C.B={};C.P={};for(const k in D.bones)C.B[k]=add(dec(D.bones[k],/^(hips|neck|sh.|truck|cab|rear)$/.test(k)?7:4),D.c&&D.c[k]);C.G=Object.keys(C.B).filter(k=>/^(truck|cab|rear)$/.test(k));for(const k in D.parts){const p=D.parts[k];C.P[k]=Object.assign({},C.of&&C.of.P[k],{cut:0},p,{A:add(dec(p.A,7),p.cA),B:add(dec(p.B,7),p.cB)});if(!C.P[k].cut)delete C.P[k].cut}C.parts=C.P;C.len=C.of?C.of.len:D.len;C.cuts=C.of?C.of.cuts:D.cuts||TFCUT;for(const k in C.cut)for(const q of[k,k+'R',k+'L']){const S=C.P[q];if(S&&C.names.includes(q)){S.cut=C.cut[k];S.f=[C.cut[k]-.001,C.cut[k]]}}return C};
+function body(F,H,C,u,live,lw=0){const bn=H.bn,an=H.AN,x=u*C.n,B=C.B;for(const g of C.G){smp(B[g],x,_p,_q);let m=rel.get(g);if(!m)rel.set(g,m=M());m.compose(_p,_q,_1)}for(const o of H.POSB)if(o!==bn.hips)o.position.copy(o.userData.rp);
   smp(B.hips,x,bn.hips.position,bn.hips.quaternion);smp(B.waist,x,0,bn.waist.quaternion);smp(B.chest,x,0,bn.chest.quaternion);smp(B.neck,x,bn.neck.position,bn.neck.quaternion);smp(B.head,x,0,bn.head.quaternion);
   for(const s of[1,-1]){const S=s>0?'R':'L';smp(B['sh'+S],x,bn.sh[s].position,bn.sh[s].quaternion);for(const k of['el','hand','th','kn','ft'])smp(B[k+S],x,0,bn[k][s].quaternion);if(C.len)for(const k in C.len){const L=C.len[k],i=Math.min(C.n-1,x|0);bn[k][s].position.multiplyScalar(lerp(L[i],L[i+1],x-i))}/* limbs that slide out of themselves */}
   const y=s=>at(bn.ft[s],at(bn.kn[s],at(bn.th[s],at(bn.hips)))).elements[13];
@@ -30,8 +32,8 @@ function body(F,H,C,u,live,lw=0){const bn=H.bn,an=H.AN,x=u*C.n,B=C.B;for(const o
 // the legs may have been set on a step or a kerb since: the panels go by where the bones really are
 const sync=(H,invR)=>{for(const b of H.POSB){const m=rel.get(b);if(m)m.multiplyMatrices(invR,b.matrixWorld)}};
 const own=(H,C)=>{const m=H.tcs||(H.tcs=new Map());let o=m.get(C);if(!o)m.set(C,o={ok:null,rd:null});return o};
-function prep(F,H,C){const O=own(H,C),ok=O.ok=new Map(),b=n=>n==='root'?null:/[RL]$/.test(n)?H.bn[n.slice(0,-1)][n.endsWith('R')?1:-1]:H.bn[n];H.parts.forEach((p,i)=>{const S=C.P[C.names[i]];if(S)ok.set(p,{S,a:b(S.a),b:b(S.b)})})}
-const m0=new THREE.Matrix4(),_p=new V3(),_s=new V3(),_q=new Q4();
+function prep(F,H,C){const O=own(H,C),ok=O.ok=new Map(),b=n=>n==='root'?null:C.B[n]&&C.G.includes(n)?n:/[RL]$/.test(n)?H.bn[n.slice(0,-1)][n.endsWith('R')?1:-1]:H.bn[n];H.parts.forEach((p,i)=>{const S=C.P[C.names[i]];if(S)ok.set(p,{S,a:b(S.a),b:b(S.b)})})}
+const m0=new THREE.Matrix4();
 function panel(F,H,C,p,u){const K=own(H,C).ok.get(p);if(!K)return false;const S=K.S,cu=S.cut||0;if(u<cu){m0.makeScale(0,0,0);p.g.matrix.copy(m0);p.g.matrixWorldNeedsUpdate=true;return true}const x=u*C.n,m=p.g.matrix,b=x<S.sw?K.a:K.b;x<S.sw?smp(S.A,x,_p,_q):smp(S.B,x-S.sw,_p,_q);
   _s.copy(p.sC);if(cu)_s.copy(p.sR);else if(S.z)_s.lerp(p.sR,ss(S.z[0],S.z[1],u));else if(u>.5)_s.copy(p.sR);m.compose(_p,_q,_s);if(b)m.premultiply(rel.get(b));p.g.matrixWorldNeedsUpdate=true;return true}
 // ---- the cut pieces: no panel shrinks, it comes apart along the cuts of TFCUT and folds up; behind every piece sits its inner sheet from Blender. Both are
@@ -88,7 +90,7 @@ function snap(l,s,o){let d=1e9,r=null;const w=l.snap.map(x=>x?1:25);const W=(n,m
 function build(H,C){if(H._tfg)H.root.remove(H._tfg);const G=H._tfg=new THREE.Group(),X=H.tcp={C,N:[],R:[],S:[],i:0,on:false};H.root.add(G);innerGeo();let mm=null;H.root.traverse(o=>{if(!mm&&o.userData.mech&&o.geometry.userData.mk&&o.geometry.userData.mk[1]==='_'&&o.material.userData.mech)mm=o.material});
   const node=()=>{const n=new THREE.Group();n.matrixAutoUpdate=false;n.visible=false;G.add(n);return n},rob=new Set(H.root.userData.rob||[]),car=new Map(),inv=new THREE.Matrix4();
   H.parts.forEach((p,i)=>{car.set(C.names[i],{p,M:p.carM})});
-  for(const k in C.cuts)for(const s of[1,-1]){const S=s>0?'R':'L',[pn,pl]=C.cuts[k],P=C.P[k+S];if(!P)continue;const T=car.get(pn+S)||car.get(pn),n=node(),L=pl.map(q=>[q[0]*s,q[1],q[2],q[3]]),E={n,P,p:T.p,src:pn};X.N.push(E);
+  for(const k in C.cuts)for(const s of[1,-1]){const S=s>0?'R':'L',[pn,pl]=C.cuts[k],P=C.P[k+S];if(!P)continue;const T=car.get(pn+S)||car.get(pn),n=node(),L=pl.map(q=>[q[0]*s,q[1],q[2],q[3]]),E={n,P,k:k+S,p:T.p,src:pn};X.N.push(E);
     const W=(o,m)=>{if(rob.has(o))return;if(o.isMesh&&o.geometry&&!o.userData.scorch){const e=T.p.form&&T.p.form.find(x=>x.m===o),q={src:o,e,L,M:m,E,m:null},g=skinCut(q);if(g){const r=q.m=new THREE.Mesh(g,o.material);r.castShadow=o.castShadow;r.receiveShadow=o.receiveShadow;r.renderOrder=o.renderOrder;r.userData.tfp=1;n.add(r);X.S.push(q)}}for(const c of o.children){if(T.p.slide&&c===T.p.slide.g){W(c,m);continue}/* the bonnet's inner part may stand slid aside */W(c,rest(c,m))}};W(T.p.g,T.M);
     if(C.cuts===TFCUT)mechMesh('t_'+k,s<0,mm,n);else lining(X.S.filter(q=>q.E===E&&q.m).map(q=>q.m),k,s,mm,n,C.type)}
   for(const [k,pn,t0,t1] of C.back)for(const s of[1,-1]){const T=car.get(pn+(s>0?'R':'L'))||car.get(s>0?pn:pn+'L')||car.get(pn),n=node();if(C.cuts===TFCUT)mechMesh('t_'+k,s<0,mm,n);else{const L=[];const W=(o,m)=>{if(rob.has(o))return;if(o.isMesh&&o.geometry&&!o.userData.scorch){const e=T.p.form&&T.p.form.find(x=>x.m===o),g=skinCut({src:o,e,L:[],M:m});if(g)L.push(new THREE.Mesh(g,o.material))}for(const c of o.children){W(c,rest(c,m))}};if(s>0||pn!=='nose'){if(C.type!=='mixer')W(T.p.g,T.M);/* his kit lies on the panel's own inner side */lining(L,k,s,mm,n,C.type)}}X.R.push({n,p:T.p,I:T.M.clone().invert(),t0,t1})}
@@ -96,9 +98,9 @@ function build(H,C){if(H._tfg)H.root.remove(H._tfg);const G=H._tfg=new THREE.Gro
   return X}
 // a panel dented since the last change is cut again, a few pieces a frame and only while the whole panel is out of sight
 function fresh(X,u){const t=performance.now();for(;X.i<X.S.length&&performance.now()-t<3;X.i++){const q=X.S[X.i],c=X.C.cut[q.E.src];if(u>=c)return;const m=q.src,g=m.geometry;if(q.m.material!==m.material)q.m.material=m.material;if(g===q.g&&(q.e&&g===q.e.G||g.attributes.position.version===q.v))continue;const p=q.E.p;if(p.form&&p.fw)formSet(p,0);const n=skinCut(q);if(n){q.m.geometry.dispose();q.m.geometry=n}}}
-const pcs=(H,C)=>H.tcp&&H.tcp.C===C?H.tcp:build(H,C);
+const pcs=(H,C)=>H.tcp&&H.tcp.C===(C.of||C)?H.tcp:build(H,C.of||C);
 function pieces(F,H,C,u){const X=pcs(H,C);if(!X.on){X.on=true;X.i=0}fresh(X,u);const x=u*C.n;
-  for(const E of X.N){const b=C.cut[E.src],v=u<b&&!E.p.lost;E.n.visible=v;if(!v)continue;const S=E.P,B=x<S.sw?S.a:S.b;x<S.sw?smp(S.A,x,_p,_q):smp(S.B,x-S.sw,_p,_q);E.n.matrix.compose(_p,_q,_s.set(1,1,1));if(B!=='root')E.n.matrix.premultiply(rel.get(/[RL]$/.test(B)?H.bn[B.slice(0,-1)][B.endsWith('R')?1:-1]:H.bn[B]));E.n.matrixWorldNeedsUpdate=true}
+  for(const E of X.N){const b=C.cut[E.src],v=u<b&&!E.p.lost;E.n.visible=v;if(!v)continue;const S=C.P[E.k],B=x<S.sw?S.a:S.b;x<S.sw?smp(S.A,x,_p,_q):smp(S.B,x-S.sw,_p,_q);E.n.matrix.compose(_p,_q,_s.set(1,1,1));if(B!=='root')E.n.matrix.premultiply(rel.get(/[RL]$/.test(B)?H.bn[B.slice(0,-1)][B.endsWith('R')?1:-1]:H.bn[B]));E.n.matrixWorldNeedsUpdate=true}
   for(const E of X.R){const v=u>E.t0&&u<E.t1&&!E.p.lost;E.n.visible=v;if(v){E.n.matrix.multiplyMatrices(E.p.g.matrix,E.I);E.n.matrixWorldNeedsUpdate=true}}
   links(F,H,C,u,X)}
 // rams that hold a part while it is on its way: tube on a bone, rod on the part, one slides in the other
@@ -110,7 +112,7 @@ const boot=k=>{const F=ALL[k],c=CL[F.type];if(c)pcs(F.H,c.A)};
 const kin=(F,k)=>{const C=pick(F);return C&&C.kin[k[0]]||k};
 // size of the inner robot pieces: they stay small only as long as the closed panels hide them
 const sz=(C,k,u)=>{const T=C.rev[k]||C.rev[k.replace(/-?1$/,'')];if(!T)return 1;return Math.max(.001,trk(T,u,_o)[0])};
-const pick=F=>{const P=F.P,c=CL[F.type];return c&&P.K>0&&P.K<1&&!P.tfa?c.A:null};
+const pick=F=>{const P=F.P,c=CL[F.type];return c&&P.K>0&&P.K<1&&!P.tfa?c[F.tfc]||c.A:null};
 CL.speed={A:load({dur:2,names:['nose','floorF','cabin','rearWin','floorM',...['R','L'].flatMap(s=>['hood','fender','wheelF','door','window','quarter','trunk','floorR','wheelR','tail'].map(n=>n+s)),'noseL'],live:[.80,1],kin:{.84:[.5,.6],.38:[.74,.82]},cut:{tail:.56,hood:.5,fender:.47,rearWin:.54},back:[['nose','nose',.001,.56],['quarter','quarter',.001,.37]],link:[{t:[.305,.57],bone:'chest',a:[.64,.86,-.16],to:'wheelF',b:[-.13,0,0],w:1.15},{t:[.305,.57],bone:'chest',a:[.64,.62,-.14],to:'wheelF',b:[-.13,-.1,0],w:.75},
     {t:[.2,.53],bone:'hips',a:[.16,.12,-.2],to:'tailA',b:[.10,.52,-2.16],w:.95},{t:[.2,.53],bone:'hips',a:[.3,-.02,-.2],to:'tailA',b:[.28,.74,-2.16],w:.75},{t:[.27,.55],bone:'chest',a:[.3,.0,-.2],to:'cabin',b:[.42,.08,-.44],w:.8},{t:[.27,.55],bone:'chest',a:[.34,.3,-.2],to:'cabin',b:[.42,.09,-.04],w:.8}],
   fx:[[.27,'hand',1,.6],[.305,'hand',-1,.6],[.35,'ft',1,.7],[.38,'ft',-1,.7],[.5,0,.5],[.57,0,.5],[.62,'ft',1,1],[.88,'ft',-1,1]],
@@ -132,18 +134,38 @@ CL.mixer={A:load({type:'mixer',dur:2.8,names:[...MIX_PN,...['TL','KL','EL','AL',
   fx:[[.262,'hand',1,1.3],[.282,'hand',-1,1.3],[.43,'ft',1,1.2],[.455,0,.6],[.50,'ft',-1,1.2],[.57,0,.5],[.68,0,.9],[.745,0,.5],[.80,0,.7],[.87,0,.7]],
   rev:{hips:[[0,.5],[.26,.55],[.36,1]],waist:[[0,.6],[.26,.6],[.36,1]],chest:[[0,.5],[.42,.58],[.54,1]],neck:[[0,.05],[.72,.05],[.79,1]],head:[[0,.05],[.72,.05],[.80,1]],sh:[[0,.3],[.04,.35],[.12,.66],[.40,.7],[.50,1]],el:[[0,.35],[.025,.4],[.085,.88],[.42,.9],[.5,1]],hand:[[0,.35],[.03,.4],[.10,1]],th:[[0,.55],[.34,.62],[.44,1]],kn1:[[0,.5],[.36,.55],[.44,1]],'kn-1':[[0,.5],[.43,.55],[.51,1]],ft1:[[0,.45],[.36,.5],[.44,1]],'ft-1':[[0,.45],[.43,.5],[.51,1]]}},TFDATA.mixer.A)};
 // how long one change takes: calm = the clip's own time, in a fight or on the move as quick as ever; chosen when the change starts
-const dur=F=>{const P=F.P,c=CL[F.type];if(!c||P.tfa)return F.S.tf;if(P.K<=0||P.K>=1||F.tcM!==P.mode){F.tcM=P.mode;const up=P.mode==='robot',v=up?Math.hypot(P.vel.x,P.vel.z):Math.abs(P.carSpd||0);
-    F.tcD=v<6&&(G.free||!opponentsOf(F).some(O=>O.P.hp>0&&O.P.pos.distanceTo(P.pos)<40))?c.A.dur*(up?1:.8):F.S.tf}return P.state==='move'||P.state==='guard'||P.state==='win'?F.tcD:Math.min(F.tcD,.7)};// struck in the middle of it: he closes up at once
+const dur=F=>{const P=F.P,c=CL[F.type];if(!c||P.tfa)return F.S.tf;if(P.K<=0||P.K>=1||F.tcM!==P.mode){F.tcM=P.mode;const up=P.mode==='robot',v=up?Math.hypot(P.vel.x,P.vel.z):Math.abs(P.carSpd||0),w=c[F.tfc];
+    F.tcD=w&&w.of?w.dur*F.S.tf:v<6&&(G.free||!opponentsOf(F).some(O=>O.P.hp>0&&O.P.pos.distanceTo(P.pos)<40))?c.A.dur*(up?1:.8):F.S.tf}return P.state==='move'||P.state==='guard'||P.state==='win'?F.tcD:Math.min(F.tcD,.7)};// struck in the middle of it: he closes up at once
+// which way he changes, chosen as it starts (moves.py): out of the car at speed he runs on (B) or, with nobody at the stick, brakes sliding (C); from a run into
+// the car he throws himself forward (D); everything else is the calm way (A). On the robot page each press shows the next one
+const start=(F,held)=>{const P=F.P,c=CL[F.type];if(!c)return;if(!c.B){F.tfc='A';return}if(P.K>.02&&P.K<.98)return;const up=P.mode==='robot',v=Math.abs(up?P.carSpd||0:Math.hypot(P.vel.x,P.vel.z));
+  if(F===PREV&&!started){const L=up?'ABC':'DA',i=F.tfn=((F.tfn??-1)+(up?1:0))%3;F.tfc=up?L[i]:L[i%2];return}
+  F.tfc=P.pos.y>(P.gy||0)+.6||P.wet||P.conc>0?'A':up?v>F.S.run*.42?held?'B':'C':'A':v>F.S.run*.42?'D':'A';if(!c[F.tfc])F.tfc='A'};
 // the last part of it runs out slowly (going up) or gets under way slowly (going down): he comes to rest in his stand instead of stopping dead
-const pace=F=>{const P=F.P;return CL[F.type]&&!P.tfa&&P.state==='move'?1-(F.tcD>F.S.tf?.5:.3)*ss(.82,.97,P.K):1};
-// with hands and feet on the ground he does not slide about; the full pace is back as he comes up
-const grip=F=>{const P=F.P;return CL[F.type]&&P.K<.85&&!P.tfa&&!P.wasAir?.1+.9*ss(.58,.85,P.K):1};
+const pace=F=>{const P=F.P,c=CL[F.type];return c&&!P.tfa&&P.state==='move'&&!/[BD]/.test(F.tfc)?1-(F.tcD>F.S.tf?.5:.3)*ss(.82,.97,P.K):1};
+// with hands and feet on the ground he does not slide about; the full pace is back as he comes up. Running out of the car he never loses it
+const grip=F=>{const P=F.P;return CL[F.type]&&P.K<.85&&!P.tfa&&!P.wasAir&&F.tfc!=='B'?.1+.9*ss(.58,.85,P.K):1};
+// C: he slides, losing his speed evenly until he comes up; what is left of it from one picture to the next (0: walks and stands as always)
+const skid=F=>{const P=F.P;if(F.tfc!=='C'||P.mode!=='robot'||P.K<=0||P.K>=.72||P.tfa||P.state!=='move'){F.skK=0;return 0}const f=k=>1.03-k/.72,a=f(F.skK||0),b=f(P.K);F.skK=P.K;return clamp(b/a,.5,1)};
+// hands and feet that slide over the road at speed throw sparks and dust
+function slide(F,H,C,u){const P=F.P,v=Math.hypot(P.vel.x,P.vel.z);if(v<7||P.wasAir||!C.drag||!(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<45))return;
+  for(const [b,s,a,e] of C.drag){if(u<a||u>e||Math.random()>.55)continue;v0.setFromMatrixPosition(H.bn[b][s].matrixWorld);const y=(P.gy||P.pos.y)+.08,f=1/v;if(b==='hand'||Math.random()<.5)fxSparks(v0.x,y,v0.z,-P.vel.x*f*.8,.32,-P.vel.z*f*.8,b==='hand'?5:3,4+v*.22,.45,.028,P.vel.x*.45,P.vel.z*.45);if(Math.random()<.35)puff(v0.x,y+.1,v0.z,1,2.5,.6)}}
 // what is heard and seen when a hand, a foot or a panel comes home
-function fx(F,H,C,u){const a=F.prevK,P=F.P;if(a==null||a===u||Math.abs(u-a)>.2||P.hp<=0)return;const up=u>a,near=F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30;if(!near)return;
+function fx(F,H,C,u){slide(F,H,C,u);const a=F.prevK,P=F.P;if(a==null||a===u||Math.abs(u-a)>.2||P.hp<=0)return;const up=u>a,near=F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30;if(!near)return;
   for(const m of C.fx){if(up?!(a<m[0]&&u>=m[0]):!(a>=m[0]&&u<m[0]))continue;
     if(!m[1]){noise(.07,.22*m[2],2600);tone(210,.07,'square',.05*m[2],120);continue}
     if(!up){if(m[2])noise(.08,.16,1500);continue}if(P.wasAir)continue;const w=m[3];
     for(const s of m[2]?[m[2]]:[1,-1]){v0.setFromMatrixPosition(H.bn[m[1]][s].matrixWorld);const y=P.pos.y;puff(v0.x,y+.15,v0.z,5+5*w,3,.45+.3*w);if(m[1]==='hand'||!m[2])burst(v0.x,y+.12,v0.z,m[2]?7:4,5,.7)}
     noise(.14+.08*w,.4*Math.min(1.2,w+.2),m[2]?900:600);tone(m[2]?85:62,.16+.08*w,'square',.1*w,38);if(F.isPlayer)shake=Math.max(shake,m[2]?.16+.12*w:.42)}
   if(!up&&a>=.035&&u<.035&&!P.wasAir){puff(P.pos.x,P.pos.y+.15,P.pos.z,7,3,.7);noise(.14,.35,800);tone(80,.16,'square',.09,40);if(F.isPlayer)shake=Math.max(shake,.2)}}
-return{dur,pace,grip,fx,sync,CL,pick,own,prep,body,panel,pieces,boot,build,linksOff,kin,sz,rel}})();
+// the three ways at speed: everything but the movement itself is the first way's
+const more=(g,o)=>{const A=CL[g].A;for(const k in o)if(TFDATA[g][k])CL[g][k]=load(Object.assign({},A,{of:A,B:null,P:null},o[k]),TFDATA[g][k])};
+more('speed',{B:{dur:1.2,live:[.58,.84],drag:[['hand',1,.27,.37],['hand',-1,.28,.38],['ft',1,.34,.46]],fx:[[.27,'hand',1,.5],[.29,'hand',-1,.5],[.345,'ft',1,.6],[.445,'ft',-1,.7],[.5,0,.5],[.575,'ft',1,.7]]},
+  C:{dur:1.45,live:[.82,1],drag:[['hand',-1,.27,.66],['ft',-1,.38,.74],['ft',1,.36,.68]],fx:[[.27,'hand',1,.6],[.305,'hand',-1,.6],[.385,'ft',-1,.8],[.5,0,.5],[.57,0,.5],[.785,'ft',1,.8]]},
+  D:{dur:1.05,live:[.80,1],drag:[['hand',1,.26,.55],['hand',-1,.26,.6]],fx:CL.speed.A.fx}});
+for(const g of['g1','g2','g3','g4','g5']){const m=g==='g2'||g==='g4'?-1:1;more(g,{B:{dur:1.12,live:[.60,.85],drag:[['hand',1,.25,.37],['hand',-1,.26,.38],['ft',m,.34,.46]],fx:[[.25,'hand',1,.5],[.265,'hand',-1,.5],[.345,'ft',m,.6],[.445,'ft',-m,.7],[.5,0,.5],[.575,'ft',m,.7]]},
+  C:{dur:1.35,live:[.82,1],drag:[['hand',1,.25,.63],['hand',-1,.26,.65],['ft',1,.34,.65],['ft',-1,.34,.68]],fx:[[.25,'hand',1,.7],[.265,'hand',-1,.7],[.345,0,.7],[.5,0,.5],[.56,0,.5],[.755,'ft',m,.8],[.79,'ft',-m,.8]]},
+  D:{dur:1,live:[.80,1],drag:[['hand',1,.25,.57],['hand',-1,.25,.6]],fx:CL[g].A.fx}})}
+more('mixer',{B:{dur:1.3,live:[.76,.94],drag:[['hand',1,.26,.45],['hand',-1,.27,.45],['ft',1,.42,.5]],fx:[[.262,'hand',1,1.2],[.282,'hand',-1,1.2],[.425,'ft',1,1.1],[.505,'ft',-1,1.2],[.57,0,.5],[.655,'ft',1,1.1],[.68,0,.9],[.755,'ft',-1,1.1]]},
+  C:{dur:1.45,live:[.90,1],drag:[['hand',1,.26,.52],['hand',-1,.27,.52],['ft',1,.43,.75],['ft',-1,.5,.71]],fx:CL.mixer.A.fx},D:{dur:1.15,live:[.84,1],drag:[['hand',1,.26,.5],['hand',-1,.26,.5]],fx:CL.mixer.A.fx}});
+return{start,dur,pace,grip,skid,fx,sync,CL,pick,own,prep,body,panel,pieces,boot,build,linksOff,kin,sz,rel}})();

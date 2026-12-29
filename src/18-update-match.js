@@ -59,7 +59,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     gunStep(F,dt,live);let ts=0;const mag=live?inp.mag:0;if(mag>.1)ts=mag>.82?S.run:S.walk*(mag/.82);if(P.can&&F.type!=='speed')ts*=.8;if(F.back)ts=Math.min(ts,S.walk*.8);if(P.wet)ts*=.45;ts*=TFCX.grip(F);if(P.legLost)ts*=P.legLost>1?.3:.6;if(F.stair&&F.stair.w>0)ts=Math.min(ts,S.run*lerp(1,F.stair.pace>0?.6:.66,ss(.05,.3,Math.abs(F.stair.pace))));// stairs are taken at a climbing pace
     if(P.tfMo>0){P.tfMo-=dt;if(onG&&Math.hypot(P.vel.x,P.vel.z)>6&&Math.random()<.5)puff(P.pos.x,P.pos.y+.15,P.pos.z,1,3,.7)}
     const k=1-Math.exp(-(onG?(P.tfMo>0?1.7+(1.4-P.tfMo)*4:11):3.5)*dt),dx=mag>.1?inp.x/inp.mag:0,dz=mag>.1?inp.z/inp.mag:0;
-    P.vel.x=lerp(P.vel.x,dx*ts,k);P.vel.z=lerp(P.vel.z,dz*ts,k);
+    const sk=TFCX.skid(F);if(sk)P.vel.multiplyScalar(sk);else{P.vel.x=lerp(P.vel.x,dx*ts,k);P.vel.z=lerp(P.vel.z,dz*ts,k)}
     F.back=false;if(mag>.1&&G.free&&F.isPlayer){const cf=-Math.sin(camYawV),cz=-Math.cos(camYawV),ff=fwd(F);if(dx*cf+dz*cz<-.45&&ff.x*cf+ff.z*cz>.35)F.back=true}
     if(mag>.1&&!G.free&&O.P.hp>0){const ex=O.P.pos.x-P.pos.x,ez=O.P.pos.z-P.pos.z,ed=Math.hypot(ex,ez);if(ed<30&&(dx*ex+dz*ez)/(ed||1)<-.45&&!(F.isAI&&F.ai.run>time)){F.back=true}}
     if(F.back){const kb=Math.pow(.985,dt*60);P.vel.x*=kb;P.vel.z*=kb;if(!G.free&&!gunFace(F,dt,mag,dx,dz))P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),10*dt)}

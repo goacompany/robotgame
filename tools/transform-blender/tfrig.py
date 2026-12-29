@@ -38,7 +38,7 @@ def smooth(ob):
 
 class Rig:
     def __init__(self, spec):
-        self.spec = spec; B = spec['bones']; self.made = {}; self.len = {}     # len: bone -> f(u), limbs that slide out of themselves
+        self.spec = spec; B = spec['bones']; self.var = {}; self.made = {}; self.len = {}     # len: bone -> f(u), limbs that slide out of themselves
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.sc = bpy.context.scene; self.sc.frame_start = 0; self.sc.frame_end = FR
         W = {}; add = lambda a, b: tuple(x + y for x, y in zip(a, b))
@@ -65,30 +65,42 @@ class Rig:
             for c in ('hand', 'ft'): self.P['ik' + c + S]['hold'] = 1.0      # 1: turned by its target, 0: goes with the limb
 
     # keys: [(u, values...)]
+    def vary(self, n, keys):
+        """the other ways of changing (moves.py) take over some tracks for a while: {name: (from, to, keys)}"""
+        v = self.var.get(n)
+        if not v: return keys
+        a, b, K = v; return [k for k in keys if k[0] < a - 1e-6] + list(K) + [k for k in keys if k[0] > b + 1e-6]
+
     def loc(self, b, keys, rest=None):
+        keys = self.vary('loc.' + b, keys)
         p = self.P[b]; w = self.W.get(b); down = b[:2] in ('sh', 'el', 'th', 'kn')
         for k in keys:
             d = Vector(k[1:4]) - (rest or w); p.location = (-d.x, -d.y, d.z) if down else d; p.keyframe_insert('location', frame=k[0] * FR)
 
     def rot(self, b, keys):
+        keys = self.vary('rot.' + b, keys)
         p = self.P[b]; down = b[:2] in ('sh', 'el', 'th', 'kn')
         for k in keys:
             e = list(k[1:]) + [0] * (4 - len(k)); e = [x * DG for x in e]; p.rotation_euler = (-e[0], -e[1], e[2]) if down else e; p.keyframe_insert('rotation_euler', frame=k[0] * FR)
 
     def target(self, n, S, keys):       # hand / foot in the robot's own space, x outward
+        keys = self.vary('target.' + n + S, keys)
         for k in keys:
             p = self.P['ik' + n + S]; p.location = Vector((k[1] * SIDES[S], k[2], k[3])) - self.W[n + S]; p.keyframe_insert('location', frame=k[0] * FR)
 
     def air(self, S, keys):             # hand off the ground: place from the shoulder joint (x outward), weight of it
+        keys = self.vary('air.' + S, keys)
         p = self.P['polehand' + S]
         for k in keys:
             p['air'] = [float(k[1] * SIDES[S]), float(k[2]), float(k[3])]; p['airw'] = float(k[4]); p.keyframe_insert('["air"]', frame=k[0] * FR); p.keyframe_insert('["airw"]', frame=k[0] * FR)
 
     def pole(self, n, mid, S, keys):    # direction the elbow / knee stands out to
+        keys = self.vary('pole.' + n + S, keys)
         for k in keys:
             p = self.P['pole' + n + S]; p.location = Vector((k[1] * SIDES[S], k[2], k[3])) - self.W[mid + S]; p.keyframe_insert('location', frame=k[0] * FR)
 
     def turn(self, n, S, keys):         # world turn of hand / foot: (u, pitch, yaw, roll, weight)
+        keys = self.vary('turn.' + n + S, keys)
         p = self.P['ik' + n + S]; s = SIDES[S]
         for k in keys:
             p.rotation_euler = (k[1] * DG, k[2] * s * DG, k[3] * s * DG); p.keyframe_insert('rotation_euler', frame=k[0] * FR)
@@ -168,6 +180,7 @@ class Rig:
         par = chain(base, D.get('hinge'), 'h'); c = self.empty(name + '_shut', None, par); c.matrix_basis = car
         fin = lambda n: Matrix.Translation(Vector(self.spec['parts'][n]['p'])) @ Quaternion([self.spec['parts'][n]['q'][i] for i in (3, 0, 1, 2)]).to_matrix().to_4x4()
         shut = lambda n: Matrix([self.spec['parts'][n]['car'][i::4] for i in range(4)])
+        if 'tow' in D: c.parent = self.made[D['tow'] + S]; c.matrix_basis = shut(D['tow'] + S).inverted() @ car      # goes along with another panel until its own way begins
         if 'ride' in D:                 # carried by another panel all the way, only the place on it changes
             r = D['ride'] + S; rider = self.made[r]; c.parent = rider; c.matrix_basis = shut(r).inverted() @ car
             def aside(e, a, b):         # out of the arch sideways and back in

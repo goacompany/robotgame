@@ -9,6 +9,7 @@ T = sys.argv[1]; car = Car(T); spec = json.loads(json.dumps(car.spec)); F_ = os.
 SPAN = {}
 def V(name, d, span): SPAN[name] = (d, span); return BEST.get(name, d)
 R = Rig(spec); ST = stance('g', T in ('g2', 'g4')); hx, hy, hz = ST['hips']; HE, WE, CE, NE, DE = (ST['E'][k] for k in ('hips', 'waist', 'chest', 'neck', 'head')); G = 1 if HE[1] < 0 else -1      # those two stand the other way round
+CLIP = os.environ.get('CLIP', 'A'); exec(open(HERE + '/moves.py').read()) if CLIP != 'A' else 0      # B, C, D: the ways they change at speed
 # --- body
 R.loc('hips', [(0, 0, .62, -.35), (.05, 0, .60, -.35), (.12, 0, .64, -.35), (.18, 0, .66, -.35), (.235, 0, .82, -.42), (.28, 0, 1.02, -.52), (.38, 0, 1.50, -.76), (.455, 0, 1.46, -.86), (.52, 0, 1.70, -.74),
                (.585, 0, 1.76, -.50), (.645, 0, 1.68, -.32), (.70, 0, 1.62, -.18), (.76, 0, 1.80, -.10), (.84, hx * .4, 2.32, -.03), (.89, hx * .8, 2.70, .02), (.94, hx, hy + .01, hz + .03), (1, hx, hy, hz)])
@@ -33,9 +34,9 @@ for S, d in (('R', 0), ('L', .02)):
     R.pole('hand', 'el', S, L([(0, *V('pl0', (1.5, 1.2, .4), .6)), (.10, *V('pl1', (4, 2, .4), 1)), (.17, *V('pl2', (4.8, 3, .5), 1)), (.28, 5, 2.4, .3), (.50, 5, 2, -1), (.62, 4.5, 1.6, -2.5), (.75, 4, 1.8, -4), (.86, 2.5, 3, -5), (.97, *(6 * q for q in ST['pa' + S])), (1, *(6 * q for q in ST['pa' + S]))]))
     R.turn('hand', S, L([(0, 90, 0, 0, 0), (.13, 90, 0, 0, 0), (.25, -84, -6, 0, 1), (.47, -84, -6, 0, 1), (.55, -40, 10, 0, 0)]))
     R.rot('hand' + S, [(0, 0), (1, 0)])
-    R.target('ft', S, L([(0, .42, .54, -.70), (.05, .42, .52, -.70), (.12, .42, .56, -.70), (.17, .43, .54, -.72), (.235, .44, .70, -.80), (.28, .48, *V('ftz', (.72, -1.00), .12)), (.338, .56, .148, -1.18)]) + STEP_[S])
+    R.target('ft', S, L([(0, .42, .54, -.70), (.05, .42, .52, -.70), (.12, .42, .56, -.70), (.17, .43, .54, -.72), (.235, .44, .70, -.80), (.28, V('ftx', .48, .05), *V('ftz', (.72, -1.00), .12)), (.338, .56, .148, -1.18)]) + STEP_[S])
     R.turn('ft', S, L([(0, 0, 0, 0), (.25, 0, 0, 0), (.335, 0, 9, 0)]) + TOE_[S])
-    R.pole('ft', 'kn', S, [(0, .2, -1, 5), (.17, .2, *V('pk', (-1, 5), 1)), (.24, .3, -.5, 5), (.30, .9, 1.5, 5), (.45, 1.1, 1.5, 5), (.6, .9, 2.5, 6), (.72, 1.3, 1.5, 6), (.85, .7, 1.8, 6), (.95, *(6 * q for q in ST['pl' + S])), (1, *(6 * q for q in ST['pl' + S]))])
+    R.pole('ft', 'kn', S, [(0, .2, -1, 5), (.17, .2, *V('pk', (-1, 5), 1)), (.24, .3, -.5, 5), (.30, V('kx', .9, .4), 1.5, 5), (.45, 1.1, 1.5, 5), (.6, .9, 2.5, 6), (.72, 1.3, 1.5, 6), (.85, .7, 1.8, 6), (.95, *(6 * q for q in ST['pl' + S])), (1, *(6 * q for q in ST['pl' + S]))])
 R.bake_body()
 
 P = {}; SZ = {}
@@ -75,7 +76,7 @@ for n in R.bones: out['bones'][n] = pack([(R.BM[f][par[n]].inverted() @ R.BM[f][
 for n, L in PM.items():
     D = P[n]; host = D['host']; end = D['end'] if D['end'] in R.bones else D['end'] + n[-1]; sw = D['sw']; i = min(len(fr) - 1, int(sw * FR / STEP))
     out['parts'][n] = {'sw': i, 't': [round(x, 3) for x in D['t']], 'op': round(D['op'], 3), 'a': host, 'b': end, 'A': pack([(R.BM[f][host].inverted() if host != 'root' else Matrix()) @ L[j] for j, f in enumerate(fr[:i + 1])]), 'B': pack([R.BM[f][end].inverted() @ L[j + i] for j, f in enumerate(fr[i:])]), **SZ[n if n in SZ else n[:-1]]}
-os.makedirs(HERE + '/out', exist_ok=True); json.dump(out, open(os.environ.get('TFOUT', f'{HERE}/out/{T}-a.json'), 'w'), separators=(',', ':'))
+os.makedirs(HERE + '/out', exist_ok=True); json.dump(out, open(os.environ.get('TFOUT', f'{HERE}/out/{T}-{CLIP.lower()}.json'), 'w'), separators=(',', ':'))
 if '--blend' in sys.argv: bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sys.argv[sys.argv.index('--blend') + 1]))
 json.dump(SPAN, open(os.environ['TFSPAN'], 'w')) if 'TFSPAN' in os.environ else 0
 print('baked', T, out['n'], 'reach', {k: (v[0], max(v, key=lambda q: q[1]), v[-1]) for k, v in R.over.items()})
