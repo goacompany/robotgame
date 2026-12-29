@@ -5,6 +5,8 @@ const GUARD={base:{sh:[-.55,.15,.22],el:-2.05,dx:1.0,dy:.18,dz:1.15,th:[-.4,.2,.
 // slabshot: arms lower and less bent and drums further out, so the arm wheels, drums and shoulder wheels stay clear of each other
 GUARD.mixer={...GUARD.base,sh:[-.51,.07,.11],el:-1.01,dx:1.08,dy:.39,dz:1.54,th:[-.25,-.13,.23],kn:[.67,.56],ch:.1};
 const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+// a fight is on (or just over): no posing
+const onGuard=()=>started&&!G.free&&G.state!=='intro';
 // ---- weight: what the clips cannot know. Pulling up, leaning into a change of speed or direction, giving under a landing ----
 // let go of the stick at a run: the lead foot digs in and the trunk comes over it (clip 'stop'); any new input takes over at once
 function stopRun(F,dt,spd){const P=F.P;if(F.inp.mag>.1||P.state!=='move'||F.H.CAN.c>.02||P.legLost||F.stair&&F.stair.w>.05){F.stopT=-1;return false}
@@ -12,10 +14,10 @@ function stopRun(F,dt,spd){const P=F.P;if(F.inp.mag>.1||P.state!=='move'||F.H.CA
   else F.stopT+=dt;
   if(F.stopT<.2&&spd>6&&Math.random()<.6)puff(P.pos.x+Math.sin(P.face)*1.2,P.pos.y+.15,P.pos.z+Math.cos(P.face)*1.2,1,3,.6);return F.stopT<.62}
 // after a landing the knees and the trunk give and come back (clip 'dip' mixed into _mA); g = how much at most
-function landDip(F,dt,g,n){const P=F.P;if(F.airB){F.dipA=clamp(-(F.vyP||0)/F.S.jump,0,1.2);F.dipT=0;F.dipU=0}
+function landDip(F,dt,g){const P=F.P;if(F.airB){F.dipA=clamp(-(F.vyP||0)/F.S.jump,0,1.2);F.dipT=0;F.dipU=0}
   else if(P.K<1&&P.K>=.88&&F.dipK<.88&&P.mode==='robot'){F.dipA=.9;F.dipT=0;F.dipU=1}/* up out of a change: the weight comes down into the stand and the knees give once, the feet stay (clip idleD) */
   F.dipK=P.K;if(!(F.dipA>.05))return;const U=F.dipU,u=(F.dipT+=dt)/(U?1.05:F.kit==='mixer'?.62:.5);if(u>=1){F.dipA=0;return}
-  const w=g*F.dipA*(U?ss(0,.42,u)*(1-ss(.36,1,u)):ss(0,.14,u)*(1-ss(.2,1,u)));mmix(_mA,msample(mclip(F,U?'idleD':'dip')||mclip(F,'dip'),0,U&&IDM.has(F.type),_mB),w);if(F.kit==='mixer'){const r=1-.7*Math.min(1,w*1.6);_mA[48]*=r;_mA[49]*=r}/* bent over the knees the trunk has less room to turn */}
+  const w=g*F.dipA*(U?ss(0,.42,u)*(1-ss(.36,1,u)):ss(0,.14,u)*(1-ss(.2,1,u)));msample(mclip(F,U?'idleD':'dip')||mclip(F,'dip'),0,U&&IDM.has(F.type),_mB);if(U&&onGuard())for(const i of[15,30])for(let j=i;j<i+6;j++)_mB[j]=_mA[j];/* the arms keep the guard */mmix(_mA,_mB,w);if(F.kit==='mixer'){const r=1-.7*Math.min(1,w*1.6);_mA[48]*=r;_mA[49]*=r}/* bent over the knees the trunk has less room to turn */}
 // the whole body tips about its feet towards the push it is getting: into a start, back in a stop, into a bend. Everything above the ankles moves as one, so no parts meet
 const LEAN={base:{p:.33,r:.28,a:75,w:11},mixer:{p:.21,r:.18,a:60,w:7}};
 function bodyLean(F,dt,air){const P=F.P,L=LEAN[F.kit==='mixer'?'mixer':'base'],o=F.lean||(F.lean={p:0,r:0,vp:0,vr:0,x:P.vel.x,z:P.vel.z,ax:0,az:0});if(dt<=0)return;F.vyP=P.vy;
@@ -42,7 +44,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     P.cyc=(((P.cyc||0)+(F.gunRev&&!F.back&&!sw?-cyc:cyc)*dt)%1+1)%1;P.ph=P.cyc*2*PI;const sp=Math.sin(P.ph);F.stp=sp;
     {const st=Math.sign(sp);if(st!==F.lastStep){F.lastStep=st;if(sw<.5&&P.mode==='robot'&&P.K>.9&&!air&&amp>.3/* no footsteps from a car, in the air or marking time at a wall */&&(F.isPlayer||F.P.pos.distanceTo(FIGHTERS[0].P.pos)<25))sfx.step(heavy)}}
     msample(cw,P.cyc,false,_mA);if(wrn>0)mmix(_mA,msample(cr,P.cyc,false,_mB),wrn/(ww+wrn));if(wsn>0)mmix(_mA,msample(cs,P.cyc,false,_mB),wsn);if(bw>0)mmix(_mA,msample(cb,P.cyc,false,_mB),bw);
-    if(amp<1)mmix(_mA,msample(mclip(F,'idle'),0,IDM.has(F.type),_mB),1-amp);
+    if(amp<1)mmix(_mA,msample(mclip(F,onGuard()?'fight':'idle'),0,IDM.has(F.type),_mB),1-amp);
     if(sw){const z=clamp(SR.slope/.45,-1,1),m=sw*(.5+.5*ss(F.S.walk*.4,F.S.run*.6,spd)),sc1=F.back?((SR.beta-P.cyc)%1+1)%1:P.cyc;if(z>.02)mmix(_mA,msample(mclip(F,'stairUp'),sc1,false,_mB),z*m);else if(z<-.02)mmix(_mA,msample(mclip(F,'stairDown'),sc1,false,_mB),-z*m)}
     landDip(F,dt,.5*(1-sw));mset(T,_mA);hy=HIP+_mA[46];hx=_mA[45];hz=_mA[47];rate=60;clipOn='loco';F.runW=Math.max(wr*amp,bw)};
   // only the legs of it (and the ride of the hips), under whatever the arms and trunk are doing
@@ -90,14 +92,13 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     if(!F.airB){F.jl=P.cyc>=.5||!(spd>.6)?1:-1;F.lpw=Math.max(0,P.vel.x*Math.sin(P.face)+P.vel.z*Math.cos(P.face))}const bl=F.H.BLD&&F.H.BLD.c>.3,m=F.jl<0,u=.5-.5*clamp(P.vy/F.S.jump,-1,1),lw=bl?0:ss(F.S.walk*.6,F.S.run*.8,Math.min(F.lpw,spd*1.6));
     msample(mclip(F,bl?'jumpB':'jump'),u,m,_mA);if(lw>0)mmix(_mA,msample(mclip(F,'leap'),u,m,_mB),lw);
     mset(T,_mA);hy=HIP+_mA[46];rate=24;clipOn='air'}
-  else if(stopRun(F,dt,spd)){use('stop',F.stopT,F.stopM)}
+  else if(stopRun(F,dt,spd)){use('stop',F.stopT,F.stopM);if(onGuard()){mmix(_mA,msample(mclip(F,'fight'),0,F.stopM,_mB),ss(.3,.6,F.stopT));mset(T,_mA);hy=HIP+_mA[46];hx=_mA[45];hz=_mA[47]}}/* in a fight he comes to rest in his guard */
   else if(spd>.6&&!(F.aft&&F.aft.w>0&&F.inp.mag<.1))loco();
   else{// standing (tools/motion-blender/living.py): the weight goes from one leg to the other, he breathes and looks round; knees soft with an enemy near; blades out: a clip of its own
-    if(P.K<1&&P.mode==='robot')F.idleO=-time-(heavy?1.3:0)-(1-P.K)*(F.tcD||1)*1.2;else F.idleO=(F.idleO??Math.random()*9)+dt*(F.idD??(F.idD=Math.random()*.16-.08));/* a change ends in the first picture of the stand; from there every one goes on at a pace of his own */const t=time+(heavy?1.3:0)+F.idleO,OO=opp(F),fight=!heavy&&!G.free&&(G.state==='fight'||G.state==='intro')&&OO&&OO.P.hp>0&&OO.P.pos.distanceTo(P.pos)<(F.gd?29:25)*F.H.HSC,bl=F.H.BLD&&F.H.BLD.c>.3&&!!mclip(F,'idleB');F.stp=0;
-    // the guard is taken up and left with two steps (clip 'fightU', backwards on the way out); out of a change or a stop he stands first, out of anything else he is in it at once
-    {const want=!heavy&&(fight||bl)?1:0,U=mclip(F,'fightU'),was=F.clipOn;if(P.K<1||was==='stop'||heavy){F.gd=0;F.gdT=-1}else if(!/^(idle|fight)/.test(was)){F.gd=want;F.gdT=-1}else if(!(F.gdT>=0)&&(F.gd||0)!==want&&!(F.dipU&&F.dipA>.05))F.gdT=0;
-      let n=F.gd?bl?'idleB':'fight':'idle',tt=t;if(F.gdT>=0){F.gdT+=dt;n='fightU';tt=F.gd?U.dur-F.gdT:F.gdT;if(F.gdT>=U.dur){F.gd=F.gd?0:1;F.gdT=-1}}
-      msample(mclip(F,n),tt,IDM.has(F.type),_mA);landDip(F,dt,.9,n);mset(T,_mA);hy=HIP+_mA[46];hx=_mA[45];hz=_mA[47];rate=60;clipOn=n}}
+    if(P.K<1&&P.mode==='robot')F.idleO=-time-(heavy?1.3:0)-(1-P.K)*(F.tcD||1)*1.2;else F.idleO=(F.idleO??Math.random()*9)+dt*(F.idD??(F.idD=Math.random()*.16-.08));/* a change ends in the first picture of the stand; from there every one goes on at a pace of his own */const t=time+(heavy?1.3:0)+F.idleO,bl=F.H.BLD&&F.H.BLD.c>.3&&!!mclip(F,'idleB');F.stp=0;
+    // `idle`, the pose, is for the time before a fight; from its first moment on he is in his guard. Both stand on the same two feet, so one goes over into the other and a change ends in either
+    {const n=bl?'idleB':onGuard()?'fight':'idle';
+      msample(mclip(F,n),t,IDM.has(F.type),_mA);landDip(F,dt,.9);mset(T,_mA);hy=HIP+_mA[46];hx=_mA[45];hz=_mA[47];rate=60;clipOn=n}}
   bodyLean(F,dt,air);F.airB=air;if(clipOn!=='stop'){F.stopT=-1}F.wasLoco=clipOn==='loco'&&F.runW>.5&&!F.back&&!F.gunRev;
   // dash: the trailing arm passes the thigh with room on the way in and out again; with a blade or a cannon out it stays wider the whole time
   {const D=clipOn==='dash';if(D)F.dshT=.27;else if(F.dshT>0)F.dshT-=dt;
@@ -295,7 +296,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   cannonPose(H);const s=H.HSC;root.position.copy(P.pos);{const cl=(P.climbW>0||P.mant>0)&&P.mode==='robot',cb=cl?climbBack(F):0;P.mst=P.mant>0?(P.mst||0)+dt:0;const sw=P.mst>0&&P.mst<.3?(H.MIX?.45:.4)*H.HSC*Math.sin(PI*P.mst/.3):0;/* taking hold of the edge he swings out from the wall */P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
     if(Math.abs(P.cbk)>.001){root.position.x-=Math.sin(P.face)*(P.cbk+sw);root.position.z-=Math.cos(P.face)*(P.cbk+sw)}if(P.pos.x>20000&&P.mode==='robot'&&P.cbw>.02)root.position.y+=Math.max(0,climbDrop(F)*P.cbw+.03-(P.pos.y-(P.gy??P.pos.y)));}root.position.y+=Math.sin(P.fall)*.45*s+(F.stair?F.stair.off:0)+(F.ledge?F.ledge.off:0);root.position.y+=(P.lift||0)*(1-P.K);root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),(P.roll||0)*(1-P.K));tfaTurn(F,root);const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);TFCX.fling(F,root,s*rf);
   if(F.H.MIX&&F.H.CHUTE.p)canRecoil(F);crustPose(F,dt);
-  {const fist=(TC&&K<TC.fist||P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='atkT'||(P.state==='atkG'&&P.hold&&(P.hold.k==='skew'||P.st<P.hold.D.hit+.06))||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(H.BLD&&H.BLD.c>.2)||(P.state==='move'&&(F.clipOn==='idle'&&K>=.8||F.clipOn==='fight'||F.clipOn==='fightU'||F.clipOn==='idleB'||F.clipOn==='stop'||F.clipOn==='air'||F.clipOn==='loco'&&F.runW>.3));for(const s of[1,-1]){const h=bn.hands[s];if(h){const f=fist&&!(H.MIX&&s>0&&P.state==='ult')&&!(F.l1&&s===(P.legSide||1));h.O.visible=!f;h.Fi.visible=f}/* the hand that steadies the cannon stays flat */}}
+  {const fist=(TC&&K<TC.fist||P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='atkT'||(P.state==='atkG'&&P.hold&&(P.hold.k==='skew'||P.st<P.hold.D.hit+.06))||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(H.BLD&&H.BLD.c>.2)||(P.state==='move'&&(F.clipOn==='idle'&&K>=.8||F.clipOn==='fight'||F.clipOn==='idleB'||F.clipOn==='stop'||F.clipOn==='air'||F.clipOn==='loco'&&F.runW>.3));for(const s of[1,-1]){const h=bn.hands[s];if(h){const f=fist&&!(H.MIX&&s>0&&P.state==='ult')&&!(F.l1&&s===(P.legSide||1));h.O.visible=!f;h.Fi.visible=f}/* the hand that steadies the cannon stays flat */}}
   const yw=/[BD]/.test(F.tfc)?ss(.86,.93+(H.MIX?.02:0),K):ss(.9,1,K);/* running out of the car or into it his knees bend fully before the change is over */yieldShoulders(H,yw);if(H.MIX&&H.CHUTE.p)canGrip(F,dt);if(K>.9)applyLean(F);root.updateMatrixWorld(true);if(P.cbw>.01&&P.mode==='robot')climbHands(F);invR.copy(root.matrixWorld).invert();
   if(K>0&&K<1&&!TC)gcArms(H,invR);
   if(K>.9&&P.mode==='robot'){const sw=F.stair?F.stair.w:0,aw=aftStep(F,dt),pw=Math.max(sw,aw);if(pw<.5)footPlant(F,invR,ss(.9,1,K)*(1-pw*2));if(pw<1)ledgeLegs(F,dt,1-pw,invR);if(sw>0)stairLegs(F,dt);if(aw>0)aftLegs(F,dt)}else if(F.aft)F.aft.w=F.aft.on=0

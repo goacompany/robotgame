@@ -141,9 +141,9 @@ CL.mixer={A:load({type:'mixer',dur:2.8,names:[...MIX_PN,...['TL','KL','EL','AL',
 const dur=F=>{const P=F.P,c=CL[F.type];if(!c||P.tfa)return F.S.tf;if(P.K<=0||P.K>=1||F.tcM!==P.mode){F.tcM=P.mode;const up=P.mode==='robot',v=up?Math.hypot(P.vel.x,P.vel.z):Math.abs(P.carSpd||0),w=c[F.tfc];
     F.tcD=w&&w.of?w.dur*F.S.tf:v<6&&(G.free||!opponentsOf(F).some(O=>O.P.hp>0&&O.P.pos.distanceTo(P.pos)<40))?c.A.dur*(up?1:.8):F.S.tf}return P.state==='move'||P.state==='guard'||P.state==='win'?F.tcD:Math.min(F.tcD,.7)};// struck in the middle of it: he closes up at once
 // which way he changes, chosen as it starts (moves.py): out of the car at speed he runs on (B) or, with nobody at the stick, brakes sliding (C); from a run into
-// the car he throws himself forward (D); everything else is the calm way (A). On the robot page each press shows the next one (PVR in 21)
+// the car he throws himself forward (D); everything else is the calm way (A). The robot page shows A only: nobody moves there
 const start=(F,held)=>{const P=F.P,c=CL[F.type];if(!c)return;if(!c.B){F.tfc='A';return}if(P.K>.02&&P.K<.98)return;const up=P.mode==='robot',v=Math.abs(up?P.carSpd||0:Math.hypot(P.vel.x,P.vel.z));
-  F.tfV=v;P.roT=0;if(F===PREV&&!started){F.tfc=PVR.way;return}
+  F.tfV=v;P.roT=0;
   F.tfc=P.pos.y>(P.gy||0)+.6||P.wet||P.conc>0?'A':up?v>F.S.run*.42?held?'B':'C':'A':v>F.S.run*.42?'D':'A';if(!c[F.tfc])F.tfc='A'};
 // the last part of it runs out slowly (going up) or gets under way slowly (going down): he comes to rest in his stand instead of stopping dead
 const pace=F=>{const P=F.P,c=CL[F.type];return c&&!P.tfa&&P.state==='move'&&!/[BD]/.test(F.tfc)?1-(F.tcD>F.S.tf?.5:.3)*ss(.82,.97,P.K):1};

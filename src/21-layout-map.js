@@ -124,33 +124,16 @@ function renderStats(){$('rPic').src=VSL[pick]||'';
 const STU={x:45000,z:0,g:null,on:false,old:null};
 function studioSet(on){if(STU.on===on)return;STU.on=on;
   if(on&&!STU.g){const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d'),gr=q.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'#80858d');gr.addColorStop(.3,'#4a4e55');gr.addColorStop(.7,'#24272c');gr.addColorStop(1,'#1d1f23');q.fillStyle=gr;q.fillRect(0,0,256,256);
-    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const fl=new THREE.Mesh(new THREE.CircleGeometry(70,64),new THREE.MeshStandardMaterial({map:t,roughness:.85,metalness:0}));fl.rotation.x=-PI/2;fl.position.set(STU.x,.01,STU.z);fl.receiveShadow=true;STU.g=fl;scene.add(fl);PVR.road()}
-  if(STU.g)STU.g.visible=on;if(!on)PVR.off();
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;const fl=new THREE.Mesh(new THREE.CircleGeometry(70,64),new THREE.MeshStandardMaterial({map:t,roughness:.85,metalness:0}));fl.rotation.x=-PI/2;fl.position.set(STU.x,.01,STU.z);fl.receiveShadow=true;STU.g=fl;scene.add(fl)}
+  if(STU.g)STU.g.visible=on;
   if(on){STU.old={bg:scene.background.getHex(),fog:scene.fog.color.getHex(),sky:skyDome.visible};scene.background.set(0x2a2d33);scene.fog.color.set(0x2a2d33);skyDome.visible=false}
   else if(STU.old){scene.background.set(STU.old.bg);scene.fog.color.set(STU.old.fog);skyDome.visible=STU.old.sky}}
-// the ways of changing at speed are shown at speed: he takes a run-up (or drives off), leaps and runs or rolls out. The studio floor goes along with him,
-// and while he moves there is a road under him whose marks stream past. One press after another shows all of them, each time from robot to car and back
-const PVR={SEQ:'DBDCAA',i:-1,m:'',t:0,w:0,way:'A',r:null,yaw:null,L:12,
-  road(){const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');x.fillStyle='#33363b';x.fillRect(0,0,512,512);for(let i=0;i<5200;i++){const v=38+Math.random()*34|0;x.fillStyle='rgba('+v+','+v+','+(v+3)+',.55)';x.fillRect(Math.random()*512,Math.random()*512,1.5,3+Math.random()*7)}
-    x.fillStyle='#24262a';x.fillRect(0,0,512,5);x.fillRect(0,256,512,5);x.fillStyle='#b9bcc0';for(const u of[22,482])x.fillRect(u,0,8,512);x.fillStyle='#c9ccd0';for(const u of[166,338])x.fillRect(u,60,8,210);
-    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;const Lz=120,g=new THREE.PlaneGeometry(18,Lz,1,24);g.rotateX(-PI/2);const p=g.attributes.position,u=g.attributes.uv,C=new Float32Array(p.count*4);
-    for(let i=0;i<p.count;i++){const z=p.getZ(i);u.setY(i,z/this.L);C[i*4]=C[i*4+1]=C[i*4+2]=1;C[i*4+3]=1-ss(18,56,Math.abs(z))}g.setAttribute('color',new THREE.BufferAttribute(C,4));
-    const m=this.r=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:t,vertexColors:true,transparent:true,opacity:0,roughness:.9,metalness:0}));m.receiveShadow=true;m.visible=false;scene.add(m)},
-  off(){this.m='';this.w=0;this.i=-1;this.yaw=null;if(this.r)this.r.visible=false},
-  press(F){const up=F.P.mode==='car';if(this.m==='up'||Math.abs(F.P.K-(up?0:1))>.02)return false;this.i=(this.i+1)%6;if(this.i%2!==(up?1:0))this.i=(this.i+1)%6;this.way=this.SEQ[this.i];if(this.yaw===null)this.yaw=camYaw;if(this.way==='A'&&F.P.vel.length()<2)toggleTf(F);else{this.m='up';this.t=Math.min(.55,F.P.vel.length()/40)}return true},
-  tick(dt){const F=PREV,P=F.P,I=F.inp,v=Math.hypot(P.vel.x,P.vel.z);this.t+=dt;let go=0;
-    if(this.m==='up'){if(this.way==='A'){if(v<.6){this.m='';toggleTf(F)}}else{go=1;if(this.t>1.05){this.m='out';this.t=0;toggleTf(F)}}}
-    else if(this.m==='out'){if(P.K>0&&P.K<1)this.t=0;go=this.way==='B'&&this.t<.75?1:0;if(this.t>1&&v<.3)this.m=''}
-    if(go){I.x=Math.sin(P.face);I.z=Math.cos(P.face);I.mag=1}
-    this.w+=((this.m?1:0)-this.w)*(1-Math.exp(-(this.m?5:2.2)*dt));dragT-=dt;if(this.yaw!==null){if(dragT>0)this.yaw=null;else{camYaw=lerpAng(camYaw,this.m?1.22:this.yaw,1-Math.exp(-2*dt));if(!this.m&&this.w<.02)this.yaw=null}}
-    if(Math.abs(P.pos.z)>240){const d=Math.sign(P.pos.z)*this.L*20;P.pos.z-=d;camL.z-=d;camT.z-=d;fxClear()}
-    STU.g.position.z=P.pos.z;const r=this.r;r.visible=this.w>.01;r.position.set(STU.x,.02,P.pos.z);r.material.opacity=this.w;r.material.map.offset.y=(P.pos.z/this.L)%1}};
 function menuPos(){studioSet(false);setArena(false);const [A,B]=FIGHTERS;A.H.root.visible=B.H.root.visible=true;resetFighter(A,ARENA.x+5,ARENA.z,-PI/2);resetFighter(B,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('car')}
-function setPrev(keep){assign();menuPos();const o=FIGHTERS[1];resetFighter(ALL[pick],STU.x,STU.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];studioSet(true);if(!keep){camYaw=camYawV=.6;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기'}
+function setPrev(keep){assign();menuPos();const o=FIGHTERS[1];resetFighter(ALL[pick],STU.x,STU.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];studioSet(true);if(!keep){camYaw=camYawV=.35;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기'}
 function showM(id){['mMain','mBattle','mRobot','mSet'].forEach(k=>{const e=$(k);if(e)e.classList.toggle('hide',k!==id)});$('start').classList.toggle('prev',id==='mRobot');
   if(id==='mRobot'){boot3d(false);renderStats();setPrev();G.snapCam=true;/* the camera is there at once, instead of swinging over from the arena */GOV.prev=true;applyGfx()}else if(PREV){PREV=null;menuPos();GOV.prev=false;applyGfx()}}// one robot on an empty floor: drawn at full resolution, so its edges are smooth
 document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{pick=b.dataset.h;try{localStorage.setItem('ruinBot',pick)}catch(e){}renderStats();setPrev(true)}));
-$('tfPrev').addEventListener('click',()=>{initAudio();if(!PREV||!PVR.press(PREV))return;$('tfPrev').textContent=PREV.P.mode==='car'!==(PVR.m==='up')?'로봇으로 변신':'변신 보기'});
+$('tfPrev').addEventListener('click',()=>{initAudio();if(!PREV||Math.abs(PREV.P.K-(PREV.P.mode==='robot'?1:0))>.02)return;toggleTf(PREV);$('tfPrev').textContent=PREV.P.mode==='car'?'로봇으로 변신':'변신 보기'});
 $('toRobot').addEventListener('click',()=>{initAudio();showM('mRobot')});$('toSet').addEventListener('click',()=>{initAudio();showM('mSet')});
 document.querySelectorAll('#battleCount button').forEach(b=>b.addEventListener('click',()=>foeCount(+b.dataset.enemies)));
 syncBattleCount();

@@ -7,7 +7,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   if(helpless&&P.hp>0&&G.state==='fight'){const t0=P.sdT||0;P.sdT=t0+dt;const per=P.sdT<3?.5:P.sdT<4.3?.25:.1;if(Math.floor(t0/per)!==Math.floor(P.sdT/per)){const s2=F.H.HSC;
       sparks2(P.pos.x,P.pos.y+1.2*s2,P.pos.z,0,1,0,10,4,1);try{fireFx(P.pos.x,P.pos.y+1.2*s2,P.pos.z,.9*s2,.5)}catch(e){}}
     if(P.sdT>=5){P.hp=0;P.deathT=.01;if(!G.squadBattle)koEvent(F)}}else if(!helpless)P.sdT=0
-  const live=(G.state==='fight'||F===PREV&&!started)&&P.hp>0;
+  const live=G.state==='fight'&&P.hp>0;
   if(P.conc>0&&P.state!=='stun'&&P.K>.95)breakCrust(F);
   P.ca=appr(P.ca,F.kit==='mixer'&&P.state==='ult'?1:0,dt*2.6);
   if(P.state!=='down'&&P.state!=='getup')P.fall=appr(P.fall,0,dt*4);
@@ -82,7 +82,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
         else if(inp.s&&P.K>.9)startUlt(F)
         else if(inp.a&&(!(P.armLost>1)||kickOnly(F)))startA(F)}}}
   P.fcd-=dt;P.fireT-=dt;P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt);for(const q of[1,-1])P.rec[q]=Math.max(0,P.rec[q]-dt*7)}
-function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=(G.state==='fight'||F===PREV&&!started)&&P.hp>0;const v0=P.carSpd;
+function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=G.state==='fight'&&P.hp>0;const v0=P.carSpd;
   if(P.conc>0){P.conc-=dt;live=false;P.carSpd=0;if(P.conc<=0){P.conc=0;P.inv=.5;crustBurst(F)}}
   let boost=false;const wetK=P.wet?.45:1;
   // driving burns energy (more with the booster); an empty tank leaves the car coasting
@@ -234,7 +234,7 @@ function update(dt){
   const PL=FIGHTERS[0];
   if(started)readPlayer(PL);else{const i=PL.inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.boost=false}
   if(!G.free){if(G.squadBattle){squadTurn(dt);for(const E of FIGHTERS.slice(1))if(E.P.hp>0)aiThink(E,dt)}else if(FIGHTERS[1])aiThink(FIGHTERS[1],dt)}
-  if(CB.on)cbThink(dt);if(PREV&&!started)PVR.tick(dt);
+  if(CB.on)cbThink(dt);
   trMove(dt);
   for(const F of FIGHTERS)if(!(G.free&&!F.isPlayer))stepFighter(F,dt);
   trStand(dt);seaMove(dt);
