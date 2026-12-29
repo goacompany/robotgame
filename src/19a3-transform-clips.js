@@ -11,7 +11,8 @@ function trk(T,u,o){const n=T.length;if(u<=T[0][0])return cp(T[0],o);if(u>=T[n-1
 const cp=(a,o)=>{for(let k=1;k<a.length;k++)o[k-1]=a[k];return o};
 const M=()=>new THREE.Matrix4(),mT=M(),mU=M(),_1=new V3(1,1,1),_p=new V3(),_s=new V3(),_q=new Q4(),v0=new V3(),q0=new Q4(),e0=new THREE.Euler();
 // the tracks: see mkjs.py
-let raw=null;const DEC=new Map(),dec=(t,w)=>{let a=DEC.get(t[0]);if(!a)DEC.set(t[0],a=dec0(t,w));return a},dec0=([at,n,ref],w)=>{if(!raw){const z=SH_INFL(txU8(TFRAW.d),new Uint8Array(TFRAW.n)),h=z.length>>1;raw=new Int16Array(h);for(let i=0;i<h;i++)raw[i]=z[i]|z[h+i]<<8;TFRAW.d=''}
+const[TFDATA,raw]=(()=>{const z=SH_INFL(txU8(TFRAW.d),new Uint8Array(TFRAW.n+TFRAW.j)),h=TFRAW.n>>1,r=new Int16Array(h);for(let i=0;i<h;i++)r[i]=z[i]|z[h+i]<<8;TFRAW.d='';return[JSON.parse(new TextDecoder().decode(z.subarray(TFRAW.n))),r]})();
+const DEC=new Map(),dec=(t,w)=>{let a=DEC.get(t[0]);if(!a)DEC.set(t[0],a=dec0(t,w));return a},dec0=([at,n,ref],w)=>{
   const a=new Float32Array(n*w);for(let k=0;k<w;k++){let v=0;for(let i=0;i<n;i++){v+=raw[at+k*n+i];a[i*w+k]=v/5000}}if(ref!==undefined){const r=dec([ref,n],w);for(let i=0;i<a.length;i++)a[i]+=r[i]}/* the difference to a track of the first way */a.w=w;return a};
 // between two samples (places run through four of them, turns through two)
 function smp(a,x,p,q){const w=a.w,n=a.length/w-1,i=Math.min(n-1,Math.max(0,Math.floor(x))),f=clamp(x-i,0,1),A=i*w,B=A+w,o=w-4;
@@ -151,7 +152,7 @@ const skid=F=>{const P=F.P;if(F.tfc!=='C'||P.mode!=='robot'||P.K<=0||P.K>=.72||P
 function slide(F,H,C,u){const P=F.P,v=Math.hypot(P.vel.x,P.vel.z);if(v<7||P.wasAir||!C.drag||!(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<45))return;
   for(const [b,s,a,e] of C.drag){if(u<a||u>e||Math.random()>.55)continue;v0.setFromMatrixPosition(H.bn[b][s].matrixWorld);const y=(P.gy||P.pos.y)+.08,f=1/v;if(b==='hand'||Math.random()<.5)fxSparks(v0.x,y,v0.z,-P.vel.x*f*.8,.32,-P.vel.z*f*.8,b==='hand'?5:3,4+v*.22,.45,.028,P.vel.x*.45,P.vel.z*.45);if(Math.random()<.35)puff(v0.x,y+.1,v0.z,1,2.5,.6)}}
 // what is heard and seen when a hand, a foot or a panel comes home
-function fx(F,H,C,u){slide(F,H,C,u);const a=F.prevK,P=F.P;if(a==null||a===u||Math.abs(u-a)>.2||P.hp<=0)return;const up=u>a,near=F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30;if(!near)return;
+function fx(F,H,C,u){slide(F,H,C,u);const a=F.prevK,P=F.P;if(C.cyc!==undefined&&a<C.live[0]&&u>=C.live[0]&&u-a<.2)P.cyc=C.cyc;/* he goes on running on the foot that is just coming down */if(a==null||a===u||Math.abs(u-a)>.2||P.hp<=0)return;const up=u>a,near=F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30;if(!near)return;
   for(const m of C.fx){if(up?!(a<m[0]&&u>=m[0]):!(a>=m[0]&&u<m[0]))continue;
     if(!m[1]){noise(.07,.22*m[2],2600);tone(210,.07,'square',.05*m[2],120);continue}
     if(!up){if(m[2])noise(.08,.16,1500);continue}if(P.wasAir)continue;const w=m[3];
@@ -160,12 +161,12 @@ function fx(F,H,C,u){slide(F,H,C,u);const a=F.prevK,P=F.P;if(a==null||a===u||Mat
   if(!up&&a>=.035&&u<.035&&!P.wasAir){puff(P.pos.x,P.pos.y+.15,P.pos.z,7,3,.7);noise(.14,.35,800);tone(80,.16,'square',.09,40);if(F.isPlayer)shake=Math.max(shake,.2)}}
 // the three ways at speed: everything but the movement itself is the first way's
 const more=(g,o)=>{const A=CL[g].A;for(const k in o)if(TFDATA[g][k])CL[g][k]=load(Object.assign({},A,{of:A,B:null,P:null},o[k]),TFDATA[g][k])};
-more('speed',{B:{dur:1.2,live:[.58,.84],drag:[['hand',1,.27,.37],['hand',-1,.28,.38],['ft',1,.34,.46]],fx:[[.27,'hand',1,.5],[.29,'hand',-1,.5],[.345,'ft',1,.6],[.445,'ft',-1,.7],[.5,0,.5],[.575,'ft',1,.7]]},
-  C:{dur:1.45,live:[.82,1],drag:[['hand',-1,.27,.66],['ft',-1,.38,.74],['ft',1,.36,.68]],fx:[[.27,'hand',1,.6],[.305,'hand',-1,.6],[.385,'ft',-1,.8],[.5,0,.5],[.57,0,.5],[.785,'ft',1,.8]]},
+more('speed',{B:{dur:1.2,live:[.80,.97],cyc:.90,drag:[['hand',1,.27,.37],['hand',-1,.28,.38],['ft',1,.34,.46]],fx:[[.27,'hand',1,.5],[.29,'hand',-1,.5],[.345,'ft',1,.6],[.445,'ft',-1,.7],[.5,0,.5],[.575,'ft',1,.7]]},
+  C:{dur:1.45,live:[.82,1],drag:[['hand',1,.27,.66],['ft',-1,.38,.74],['ft',1,.36,.68]],fx:[[.27,'hand',1,.6],[.305,'hand',-1,.6],[.385,'ft',-1,.8],[.5,0,.5],[.57,0,.5],[.785,'ft',1,.8]]},
   D:{dur:1.05,live:[.80,1],drag:[['hand',1,.26,.55],['hand',-1,.26,.6]],fx:CL.speed.A.fx}});
-for(const g of['g1','g2','g3','g4','g5']){const m=g==='g2'||g==='g4'?-1:1;more(g,{B:{dur:1.12,live:[.60,.85],drag:[['hand',1,.25,.37],['hand',-1,.26,.38],['ft',m,.34,.46]],fx:[[.25,'hand',1,.5],[.265,'hand',-1,.5],[.345,'ft',m,.6],[.445,'ft',-m,.7],[.5,0,.5],[.575,'ft',m,.7]]},
+for(const g of['g1','g2','g3','g4','g5']){const m=g==='g2'||g==='g4'?-1:1;more(g,{B:{dur:1.12,live:[.80,.97],cyc:m>0?.90:.40,drag:[['hand',1,.25,.37],['hand',-1,.26,.38],['ft',m,.34,.46]],fx:[[.25,'hand',1,.5],[.265,'hand',-1,.5],[.345,'ft',m,.6],[.445,'ft',-m,.7],[.5,0,.5],[.575,'ft',m,.7]]},
   C:{dur:1.35,live:[.82,1],drag:[['hand',1,.25,.63],['hand',-1,.26,.65],['ft',1,.34,.65],['ft',-1,.34,.68]],fx:[[.25,'hand',1,.7],[.265,'hand',-1,.7],[.345,0,.7],[.5,0,.5],[.56,0,.5],[.755,'ft',m,.8],[.79,'ft',-m,.8]]},
   D:{dur:1,live:[.80,1],drag:[['hand',1,.25,.57],['hand',-1,.25,.6]],fx:CL[g].A.fx}})}
-more('mixer',{B:{dur:1.3,live:[.76,.94],drag:[['hand',1,.26,.45],['hand',-1,.27,.45],['ft',1,.42,.5]],fx:[[.262,'hand',1,1.2],[.282,'hand',-1,1.2],[.425,'ft',1,1.1],[.505,'ft',-1,1.2],[.57,0,.5],[.655,'ft',1,1.1],[.68,0,.9],[.755,'ft',-1,1.1]]},
+more('mixer',{B:{dur:1.3,live:[.905,.995],cyc:.15,drag:[['hand',1,.26,.45],['hand',-1,.27,.45],['ft',1,.42,.5]],fx:[[.262,'hand',1,1.2],[.282,'hand',-1,1.2],[.425,'ft',1,1.1],[.505,'ft',-1,1.2],[.57,0,.5],[.655,'ft',1,1.1],[.68,0,.9],[.755,'ft',-1,1.1]]},
   C:{dur:1.45,live:[.90,1],drag:[['hand',1,.26,.52],['hand',-1,.27,.52],['ft',1,.43,.75],['ft',-1,.5,.71]],fx:CL.mixer.A.fx},D:{dur:1.15,live:[.84,1],drag:[['hand',1,.26,.5],['hand',-1,.26,.5]],fx:CL.mixer.A.fx}});
 return{start,dur,pace,grip,skid,fx,sync,CL,pick,own,prep,body,panel,pieces,boot,build,linksOff,kin,sz,rel}})();

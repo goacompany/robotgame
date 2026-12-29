@@ -296,7 +296,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     if(Math.abs(P.cbk)>.001){root.position.x-=Math.sin(P.face)*(P.cbk+sw);root.position.z-=Math.cos(P.face)*(P.cbk+sw)}if(P.pos.x>20000&&P.mode==='robot'&&P.cbw>.02)root.position.y+=Math.max(0,climbDrop(F)*P.cbw+.03-(P.pos.y-(P.gy??P.pos.y)));}root.position.y+=Math.sin(P.fall)*.45*s+(F.stair?F.stair.off:0)+(F.ledge?F.ledge.off:0);root.position.y+=(P.lift||0)*(1-P.K);root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),(P.roll||0)*(1-P.K));tfaTurn(F,root);const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);
   if(F.H.MIX&&F.H.CHUTE.p)canRecoil(F);crustPose(F,dt);
   {const fist=(TC&&K<TC.fist||P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='atkT'||(P.state==='atkG'&&P.hold&&(P.hold.k==='skew'||P.st<P.hold.D.hit+.06))||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(H.BLD&&H.BLD.c>.2)||(P.state==='move'&&(F.clipOn==='idle'&&K>=.8||F.clipOn==='fight'||F.clipOn==='fightU'||F.clipOn==='idleB'||F.clipOn==='stop'||F.clipOn==='air'||F.clipOn==='loco'&&F.runW>.3));for(const s of[1,-1]){const h=bn.hands[s];if(h){const f=fist&&!(H.MIX&&s>0&&P.state==='ult')&&!(F.l1&&s===(P.legSide||1));h.O.visible=!f;h.Fi.visible=f}/* the hand that steadies the cannon stays flat */}}
-  yieldShoulders(H,ss(.9,1,K));if(H.MIX&&H.CHUTE.p)canGrip(F,dt);if(K>.9)applyLean(F);root.updateMatrixWorld(true);if(P.cbw>.01&&P.mode==='robot')climbHands(F);invR.copy(root.matrixWorld).invert();
+  const yw=/[BD]/.test(F.tfc)?ss(.86,.93+(H.MIX?.02:0),K):ss(.9,1,K);/* running out of the car or into it his knees bend fully before the change is over */yieldShoulders(H,yw);if(H.MIX&&H.CHUTE.p)canGrip(F,dt);if(K>.9)applyLean(F);root.updateMatrixWorld(true);if(P.cbw>.01&&P.mode==='robot')climbHands(F);invR.copy(root.matrixWorld).invert();
   if(K>0&&K<1&&!TC)gcArms(H,invR);
   if(K>.9&&P.mode==='robot'){const sw=F.stair?F.stair.w:0,aw=aftStep(F,dt),pw=Math.max(sw,aw);if(pw<.5)footPlant(F,invR,ss(.9,1,K)*(1-pw*2));if(pw<1)ledgeLegs(F,dt,1-pw,invR);if(sw>0)stairLegs(F,dt);if(aw>0)aftLegs(F,dt)}else if(F.aft)F.aft.w=F.aft.on=0
   if(TC)TFCX.sync(H,invR);
@@ -327,7 +327,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     if(r.t){const u=ss(r.t.a,r.t.b,K);_hA.multiply(_hB.makeTranslation(r.t.v.x*u,r.t.v.y*u,r.t.v.z*u))}
     if(r.h){const t=r.h.amp*ss(r.h.a,r.h.b,K);_hA.multiply(_hB.makeTranslation(r.h.h.x,r.h.h.y,r.h.h.z)).multiply(_hB.makeRotationAxis(r.h.ax,t)).multiply(_hB.makeScale(...(r.h.sk?[1,1,1].map(()=>Math.max(.001,1-ss(r.h.sk[0],r.h.sk[1],K))):[1,1,1]))).multiply(_hB.makeTranslation(-r.h.h.x,-r.h.h.y,-r.h.h.z))}
     p.g.matrix.multiplyMatrices(_hA,r.L);p.g.matrixWorldNeedsUpdate=true}
-  yieldParts(H,ss(.9,1,K),invR);// panels and wheels slide clear of the bent joints (19a)
+  yieldParts(H,yw,invR);// panels and wheels slide clear of the bent joints (19a)
   bladePose(H,invR);// the forearm shields open for the arm blades (19c)
   if(H.LINK)linkUpd(H,K,F);
   // head hatch: the inner hood piece drops under the outer piece and slides out of the head's way; on the robot it stays folded away there, so the neck stands in an open well

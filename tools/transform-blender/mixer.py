@@ -68,7 +68,8 @@ def pan(n, d=0, **D):
     """right panel as written, left one d later; turn: goes the same way round on both sides"""
     for S, k in (('R', 0), ('L', d)):
         if n + S not in spec['parts']: continue
-        E = dict(D); g = -1 if S == 'L' else 1; E['hinge'] = [(h[0], h[1], [(u, a * g) for u, a in h[2]]) if D.get('turn') and h[1] == 'z' else h for h in late(D.get('hinge', []), k)]; E['lock'] = late(D.get('lock', []), k)
+        if D.get('only', S) != S: continue
+        E = dict(D); E.pop('only', 0); g = -1 if S == 'L' else 1; E['hinge'] = [(h[0], h[1], [(u, a * g) for u, a in h[2]]) if D.get('turn') and h[1] == 'z' else h for h in late(D.get('hinge', []), k)]; E['lock'] = late(D.get('lock', []), k)
         E['way'] = [(min(1, w[0] + k), min(1, w[1] + k), *w[2:]) for w in D['way']]; P[n + S] = R.panel(n + S, E)
 def one_(n, **D): P[n] = R.panel(n, D)
 def carry(n, d=0, **D):

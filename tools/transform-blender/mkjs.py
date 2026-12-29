@@ -50,8 +50,8 @@ for key in 'ABCD':
         if key == 'A':
             if 'len' in d: D.update(len=d['len'], cuts={})
             if typ in G: D['cuts'] = {k: [p, [[round(float(x), 4) for x in q] for q in L]] for k, (p, L) in Car(typ).cuts().items()}
-b = np.concatenate(B).astype('<i2').view(np.uint8); b = np.concatenate([b[0::2], b[1::2]]).tobytes(); z = pack(b)
-s = '// changes of shape, made in Blender: tools/transform-blender (chugo.py, grunt.py, then mkjs.py). Do not edit by hand\nconst TFDATA=' + json.dumps(out, separators=(',', ':')) + f',TFRAW={{n:{len(b)},d:"{base64.b64encode(z).decode()}"}};\n'
+b = np.concatenate(B).astype('<i2').view(np.uint8); b = np.concatenate([b[0::2], b[1::2]]).tobytes(); j = json.dumps(out, separators=(',', ':')).encode(); z = pack(b + j)       # the list of tracks goes in behind the numbers
+s = '// changes of shape, made in Blender: tools/transform-blender (chugo.py, grunt.py, then mkjs.py). Do not edit by hand\n' + f'const TFRAW={{n:{len(b)},j:{len(j)},d:"{base64.b64encode(z).decode()}"}};\n'
 open(os.environ.get('TFJS', H + '/../../src/19a2-transform-data.js'), 'w').write(s); print(len(s), 'bytes')
 # the inner sheets and the cuts: out/t_*.npz (build_inner.py) -> src/19a2b-transform-inner.js, same format as the robots' mechanics
 import subprocess

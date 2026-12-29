@@ -7,8 +7,11 @@ import os, sys, re, base64, zlib
 A = [chr(c) for c in range(33, 127) if c not in (34, 60, 92)]
 P2 = [A[v % 91] + A[v // 91] for v in range(8192)]
 def tx(m):
-    b = base64.b64decode(m.group(1)); k = len(b); r = []; c = zlib.compressobj(9, 8, -15, 9); z = c.compress(b) + c.flush()
-    if len(z) < k * .95: b = z             # packed where it helps (V392); txU8 unpacks it
+    b = base64.b64decode(m.group(2)); k = len(b); r = []
+    if m.group(1): k = int(m.group(1)[1:-1])        # packed already, harder than here (tools/zop.py)
+    else:
+        c = zlib.compressobj(9, 8, -15, 9); z = c.compress(b) + c.flush()
+        if len(z) < k * .95: b = z             # packed where it helps (V392); txU8 unpacks it
     n = len(b); h = '~%d' % n + (',%d' % k if n < k else '')
     for i in range(0, n, 13):
         v = int.from_bytes(b[i:i + 13], 'little')
@@ -25,7 +28,7 @@ for f in F:
 for i, f in enumerate(F):
     # between two source files the page may draw and answer; every file ends at the top level of the game's async function
     if i > 1: out += 'await ldStep();\n'
-    out += re.sub(r'"([A-Za-z0-9+/]{400,}={0,2})"', tx, open(os.path.join(D, f), encoding='utf-8').read())
+    out += re.sub(r'"(z\d+:)?([A-Za-z0-9+/]{400,}={0,2})"', tx, open(os.path.join(D, f), encoding='utf-8').read())
     if not out.endswith('\n'): out += '\n'
 T = os.path.join(os.path.dirname(D), 'ruin-city.html')
 if '--check' in sys.argv:
