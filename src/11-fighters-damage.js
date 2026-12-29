@@ -3,17 +3,16 @@ const GRAV=-70,SUBDT=1/120;
 // body mass for collisions between fighters (relative; car form is heavier)
 const MASS={speed:1,mixer:2.2,g1:1.3,g2:.8};
 function massOf(F){const s=F.H.HSC0??F.H.HSC;return(MASS[F.type]??1)*s*s*(F.P.mode==='car'?1.35:1)}
-// Enemy balance pass: 추고 is the player baseline. Each enemy is deliberately weaker
-// because several enemies can attack the player together. atk = damage dealt multiplier;
-// def = damage received multiplier (larger means the enemy takes more damage).
+// One set of figures for each robot, the same for the player and for an enemy and whatever the number of robots in the fight:
+// hp = strength, atk = damage dealt (1 = 100). def (damage received) is 1 for everybody.
 const STATS={
-  speed:{name:'추고',role:'주인공 · 균형형',run:25.5,walk:12.75,jump:34,tf:1.25,carMax:54,boost:84,def:1,ucd:9,hp:950,atk:1},
-  mixer:{name:'슬래브샷',role:'강화 적 · 중량 제압형',run:19.5,walk:9.75,jump:27,tf:1.65,carMax:35,boost:54,def:1.18,ucd:6,hp:700,atk:.52},
-  g1:{noUlt:true,fight:'melee',name:'양산기 리무진',role:'근접 특화 · 방어형',run:21,walk:10.5,jump:28.5,tf:1.45,carMax:46,boost:65,def:1.22,ucd:10,hp:520,atk:.52},
-  g2:{noUlt:true,fight:'melee',name:'양산기 미니',role:'근접 특화 · 돌격형',run:27,walk:13.5,jump:36,tf:1.05,carMax:43,boost:63,def:1.35,ucd:10,hp:400,atk:.43},
-  g3:{noUlt:true,fight:'ranged',name:'양산기 미드',role:'원거리 특화 · 사격형',run:22.5,walk:11.25,jump:30.5,tf:1.3,carMax:46,boost:68,def:1.28,ucd:10,hp:470,atk:.48},
-  g4:{noUlt:true,fight:'ranged',name:'양산기 컴팩트',role:'원거리 특화 · 견제형',run:24,walk:12,jump:32.5,tf:1.15,carMax:51,boost:75,def:1.32,ucd:10,hp:430,atk:.46},
-  g5:{noUlt:true,fight:'melee',name:'양산기 그랜드',role:'근접 특화 · 중장갑형',run:19.5,walk:9.75,jump:27,tf:1.6,carMax:44,boost:63,def:1.20,ucd:10,hp:600,atk:.58}
+  speed:{name:'글래디온',role:'주인공 · 균형형',run:25.5,walk:12.75,jump:34,tf:1.25,carMax:54,boost:84,def:1,ucd:9,hp:1000,atk:1},
+  mixer:{name:'슬래브샷',role:'강화 적 · 중량 제압형',run:19.5,walk:9.75,jump:27,tf:1.65,carMax:35,boost:54,def:1,ucd:6,hp:1200,atk:.8},
+  g1:{noUlt:true,fight:'melee',name:'양산기 리무진',role:'근접 특화 · 방어형',run:21,walk:10.5,jump:28.5,tf:1.45,carMax:46,boost:65,def:1,ucd:10,hp:850,atk:.6},
+  g2:{noUlt:true,fight:'melee',name:'양산기 미니',role:'근접 특화 · 돌격형',run:27,walk:13.5,jump:36,tf:1.05,carMax:43,boost:63,def:1,ucd:10,hp:700,atk:.5},
+  g3:{noUlt:true,fight:'ranged',name:'양산기 미드',role:'원거리 특화 · 사격형',run:22.5,walk:11.25,jump:30.5,tf:1.3,carMax:46,boost:68,def:1,ucd:10,hp:800,atk:.6},
+  g4:{noUlt:true,fight:'ranged',name:'양산기 컴팩트',role:'원거리 특화 · 견제형',run:24,walk:12,jump:32.5,tf:1.15,carMax:51,boost:75,def:1,ucd:10,hp:750,atk:.55},
+  g5:{noUlt:true,fight:'melee',name:'양산기 그랜드',role:'근접 특화 · 중장갑형',run:19.5,walk:9.75,jump:27,tf:1.6,carMax:44,boost:63,def:1,ucd:10,hp:950,atk:.7}
 };
 const ATK_S=[{d:.36,a:.1,b:.2,arm:-1,r:1.8,pow:15,dmg:42},{d:.36,a:.1,b:.2,arm:1,r:1.8,pow:15,dmg:42},{d:.56,a:.2,b:.32,arm:-1,r:2.3,pow:26,dmg:78,down:1}];
 const ATK_M=[{d:.46,a:.15,b:.28,arm:-1,r:2.0,pow:18,dmg:48},{d:.46,a:.15,b:.28,arm:1,r:2.0,pow:18,dmg:48},{d:.7,a:.28,b:.42,arm:-1,r:2.6,pow:30,dmg:88,down:1}];

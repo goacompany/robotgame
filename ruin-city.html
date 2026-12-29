@@ -185,7 +185,7 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
 <div class="mm" id="mMain">
   <h1>폐허 도시 파이트</h1>
   <p class="sub">변신 로봇 다수전 · 폐허 도시 오픈월드</p>
-  <div class="curb">내 로봇 <b id="curBot">추고</b><span class="vs">상대 CPU</span><button id="oppBtn" class="oppb">랜덤</button></div>
+  <div class="curb">내 로봇 <b id="curBot">글래디온</b><span class="vs">상대 CPU</span><button id="oppBtn" class="oppb">랜덤</button></div>
   <div class="playrow"><button class="go" data-play="fight">격투</button><button class="go alt" data-play="free">오픈월드</button><button class="go alt" data-play="free2">오픈월드2</button></div>
   <div class="mrow"><button class="mb" id="toRobot"><b>로봇</b><small>선택 · 스탯</small></button><button class="mb" id="toSet"><b>설정</b><small>소리 · 카메라 · 화면</small></button></div>
   <div class="keys">WASD 이동 · J 공격1 · K 공격2 · L 총 / 대포 · Space 점프 · E 변신 · 마우스 드래그 카메라</div>
@@ -200,14 +200,14 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
     <button data-enemies="3" class="sel">3대</button>
   </div>
   <div class="sg">상대 고르기 <small>누르면 선택, 다시 누르면 취소 · 남는 자리는 랜덤</small></div>
-  <div class="opick" id="oppPick"><button data-o="random">모두 랜덤</button><button data-o="speed">추고</button><button data-o="mixer">슬래브샷</button><button data-o="g1">리무진</button><button data-o="g2">미니</button><button data-o="g3">미드</button><button data-o="g4">컴팩트</button><button data-o="g5">그랜드</button></div>
-  <div class="battleInfo" id="battleInfo">추고 1대 vs 적 로봇 3대</div>
+  <div class="opick" id="oppPick"><button data-o="random">모두 랜덤</button><button data-o="speed">글래디온</button><button data-o="mixer">슬래브샷</button><button data-o="g1">리무진</button><button data-o="g2">미니</button><button data-o="g3">미드</button><button data-o="g4">컴팩트</button><button data-o="g5">그랜드</button></div>
+  <div class="battleInfo" id="battleInfo">글래디온 1대 vs 적 로봇 3대</div>
   <div class="sg">전투 장소</div><div id="cbPlace"><button data-p="city" class="sel">금탑 대로</button><button data-p="train">공중열차 위</button><button data-p="arena">경기장</button></div>
   <button class="go battleStart" id="battleStart">전투 시작</button><button class="go alt" id="cbMovie">액션씬 보기 (자동 카메라)</button>
 </div>
 <div class="mm side hide" id="mRobot">
   <div class="mhead"><button class="back">‹ 뒤로</button><h2>로봇</h2></div>
-  <div class="pgl">주역기</div><div class="pick"><button data-h="speed">추고</button><button data-h="mixer">슬래브샷</button></div><div class="pgl">양산기</div><div class="pick p5"><button data-h="g1">리무진</button><button data-h="g2">미니</button><button data-h="g3">미드</button><button data-h="g4">컴팩트</button><button data-h="g5">그랜드</button></div>
+  <div class="pgl">주역기</div><div class="pick"><button data-h="speed">글래디온</button><button data-h="mixer">슬래브샷</button></div><div class="pgl">양산기</div><div class="pick p5"><button data-h="g1">리무진</button><button data-h="g2">미니</button><button data-h="g3">미드</button><button data-h="g4">컴팩트</button><button data-h="g5">그랜드</button></div>
   <button class="mb wide tfp" id="tfPrev">변신 보기</button>
   <div id="rStats"></div>
 </div>
@@ -8444,17 +8444,16 @@ const GRAV=-70,SUBDT=1/120;
 // body mass for collisions between fighters (relative; car form is heavier)
 const MASS={speed:1,mixer:2.2,g1:1.3,g2:.8};
 function massOf(F){const s=F.H.HSC0??F.H.HSC;return(MASS[F.type]??1)*s*s*(F.P.mode==='car'?1.35:1)}
-// Enemy balance pass: 추고 is the player baseline. Each enemy is deliberately weaker
-// because several enemies can attack the player together. atk = damage dealt multiplier;
-// def = damage received multiplier (larger means the enemy takes more damage).
+// One set of figures for each robot, the same for the player and for an enemy and whatever the number of robots in the fight:
+// hp = strength, atk = damage dealt (1 = 100). def (damage received) is 1 for everybody.
 const STATS={
-  speed:{name:'추고',role:'주인공 · 균형형',run:25.5,walk:12.75,jump:34,tf:1.25,carMax:54,boost:84,def:1,ucd:9,hp:950,atk:1},
-  mixer:{name:'슬래브샷',role:'강화 적 · 중량 제압형',run:19.5,walk:9.75,jump:27,tf:1.65,carMax:35,boost:54,def:1.18,ucd:6,hp:700,atk:.52},
-  g1:{noUlt:true,fight:'melee',name:'양산기 리무진',role:'근접 특화 · 방어형',run:21,walk:10.5,jump:28.5,tf:1.45,carMax:46,boost:65,def:1.22,ucd:10,hp:520,atk:.52},
-  g2:{noUlt:true,fight:'melee',name:'양산기 미니',role:'근접 특화 · 돌격형',run:27,walk:13.5,jump:36,tf:1.05,carMax:43,boost:63,def:1.35,ucd:10,hp:400,atk:.43},
-  g3:{noUlt:true,fight:'ranged',name:'양산기 미드',role:'원거리 특화 · 사격형',run:22.5,walk:11.25,jump:30.5,tf:1.3,carMax:46,boost:68,def:1.28,ucd:10,hp:470,atk:.48},
-  g4:{noUlt:true,fight:'ranged',name:'양산기 컴팩트',role:'원거리 특화 · 견제형',run:24,walk:12,jump:32.5,tf:1.15,carMax:51,boost:75,def:1.32,ucd:10,hp:430,atk:.46},
-  g5:{noUlt:true,fight:'melee',name:'양산기 그랜드',role:'근접 특화 · 중장갑형',run:19.5,walk:9.75,jump:27,tf:1.6,carMax:44,boost:63,def:1.20,ucd:10,hp:600,atk:.58}
+  speed:{name:'글래디온',role:'주인공 · 균형형',run:25.5,walk:12.75,jump:34,tf:1.25,carMax:54,boost:84,def:1,ucd:9,hp:1000,atk:1},
+  mixer:{name:'슬래브샷',role:'강화 적 · 중량 제압형',run:19.5,walk:9.75,jump:27,tf:1.65,carMax:35,boost:54,def:1,ucd:6,hp:1200,atk:.8},
+  g1:{noUlt:true,fight:'melee',name:'양산기 리무진',role:'근접 특화 · 방어형',run:21,walk:10.5,jump:28.5,tf:1.45,carMax:46,boost:65,def:1,ucd:10,hp:850,atk:.6},
+  g2:{noUlt:true,fight:'melee',name:'양산기 미니',role:'근접 특화 · 돌격형',run:27,walk:13.5,jump:36,tf:1.05,carMax:43,boost:63,def:1,ucd:10,hp:700,atk:.5},
+  g3:{noUlt:true,fight:'ranged',name:'양산기 미드',role:'원거리 특화 · 사격형',run:22.5,walk:11.25,jump:30.5,tf:1.3,carMax:46,boost:68,def:1,ucd:10,hp:800,atk:.6},
+  g4:{noUlt:true,fight:'ranged',name:'양산기 컴팩트',role:'원거리 특화 · 견제형',run:24,walk:12,jump:32.5,tf:1.15,carMax:51,boost:75,def:1,ucd:10,hp:750,atk:.55},
+  g5:{noUlt:true,fight:'melee',name:'양산기 그랜드',role:'근접 특화 · 중장갑형',run:19.5,walk:9.75,jump:27,tf:1.6,carMax:44,boost:63,def:1,ucd:10,hp:950,atk:.7}
 };
 const ATK_S=[{d:.36,a:.1,b:.2,arm:-1,r:1.8,pow:15,dmg:42},{d:.36,a:.1,b:.2,arm:1,r:1.8,pow:15,dmg:42},{d:.56,a:.2,b:.32,arm:-1,r:2.3,pow:26,dmg:78,down:1}];
 const ATK_M=[{d:.46,a:.15,b:.28,arm:-1,r:2.0,pow:18,dmg:48},{d:.46,a:.15,b:.28,arm:1,r:2.0,pow:18,dmg:48},{d:.7,a:.28,b:.42,arm:-1,r:2.6,pow:30,dmg:88,down:1}];
@@ -11129,15 +11128,11 @@ function hldPlace(F){const P=F.P,h=P.held;if(!h||P.state!=='held')return;const D
   _hlC.set(h.p.x,h.p.y+y,h.p.z);r.position.lerpVectors(_hlC,_hlG,w);r.updateMatrixWorld(true);P.pos.set(r.position.x,r.position.y-y,r.position.z)}
 await ldStep();
 // ---------- fights of one against one to three (V375) ----------
-// The strength of the enemies follows their number: a lone one is a rival who lasts as long as three together. F.bal lies over the robot's own
-// figures (F.S, made in setArena) for this fight: hp, atk, def and hpx, how many times his usual strength he has (what is counted in absolute blows,
-// limbs and panels coming off, goes by it). An enemy caught in a chain of blows sometimes shakes it off and strikes back (balHit, P.psT: until then
-// nothing staggers him and blows do half). With two or three, one or two stand at the hero's sides until it is their turn (squadTurn, a.fl).
-const BAL={n:3,hp:[0,5.2,2.8,2],ev:[0,.85,.5,.4],/* how far light and heavy ones are made to last equally long */atk:[0,1.6,1.45,1.2],foe:{speed:[.8,.34]},/* the other hero as an enemy is strong already */cnt:[0,[.5,4.5],[.35,6],[.3,7]],comb:[0,5,3.8,3]};
-function balSet(A,E){const n=BAL.n=clamp(E.length,1,3);for(const k in ALL)ALL[k].bal=null;const a=A.S0||A.S;
-  // the player's robot fights as a hero, whichever it is
-  A.bal=A.type==='speed'?null:A.type==='mixer'?{hp:1100,def:1,atk:.92}:{hp:Math.round(1000+a.hp*.7),def:Math.min(a.def,1.08),atk:1};
-  for(const F of E){const b=F.S0||F.S,k=BAL.foe[F.type]||[1,1],x=BAL.hp[n]*k[0]*Math.pow(430*b.def/b.hp,BAL.ev[n]);F.bal={hp:Math.round(b.hp*x),atk:b.atk*BAL.atk[n]*k[1],hpx:x}}}
+// The figures of a robot (STATS) never follow the number of enemies (V434). hpx, how much an enemy's limbs and panels stand (what is counted in
+// absolute blows goes by it), is one fixed number. An enemy caught in a chain of blows sometimes shakes it off and strikes back (balHit, P.psT:
+// until then nothing staggers him and blows do half). With two or three, one or two stand at the hero's sides until it is their turn (squadTurn, a.fl).
+const BAL={n:3,cnt:[0,[.5,4.5],[.35,6],[.3,7]],comb:[0,5,3.8,3]};
+function balSet(A,E){BAL.n=clamp(E.length,1,3);for(const k in ALL)ALL[k].bal=null;for(const F of E)F.bal={hpx:2}}
 // n of the robots against A: at most one who shoots, at most one other hero; alone never a shooter, who would only run away
 // (whoever was picked in the menu comes first, FOEP; the rules hold for those drawn at random)
 let FOEP=[];
@@ -12753,11 +12748,8 @@ const RINFO={speed:{car:'스포츠카',a1:'거리·상황에 맞는 콤보 (잽�
 let PREV=null;
 function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b style="width:${Math.max(4,Math.min(100,v/max*100))}%"></b></i><em>${txt}</em></div>`}
 function renderStats(){$('rPic').src=VSL[pick]||'';
-  const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.round(v*4.2)+' km/h',jm=S.jump*S.jump/(-2*GRAV);
-  const punchTotal=ALL[pick].ATK.reduce((t,k)=>t+Math.round(k.dmg*S.atk),0);
-  $('rStats').innerHTML='<div class="st">기체 역할</div><div class="sk">'+S.role+'</div>'
-   +'<div class="st">로봇 모드</div>'+bar('체력',S.hp,1300,S.hp)+bar('받는 피해',S.def,1.2,Math.round(S.def*100)+'%')+bar('걷기',S.walk,14.5,kmh(S.walk))+bar('달리기',S.run,29,kmh(S.run))+bar('점프 높이',jm,11,jm.toFixed(1)+' m')+bar('펀치 공격력',punchTotal,220,punchTotal+' (3연타)')
-   +'<div class="st">변신 · 차량 모드 ('+(GRUNT[pick]?GRUNT[pick].car:R.car)+')</div>'+bar('변신 속도',1/S.tf,1,S.tf.toFixed(2)+'초')+bar('최고 속도',S.carMax,95,kmh(S.carMax))+bar('부스트',S.boost,95,kmh(S.boost))
+  const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.round(v*4.2)+' km/h';
+  $('rStats').innerHTML='<div class="sk">'+S.role+'</div><div class="st">스탯</div>'+bar('체력',S.hp,1200,S.hp)+bar('공격력',S.atk,1,Math.round(S.atk*100))+bar('로봇 속도',S.run,29,kmh(S.run))+bar('차 속도',S.carMax,60,kmh(S.carMax))
    +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div><div class="sk"><b>공격2</b>'+R.a2+'</div>'+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (양산기)</div>':'<div class="sk"><b>'+R.ultN+'</b>'+R.ult+'</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
   $('curBot').textContent=S.name;syncBattleCount();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===pick))}
 // robot preview: a plain studio (grey floor disc, flat backdrop) far from the city, instead of the old city plaza

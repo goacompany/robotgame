@@ -1,13 +1,9 @@
 // ---------- fights of one against one to three (V375) ----------
-// The strength of the enemies follows their number: a lone one is a rival who lasts as long as three together. F.bal lies over the robot's own
-// figures (F.S, made in setArena) for this fight: hp, atk, def and hpx, how many times his usual strength he has (what is counted in absolute blows,
-// limbs and panels coming off, goes by it). An enemy caught in a chain of blows sometimes shakes it off and strikes back (balHit, P.psT: until then
-// nothing staggers him and blows do half). With two or three, one or two stand at the hero's sides until it is their turn (squadTurn, a.fl).
-const BAL={n:3,hp:[0,5.2,2.8,2],ev:[0,.85,.5,.4],/* how far light and heavy ones are made to last equally long */atk:[0,1.6,1.45,1.2],foe:{speed:[.8,.34]},/* the other hero as an enemy is strong already */cnt:[0,[.5,4.5],[.35,6],[.3,7]],comb:[0,5,3.8,3]};
-function balSet(A,E){const n=BAL.n=clamp(E.length,1,3);for(const k in ALL)ALL[k].bal=null;const a=A.S0||A.S;
-  // the player's robot fights as a hero, whichever it is
-  A.bal=A.type==='speed'?null:A.type==='mixer'?{hp:1100,def:1,atk:.92}:{hp:Math.round(1000+a.hp*.7),def:Math.min(a.def,1.08),atk:1};
-  for(const F of E){const b=F.S0||F.S,k=BAL.foe[F.type]||[1,1],x=BAL.hp[n]*k[0]*Math.pow(430*b.def/b.hp,BAL.ev[n]);F.bal={hp:Math.round(b.hp*x),atk:b.atk*BAL.atk[n]*k[1],hpx:x}}}
+// The figures of a robot (STATS) never follow the number of enemies (V434). hpx, how much an enemy's limbs and panels stand (what is counted in
+// absolute blows goes by it), is one fixed number. An enemy caught in a chain of blows sometimes shakes it off and strikes back (balHit, P.psT:
+// until then nothing staggers him and blows do half). With two or three, one or two stand at the hero's sides until it is their turn (squadTurn, a.fl).
+const BAL={n:3,cnt:[0,[.5,4.5],[.35,6],[.3,7]],comb:[0,5,3.8,3]};
+function balSet(A,E){BAL.n=clamp(E.length,1,3);for(const k in ALL)ALL[k].bal=null;for(const F of E)F.bal={hpx:2}}
 // n of the robots against A: at most one who shoots, at most one other hero; alone never a shooter, who would only run away
 // (whoever was picked in the menu comes first, FOEP; the rules hold for those drawn at random)
 let FOEP=[];
