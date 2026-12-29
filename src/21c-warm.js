@@ -57,7 +57,7 @@ async function drawWarm(k,on,off,only,all){const R=o=>o.isMesh||o.isLine||o.isPo
     const i0=i;await inFrame(()=>{const t0=performance.now(),ms=bootMs();RB.hold++;try{if(on)on();
       // all of what is on show, also what is hidden in it just now: buildings further down the road, swords still sheathed, idle effects, empty instance lists
       if(!L){L=[];const add=o=>{if(R(o)&&!W.has(o)){W.add(o);L.push(o)}};if(only)only.forEach(o=>o.traverse(add));else{for(const c of scene.children)if(c.visible||R(c))c.traverse(add);if(all)for(const f in ALL)ALL[f].H.root.traverse(add)}if(!L.length)return}
-      const V=[];scene.traverseVisible(o=>{if(R(o))V.push(o)});for(const o of V)o.visible=false;
+      const V=[];scene.traverseVisible(o=>{if(R(o)&&o.parent!==RB.G)V.push(o)});/* the robots' groups are switched by rbTick alone */for(const o of V)o.visible=false;
       try{do{const t=performance.now(),A=L.slice(i,i+n),U=[];i+=n;
         for(const o of A){U.push([o,o.visible,o.frustumCulled,o.count]);o.frustumCulled=false;if(o.isInstancedMesh&&!o.count)o.count=1;for(let q=o;q&&q!==scene;q=q.parent)if(!q.visible){if(q!==o)U.push([q,false,q.frustumCulled,q.count]);q.visible=true}}
         try{renderFrame()}finally{for(let j=U.length-1;j>=0;j--){const [o,v,f,c]=U[j];o.visible=v;o.frustumCulled=f;if(o.isInstancedMesh)o.count=c}}
@@ -82,7 +82,7 @@ async function bootJob(k){
     const seen=new Set();for(const o of tmp.children){const m=o.material,p=renderer.properties.get(m).currentProgram,q=[p?p.id:m.uuid,m.side,m.transparent,m.blending,m.depthWrite,m.depthTest,m.polygonOffset,m.alphaTest>0].join();if(!seen.has(q)){seen.add(q);O.push(o)}o.visible=false}
     if(!started||BOOT.want){for(const o of O)o.visible=true;await drawWarm(k,()=>scene.add(tmp),()=>scene.remove(tmp),O);if(!started||BOOT.want)return}
     // a small picture of two of them at a time just before the real one, which wipes it away
-    for(const o of O)o.visible=false;for(let i=0;i<O.length;i+=2)await inFrame(()=>{const V=[];RB.hold++;try{scene.traverseVisible(o=>{if(o.isMesh||o.isLine||o.isPoints||o.isSprite)V.push(o)});for(const o of V)o.visible=false;scene.add(tmp);for(const o of O.slice(i,i+2))o.visible=true;renderer.render(scene,camera)}
+    for(const o of O)o.visible=false;for(let i=0;i<O.length;i+=2)await inFrame(()=>{const V=[];RB.hold++;try{scene.traverseVisible(o=>{if((o.isMesh||o.isLine||o.isPoints||o.isSprite)&&o.parent!==RB.G)V.push(o)});for(const o of V)o.visible=false;scene.add(tmp);for(const o of O.slice(i,i+2))o.visible=true;renderer.render(scene,camera)}
       finally{for(const o of O.slice(i,i+2))o.visible=false;scene.remove(tmp);for(const o of V)o.visible=true;renderer.shadowMap.needsUpdate=true;RB.hold--}});return}
   if(k==='rest'){for(const f in ALL){const F=ALL[f];TFCX.boot(f);await bootTurn(k);dmgInit(F);await bootTurn(k)}let v;const A=ARENA_G;await drawWarm('fight',()=>{v=A.visible;A.visible=true},()=>{A.visible=v},Object.values(ALL).map(F=>F.H.root));return}
   // the points the robots' groups share (20d): what is left is done when a robot first appears

@@ -135,7 +135,7 @@ const rbSent=P=>{const n=!!P.o.geometry.index.array;P.o.frustumCulled=!n;return 
 // a loose body that has not stirred for 90 frames (every dent has reached it by then, every group is on the graphics card) is left as it is
 function rbQuiet(B,w){const m=B.mw||(B.mw=new Float32Array(16));let s=true;for(let i=0;i<16;i++)if(m[i]!==Math.fround(w[i])){s=false;m[i]=w[i]}if(!s||!B.all)B.qt=0;else B.qt++;return B.qt>90}
 function rbTick(){RB.st++;RB.at=RB.fr;let bake=3;for(const B of RB.F.values()){const R=B.H.root,vis=R.visible&&!RB.hold&&B.ok;
-    if(!vis){B.qt=0;if(B.live){B.live=false;for(const r of B.R)if(r.on)rbOff(B,r);for(const P of B.P)P.o.visible=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.o.visible=false}}continue}
+    if(!vis){B.qt=0;if(B.live){B.live=false;for(const r of B.R)if(r.on)rbOff(B,r)}/* its groups every time, not only when it goes: the hidden draws (21c) show again whatever they had found on show, and a robot of the last match stood in the next */for(const P of B.P)P.o.visible=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.o.visible=false}continue}
     if(B.half&&rbQuiet(B,R.matrixWorld.elements))continue;
     B.live=true;const wb=B.H.wear|0,w=R.matrixWorld.elements,bx=w[12],by=w[13],bz=w[14];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,nd=0;B.lo=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.on=0}
     for(const P of B.P){if(!P.ok)continue;let pm=null;const nw=rbSent(P),q=P.r;q[0]=q[2]=1e9;q[1]=q[3]=0;for(const r of P.L){const o=r.o,g=r.g,e=o.matrixWorld.elements;let on=0,s=g.boundingSphere;const mm=o.material,m0=o.userData.charOrig||mm;/* burnt out: the same group in its scorched material */
@@ -161,7 +161,9 @@ const rbAt=(o,x,y,z)=>{const m=o.matrixWorld.elements;m[12]=x;m[13]=y;m[14]=z};
 // when it has been away for a while
 const rbChar=m=>{let p=RB.CM.get(m);if(!p)RB.CM.set(m,p=rbMat(m));return p};
 function rbDrop(k,B){rbFree(B);for(const o of[...B.P.map(P=>P.o),...B.S.map(S=>S.o),...[...B.D.values()].flatMap(D=>[D.sh,...[...D.M.values()].map(E=>E.o)])])if(o)RB.G.remove(o);if(B.t)B.t.dispose();RB.F.delete(k)}
-function rbStep(){RB.fr++;for(const [k,B] of RB.F)if(B.half&&!B.H.root.parent)rbDrop(k,B);if(!started||RB.hold)return;const t=performance.now();for(const B of RB.F.values()){if(!B.H.root.visible){if(B.ok||B.gen){if(++B.gone>900){rbFree(B);B.gone=0}}continue}B.gone=0;if(B.all)continue;
+// who is not in the match is not in the picture, whatever has shown him: once a frame, before anything is drawn. Pieces of him go too
+function rosterOnly(){for(const k in ALL){const F=ALL[k];if(FIGHTERS.includes(F))continue;F.H.root.visible=false;if(F.halves||F.wreck)wreckEnd(F);const w=F.SW;if(w)w.g.visible=w.pil.visible=w.ring.visible=false}}
+function rbStep(){rosterOnly();RB.fr++;for(const [k,B] of RB.F)if(B.half&&!B.H.root.parent)rbDrop(k,B);if(!started||RB.hold)return;const t=performance.now();for(const B of RB.F.values()){if(!B.H.root.visible){if(B.ok||B.gen){if(++B.gone>900){rbFree(B);B.gone=0}}continue}B.gone=0;if(B.all)continue;
     if(B.ask)continue;if(!B.gen)B.gen=rbBuild(B);while(performance.now()-t<4){const x=B.gen.next();if(x.done){B.gen=null;break}if(x.value===2)return/* its upload is enough for one frame */}if(performance.now()-t>=4)return}}
 // the groups of the robots that are about to fight, made while the entrance still covers the view: a portion of ms each; true when all are there
 function rbRush(ms){const t=performance.now();for(const B of RB.F.values()){if(B.all||!FIGHTERS.some(F=>F.H===B.H))continue;if(B.ask)return false;if(!B.gen)B.gen=rbBuild(B);for(;;){if(B.gen.next().done){B.gen=null;break}if(performance.now()-t>ms)return false}}return true}
