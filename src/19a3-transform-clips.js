@@ -11,7 +11,7 @@ function trk(T,u,o){const n=T.length;if(u<=T[0][0])return cp(T[0],o);if(u>=T[n-1
 const cp=(a,o)=>{for(let k=1;k<a.length;k++)o[k-1]=a[k];return o};
 const M=()=>new THREE.Matrix4(),mT=M(),mU=M(),_1=new V3(1,1,1),_p=new V3(),_s=new V3(),_q=new Q4(),v0=new V3(),q0=new Q4(),e0=new THREE.Euler();
 // the tracks: see mkjs.py
-const[TFDATA,raw]=(()=>{const z=SH_INFL(txU8(TFRAW.d),new Uint8Array(TFRAW.n+TFRAW.j)),h=TFRAW.n>>1,r=new Int16Array(h);for(let i=0;i<h;i++)r[i]=z[i]|z[h+i]<<8;TFRAW.d='';return[JSON.parse(new TextDecoder().decode(z.subarray(TFRAW.n))),r]})();
+const[TFDATA,raw]=(()=>{const z=txU8(TFRAW.d);TFRAW.d='';return tfUnpack(z,TFRAW.j,TFRAW.k,TFRAW.n)})();
 const DEC=new Map(),dec=(t,w)=>{let a=DEC.get(t[0]);if(!a)DEC.set(t[0],a=dec0(t,w));return a},dec0=([at,n,ref],w)=>{
   const a=new Float32Array(n*w);for(let k=0;k<w;k++){let v=0;for(let i=0;i<n;i++){v+=raw[at+k*n+i];a[i*w+k]=v/5000}}if(ref!==undefined){const r=dec([ref,n],w);for(let i=0;i<a.length;i++)a[i]+=r[i]}/* the difference to a track of the first way */a.w=w;return a};
 // between two samples (places run through four of them, turns through two)
@@ -22,7 +22,7 @@ const rel=new Map();// bone -> its matrix in the robot's space at this moment
 const at=(b,p)=>{let m=rel.get(b);if(!m)rel.set(b,m=M());m.compose(b.position,b.quaternion,b.scale);if(p)m.premultiply(p);return m};
 // c: small steps aside that keep the parts clear of each other
 const add=(a,c)=>{if(!c)return a;const b=dec(c,3),o=a.slice();o.w=a.w;for(let i=0,n=b.length/3;i<n;i++)for(let k=0;k<3;k++)o[i*a.w+k]+=b[i*3+k];return o};
-const load=(C,D)=>{C.n=D.n-1;C.B={};C.P={};for(const k in D.bones)C.B[k]=add(dec(D.bones[k],/^(hips|neck|sh.|truck|cab|rear)$/.test(k)?7:4),D.c&&D.c[k]);C.G=Object.keys(C.B).filter(k=>/^(truck|cab|rear)$/.test(k));for(const k in D.parts){const p=D.parts[k];C.P[k]=Object.assign({},C.of&&C.of.P[k],{cut:0},p,{A:add(dec(p.A,7),p.cA),B:add(dec(p.B,7),p.cB)});if(!C.P[k].cut)delete C.P[k].cut}C.parts=C.P;C.F=D.f?dec(D.f,7):null;C.len=C.of?C.of.len:D.len;C.cuts=C.of?C.of.cuts:D.cuts||TFCUT;for(const k in C.cut)for(const q of[k,k+'R',k+'L']){const S=C.P[q];if(S&&C.names.includes(q)){S.cut=C.cut[k];S.f=[C.cut[k]-.001,C.cut[k]]}}return C};
+const load=(C,D)=>{C.n=D.n-1;C.B={};C.P={};for(const k in D.bones)C.B[k]=add(dec(D.bones[k],/^(hips|neck|sh.|truck|cab|rear)$/.test(k)?7:4),D.c&&D.c[k]);C.G=Object.keys(C.B).filter(k=>/^(truck|cab|rear)$/.test(k));for(const k in D.parts){const p=D.parts[k];C.P[k]=Object.assign({},C.of&&C.of.P[k],{cut:0},p,{A:add(dec(p.A,7),p.cA),B:add(dec(p.B,7),p.cB)});if(!C.P[k].cut)delete C.P[k].cut}C.parts=C.P;C.F=D.f?dec(D.f,7):null;C.up=D.l;C.len=C.of?C.of.len:D.len;C.cuts=C.of?C.of.cuts:D.cuts||TFCUT;for(const k in C.cut)for(const q of[k,k+'R',k+'L']){const S=C.P[q];if(S&&C.names.includes(q)){S.cut=C.cut[k];S.f=[C.cut[k]-.001,C.cut[k]]}}return C};
 function body(F,H,C,u,live,lw=0){const bn=H.bn,an=H.AN,x=u*C.n,B=C.B;for(const g of C.G){smp(B[g],x,_p,_q);let m=rel.get(g);if(!m)rel.set(g,m=M());m.compose(_p,_q,_1)}for(const o of H.POSB)if(o!==bn.hips)o.position.copy(o.userData.rp);
   smp(B.hips,x,bn.hips.position,bn.hips.quaternion);smp(B.waist,x,0,bn.waist.quaternion);smp(B.chest,x,0,bn.chest.quaternion);smp(B.neck,x,bn.neck.position,bn.neck.quaternion);smp(B.head,x,0,bn.head.quaternion);
   for(const s of[1,-1]){const S=s>0?'R':'L';smp(B['sh'+S],x,bn.sh[s].position,bn.sh[s].quaternion);for(const k of['el','hand','th','kn','ft'])smp(B[k+S],x,0,bn[k][s].quaternion);if(C.len)for(const k in C.len){const L=C.len[k],i=Math.min(C.n-1,x|0);bn[k][s].position.multiplyScalar(lerp(L[i],L[i+1],x-i))}/* limbs that slide out of themselves */}
@@ -113,7 +113,9 @@ const boot=k=>{const F=ALL[k],c=CL[F.type];if(c)pcs(F.H,c.A)};
 const kin=(F,k)=>{const C=pick(F);return C&&C.kin[k[0]]||k};
 // the ways at speed throw the whole body: leaps, somersaults, rolls, a spin over the road (R.fling in tfrig.py). Everything in it moves as one, so no part can meet
 // another; where he is in the game stays as it was. F.fly: how high the leap has him just then (hop: from, to, height), F.fli: thrown at all
-const QI=new Q4(),fling=(F,root,s)=>{const C=pick(F);F.fly=0;if(!C||!C.F){F.fli=false;return}smp(C.F,F.P.K*C.n,_p,_q);if(F.tcW>0){/* struck in the middle of it: he falls the way the blow has it */const w=1-F.tcW;_q.slerp(QI,1-w);_p.multiplyScalar(w)}F.fli=_q.w*_q.w<.9995||_p.y>.05;const a=C.hop;if(a&&F.P.K>a[0]&&F.P.K<a[1]){const t=(F.P.K-a[0])/(a[1]-a[0]);F.fly=4*a[2]*t*(1-t)*s}if(!F.fli)return;root.position.add(_p.multiplyScalar(s).applyQuaternion(root.quaternion));root.quaternion.multiply(_q)};
+const QI=new Q4(),fling=(F,root,s)=>{const C=pick(F);F.fly=0;if(!C||!C.F){F.fli=false;return}smp(C.F,F.P.K*C.n,_p,_q);if(F.tcW>0){/* struck in the middle of it: he falls the way the blow has it */const w=1-F.tcW;_q.slerp(QI,1-w);_p.multiplyScalar(w)}F.fli=_q.w*_q.w<.9995||_p.y>.05;const a=C.hop;if(a&&F.P.K>a[0]&&F.P.K<a[1]){const t=(F.P.K-a[0])/(a[1]-a[0]);F.fly=4*a[2]*t*(1-t)*s}if(!F.fli)return;
+  if(C.up){/* in the air by the game's own height: should the road come sooner than the clip has it, he stays above it */const x=F.P.K*C.n,i=Math.min(C.n-1,x|0);_p.y=Math.max(_p.y,_p.y+lerp(C.up[i],C.up[i+1],x-i)-Math.max(0,F.P.pos.y-(F.P.gy??F.P.pos.y))/s)}
+  root.position.add(_p.multiplyScalar(s).applyQuaternion(root.quaternion));root.quaternion.multiply(_q)};
 // size of the inner robot pieces: they stay small only as long as the closed panels hide them
 const sz=(C,k,u)=>{const T=C.rev[k]||C.rev[k.replace(/-?1$/,'')];if(!T)return 1;return Math.max(.001,trk(T,u,_o)[0])};
 const pick=F=>{const P=F.P,c=CL[F.type];return c&&P.K>0&&P.K<1&&!P.tfa?c[F.tfc]||c.A:null};
@@ -140,33 +142,46 @@ CL.mixer={A:load({type:'mixer',dur:2.8,names:[...MIX_PN,...['TL','KL','EL','AL',
 // how long one change takes: calm = the clip's own time, in a fight or on the move as quick as ever; chosen when the change starts
 const dur=F=>{const P=F.P,c=CL[F.type];if(!c||P.tfa)return F.S.tf;if(P.K<=0||P.K>=1||F.tcM!==P.mode){F.tcM=P.mode;const up=P.mode==='robot',v=up?Math.hypot(P.vel.x,P.vel.z):Math.abs(P.carSpd||0),w=c[F.tfc];
     F.tcD=w&&w.of?w.dur*F.S.tf:v<6&&(G.free||!opponentsOf(F).some(O=>O.P.hp>0&&O.P.pos.distanceTo(P.pos)<40))?c.A.dur*(up?1:.8):F.S.tf}return P.state==='move'||P.state==='guard'||P.state==='win'?F.tcD:Math.min(F.tcD,.7)};// struck in the middle of it: he closes up at once
+// time till the ground, as he flies now
+const fall=P=>{const h=Math.max(0,P.pos.y-(P.gy??P.pos.y));return(P.vy+Math.sqrt(P.vy*P.vy-2*GRAV*h))/-GRAV};
+// B, and E off a car at speed: he runs on as he lands
+const runs=F=>F.tfc==='B'||F.tfc==='E'&&F.tfR;
 // which way he changes, chosen as it starts (moves.py): out of the car at speed he runs on (B) or, with nobody at the stick, brakes sliding (C); from a run into
-// the car he throws himself forward (D); everything else is the calm way (A). The robot page shows A only: nobody moves there
+// the car he throws himself forward (D); in the air he opens (E) or shuts (F) as he flies and lands as what he has become; everything else is the calm way (A). The robot page shows A only: nobody moves there
 const start=(F,held)=>{const P=F.P,c=CL[F.type];if(!c)return;if(!c.B){F.tfc='A';return}if(P.K>.02&&P.K<.98)return;const up=P.mode==='robot',v=Math.abs(up?P.carSpd||0:Math.hypot(P.vel.x,P.vel.z));
   F.tfV=v;P.roT=0;
-  F.tfc=P.pos.y>(P.gy||0)+.6||P.wet||P.conc>0?'A':up?v>F.S.run*.42?held?'B':'C':'A':v>F.S.run*.42?'D':'A';if(!c[F.tfc])F.tfc='A'};
+  const air=F.tfJ||P.wasAir&&P.pos.y>(P.gy||0)+.6||P.vy>5;F.tcA=false;F.tfR=held&&v>F.S.run*.42;
+  F.tfc=P.wet||P.conc>0?'A':air?up?'E':'F':up?v>F.S.run*.42?held?'B':'C':'A':v>F.S.run*.42?'D':'A';if(!c[F.tfc])F.tfc='A';
+  if(/[EF]/.test(F.tfc)&&!F.tfJ&&P.vy>-40){/* pressed late in the jump: a last push, just enough to come round before the road is there */const t=c[F.tfc].air,h=Math.max(0,P.pos.y-(P.gy||0));if(fall(P)<t){P.vy=-GRAV*t/2-h/t;P.airTop=P.pos.y}}};
 // the last part of it runs out slowly (going up) or gets under way slowly (going down): he comes to rest in his stand instead of stopping dead
-const pace=F=>{const P=F.P,c=CL[F.type];return c&&!P.tfa&&P.state==='move'&&!/[BD]/.test(F.tfc)?1-(F.tcD>F.S.tf?.5:.3)*ss(.82,.97,P.K):1};
+const pace=F=>{const P=F.P,c=CL[F.type],C=c&&c[F.tfc];
+  if(C&&C.land&&(F.tfc==='E')===(P.mode==='robot')&&!P.tfa&&P.wasAir&&P.state==='move'&&P.K>0&&P.K<1){/* in the air the change keeps step with the fall: he is ready to land just as the road comes */const l=P.mode==='robot'?C.land-P.K:P.K-C.land;return l<=.005?.35:clamp(l/Math.max(.05,fall(P))*F.tcD,.6,1.9)}
+  if(F.tfc==='E'&&P.mode==='robot'&&!P.tfa&&P.state==='move'&&P.K>C.land-.05&&P.K<1)return runs(F)?.75:F.H.MIX?.75:.5;/* down: the weight sinks in before he rises */
+  return c&&!P.tfa&&P.state==='move'&&!/[BDF]/.test(F.tfc)&&!runs(F)?1-(F.tcD>F.S.tf?.5:.3)*ss(.82,.97,P.K):1};
 // with hands and feet on the ground he does not slide about; the full pace is back as he comes up. Running out of the car he never loses it
-const grip=F=>{const P=F.P;return CL[F.type]&&P.K<.85&&!P.tfa&&!P.wasAir&&F.tfc!=='B'?.1+.9*ss(.58,.85,P.K):1};
+const grip=F=>{const P=F.P;return CL[F.type]&&P.K<.85&&!P.tfa&&!P.wasAir&&!runs(F)?.1+.9*ss(.58,.85,P.K):1};
 // C: he slides, losing his speed evenly until he comes up; what is left of it from one picture to the next (0: walks and stands as always)
 const skid=F=>{const P=F.P;if(F.tfc!=='C'||P.mode!=='robot'||P.K<=0||P.K>=.72||P.tfa||P.state!=='move'){F.skK=0;return 0}const f=k=>1.03-k/.72,a=f(F.skK||0),b=f(P.K);F.skK=P.K;return clamp(b/a,.5,1)};
 // B: he keeps the car's speed through the leap and runs out of it by himself, whatever the stick does; the speed he goes at (0: walks as always)
-const carry=(F,dt)=>{const P=F.P,r=F.S.run;if(F.tfc!=='B'||P.mode!=='robot'||P.tfa||P.state!=='move'||P.wet||P.legLost||P.K<=0||!CL[F.type])return 0;if(P.K>=1){P.roT=Math.max(0,(P.roT||0)-dt);return P.roT>0?r:0}P.roT=.45;return r*lerp(clamp(F.tfV/r,1,1.4),1,ss(.45,.84,P.K))};
+const carry=(F,dt)=>{const P=F.P,r=F.S.run;if(!runs(F)||P.mode!=='robot'||P.tfa||P.state!=='move'||P.wet||P.legLost||P.K<=0||!CL[F.type])return 0;if(P.K>=1){P.roT=Math.max(0,(P.roT||0)-dt);return P.roT>0?r:0}P.roT=.45;return r*lerp(clamp(F.tfV/r,1,1.4),1,ss(.45,.84,P.K))};
 // D: the car that comes down is already driving; it does so for a moment without the pedal too
-const dash=(F,dt)=>{const P=F.P;if(F.tfc!=='D'||P.mode!=='car'||P.tfa||P.state!=='move'||P.wet||P.K>=1||!CL[F.type])return 0;if(P.K<=0){P.roT=Math.max(0,(P.roT||0)-dt);if(!P.roT)return 0}else P.roT=.45;return F.S.carMax*.72};
+const dash=(F,dt)=>{const P=F.P;if(!(F.tfc==='D'||F.tfc==='F'&&F.tfV>F.S.run*.42)||P.mode!=='car'||P.tfa||P.state!=='move'||P.wet||P.K>=1||!CL[F.type])return 0;if(P.K<=0){P.roT=Math.max(0,(P.roT||0)-dt);if(!P.roT)return 0}else P.roT=.45;return F.S.carMax*.72};
+// the car's jump (the jump button at the wheel): he kicks himself off the road, just as high as the change needs to be ready for the ground again
+const leap=F=>{const P=F.P,C=pick(F);if(P.K<=0&&P.mode==='robot')return;if(!C||!C.sky||P.mode!=='robot'||P.state!=='move'||P.wasAir){F.tfJ=0;return}if(P.K<C.sky)return;F.tfJ=0;P.vy=-GRAV*(C.land-C.sky)*F.tcD/2;P.wasAir=true;P.airTop=P.pos.y;sfx.jump();BLOW.off(F,F.H,F.H.MIX?1.7:1.1)};
 // hands and feet that slide over the road at speed throw sparks and dust
 function slide(F,H,C,u){const P=F.P,v=Math.hypot(P.vel.x,P.vel.z);if(v<7||P.wasAir||!C.drag||!(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<45))return;
   for(const [b,s,a,e] of C.drag){if(u<a||u>e||Math.random()>.55)continue;v0.setFromMatrixPosition(H.bn[b][s].matrixWorld);const y=(P.gy||P.pos.y)+.08,f=1/v;if(b==='hand'||Math.random()<.5)fxSparks(v0.x,y,v0.z,-P.vel.x*f*.8,.32,-P.vel.z*f*.8,b==='hand'?5:3,4+v*.22,.45,.028,P.vel.x*.45,P.vel.z*.45);if(Math.random()<.35)puff(v0.x,y+.1,v0.z,1,2.5,.6)}}
 // the leaps: off the road, down on both feet, down on the nose of the car, down on its tail. The road takes the weight: dust, chips and, where metal meets it, sparks
 const thud=(F,w,f,n)=>{noise(.12+.16*w,.42*w,n||620);tone(f,.12+.14*w,'square',.1*w,30);if(F.isPlayer)shake=Math.max(shake,.16+.26*w)};
 const axle=(F,z)=>{const P=F.P,s=F.H.HSC,f=fwd(F);return v0.set(P.pos.x+f.x*z*s,(P.gy||P.pos.y)+.06,P.pos.z+f.z*z*s)};
-const BLOW={up(F,H,w){const y=F.P.gy||F.P.pos.y;for(const s of[1,-1]){v0.setFromMatrixPosition(H.bn.ft[s].matrixWorld);fxDust(v0.x,y+.05,v0.z,1.9*w,.7);fxStones(v0.x,y,v0.z,3*w,5,.08)}thud(F,.45*w,84,900)},
+const BLOW={off(F,H,w){const P=F.P;for(const z of[2,-1.8]){const p=axle(F,z);fxDust(p.x,p.y,p.z,2.2*w,.75);fxStones(p.x,p.y,p.z,6*w,7,.1);fxSparks(p.x,p.y,p.z,0,.4,0,9*w,9,.6,.028,P.vel.x*.4,P.vel.z*.4)}thud(F,.7*w,72,800)},
+  up(F,H,w){const y=F.P.gy||F.P.pos.y;for(const s of[1,-1]){v0.setFromMatrixPosition(H.bn.ft[s].matrixWorld);fxDust(v0.x,y+.05,v0.z,1.9*w,.7);fxStones(v0.x,y,v0.z,3*w,5,.08)}thud(F,.45*w,84,900)},
   dn(F,H,w){const P=F.P,y=P.gy||P.pos.y;for(const s of[1,-1]){v0.setFromMatrixPosition(H.bn.ft[s].matrixWorld);fxDust(v0.x,y+.05,v0.z,2.7*w,.8);fxStones(v0.x,y,v0.z,7*w,7,.11);fxSparks(v0.x,y+.1,v0.z,P.vel.x*.02,.4,P.vel.z*.02,10*w,8,.8,.028,P.vel.x*.4,P.vel.z*.4)}thud(F,w,58)},
   nose(F,H,w){const P=F.P,f=fwd(F),p=axle(F,2);fxSparks(p.x,p.y,p.z,-f.x*.6,.4,-f.z*.6,34*w,13,.55,.03,P.vel.x*.5,P.vel.z*.5);fxDust(p.x,p.y,p.z,2.4*w,.75);fxStones(p.x,p.y,p.z,6*w,7,.09);thud(F,.9*w,66)},
   tail(F,H,w){const P=F.P,p=axle(F,-1.8);fxSparks(p.x,p.y,p.z,0,.35,0,14*w,9,.7,.028,P.vel.x*.5,P.vel.z*.5);fxDust(p.x,p.y,p.z,2*w,.7);thud(F,.6*w,74)}};
 // what is heard and seen when a hand, a foot or a panel comes home
-function fx(F,H,C,u){slide(F,H,C,u);const a=F.prevK,P=F.P;if(C.cyc!==undefined&&a<C.live[0]&&u>=C.live[0]&&u-a<.2)P.cyc=C.cyc;/* he goes on running on the foot that is just coming down */if(a==null||a===u||Math.abs(u-a)>.2||P.hp<=0)return;const up=u>a,near=F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30;if(!near)return;
+function fx(F,H,C,u){slide(F,H,C,u);const a=F.prevK,P=F.P;if(C.cyc!==undefined&&a<C.live[0]&&u>=C.live[0]&&u-a<.2)P.cyc=C.cyc;/* he goes on running on the foot that is just coming down */const near=F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30,air0=F.tcA;F.tcA=P.wasAir;if(near&&C.hit&&air0&&!P.wasAir&&P.hp>0&&u>0&&u<1)BLOW[C.hit[0]](F,H,C.hit[1]);/* the landing itself, whenever it comes */
+  if(a==null||a===u||Math.abs(u-a)>.2||P.hp<=0)return;const up=u>a;if(!near)return;
   for(const m of C.fx){if(up?!(a<m[0]&&u>=m[0]):!(a>=m[0]&&u<m[0]))continue;if(BLOW[m[1]]){if(!P.wasAir)BLOW[m[1]](F,H,m[3]);continue}
     if(!m[1]){noise(.07,.22*m[2],2600);tone(210,.07,'square',.05*m[2],120);continue}
     if(!up){if(m[2])noise(.08,.16,1500);continue}if(P.wasAir)continue;const w=m[3];
@@ -178,9 +193,14 @@ const more=(g,o)=>{const A=CL[g].A;for(const k in o)if(TFDATA[g][k])CL[g][k]=loa
 more('speed',{B:{dur:1.4,live:[.80,.97],cyc:.90,hop:[.355,.72,2.3],drag:[['hand',1,.24,.33],['hand',-1,.24,.33]],fx:[[.265,'hand',1,.7],[.275,'hand',-1,.7],[.355,'up',0,.8],[.47,0,.5],[.57,0,.5],[.72,'dn',0,1]]},
   C:{dur:1.5,live:[.82,1],drag:[['hand',1,.27,.66],['ft',-1,.38,.74],['ft',1,.36,.68]],fx:[[.27,'hand',1,.6],[.305,'hand',-1,.6],[.385,'ft',-1,.8],[.5,0,.5],[.57,0,.5],[.785,'ft',1,.8]]},
   D:{dur:1.2,live:[.80,1],hop:[.335,.80,2.9],drag:[],fx:[[.80,'up',0,1],[.62,0,.5],[.5,0,.5],[.335,'nose',0,1],[.17,'tail',0,1]]}});
-for(const g of['g1','g2','g3','g4','g5']){const m=g==='g2'||g==='g4'?-1:1;more(g,{B:{dur:1.3,live:[.80,.97],cyc:m>0?.90:.40,hop:[.235,.695,2.5],drag:[['hand',m,.70,.78]],fx:[[.235,'tail',0,.9],[.36,0,.5],[.5,0,.5],[.56,0,.5],[.695,'dn',0,1],[.71,'hand',m,.7]]},
+const TL={speed:1.4,g1:1.38,g2:1.3,g3:1.36,g4:1.34,g5:1.42};// how long it takes altogether; the jumps are all about as high
+const EFX={live:[.86,1],land:.72,sky:.04,hit:['dn',1.15]},FFX={live:[.87,1],land:.29,drag:[],hit:['nose',1.1]};
+more('speed',{E:{dur:TL.speed/STATS.speed.tf,air:.86,...EFX,drag:[['hand',1,.755,.835],['ft',1,.73,.84],['ft',-1,.73,.84]],fx:[[.2,0,.5],[.36,0,.5],[.5,0,.5],[.61,0,.5],[.765,'hand',1,1]]},F:{dur:.9,air:.80,...FFX,fx:[[.72,0,.5],[.55,0,.5],[.45,0,.5],[.17,'tail',0,1]]}});
+for(const g of['g1','g2','g3','g4','g5']){const m=g==='g2'||g==='g4'?-1:1;more(g,{E:{dur:TL[g]/STATS[g].tf,air:.80,...EFX,drag:[['hand',1,.765,.835],['hand',-1,.765,.835],['ft',1,.74,.84],['ft',-1,.74,.84]],fx:[[.22,0,.5],[.38,0,.5],[.5,0,.5],[.6,0,.5],[.768,'hand',m,.8],[.785,'hand',-m,.8]]},F:{dur:1.1/STATS[g].tf,air:.76,...FFX,fx:[[.7,0,.5],[.55,0,.5],[.45,0,.5],[.165,'tail',0,1]]},
+  B:{dur:1.3,live:[.80,.97],cyc:m>0?.90:.40,hop:[.235,.695,2.5],drag:[['hand',m,.70,.78]],fx:[[.235,'tail',0,.9],[.36,0,.5],[.5,0,.5],[.56,0,.5],[.695,'dn',0,1],[.71,'hand',m,.7]]},
   C:{dur:1.4,live:[.82,1],drag:[['hand',1,.25,.63],['hand',-1,.26,.65],['ft',1,.34,.65],['ft',-1,.34,.68]],fx:[[.25,'hand',1,.7],[.265,'hand',-1,.7],[.345,0,.7],[.5,0,.5],[.56,0,.5],[.755,'ft',m,.8],[.79,'ft',-m,.8]]},
   D:{dur:1.15,live:[.80,1],hop:[.33,.80,3.1],drag:[],fx:[[.80,'up',0,1],[.6,0,.5],[.48,0,.5],[.33,'nose',0,1],[.165,'tail',0,1]]}})}
-more('mixer',{B:{dur:1.35,live:[.905,.995],cyc:.15,hop:[.475,.70,1.45],drag:[['hand',1,.26,.45],['hand',-1,.27,.45]],fx:[[.262,'hand',1,1.2],[.282,'hand',-1,1.2],[.475,'up',0,1.5],[.57,0,.5],[.70,'dn',0,1.7]]},
+more('mixer',{E:{dur:1.2,air:.70,live:[.90,1],land:.70,sky:.33,hit:['dn',1.8],drag:[],fx:[[.262,'hand',1,1.3],[.282,'hand',-1,1.3],[.45,0,.6],[.57,0,.5],[.64,0,.7],[.76,0,.9]]},F:{dur:.73,air:.78,live:[.90,1],land:.35,drag:[],hit:['nose',1.8],fx:[[.72,0,.6],[.6,0,.6],[.5,0,.5],[.18,'tail',0,1.7]]},
+  B:{dur:1.35,live:[.905,.995],cyc:.15,hop:[.475,.70,1.45],drag:[['hand',1,.26,.45],['hand',-1,.27,.45]],fx:[[.262,'hand',1,1.2],[.282,'hand',-1,1.2],[.475,'up',0,1.5],[.57,0,.5],[.70,'dn',0,1.7]]},
   C:{dur:1.45,live:[.90,1],drag:[['hand',1,.26,.52],['hand',-1,.27,.52],['ft',1,.43,.75],['ft',-1,.5,.71]],fx:CL.mixer.A.fx},D:{dur:1.2,live:[.84,1],hop:[.35,.80,2],drag:[],fx:[[.80,'up',0,1.5],[.6,0,.6],[.35,'nose',0,1.6],[.18,'tail',0,1.6]]}});
-return{fling,start,carry,dash,dur,pace,grip,skid,fx,sync,CL,pick,own,prep,body,panel,pieces,boot,build,linksOff,kin,sz,rel}})();
+return{fling,start,carry,dash,leap,dur,pace,grip,skid,fx,sync,CL,pick,own,prep,body,panel,pieces,boot,build,linksOff,kin,sz,rel}})();

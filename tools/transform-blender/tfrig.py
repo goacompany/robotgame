@@ -101,12 +101,13 @@ class Rig:
             p['own'] = [float(k[1] * s), float(k[2]), float(k[3])]; p['ownw'] = float(k[4]); p['ownp'] = [float(d[0] * s), float(d[1]), float(d[2])]
             for q in ('own', 'ownw', 'ownp'): p.keyframe_insert(f'["{q}"]', frame=k[0] * FR)
 
-    def fling(self, keys, air=(), on=(0, 1), com=()):
+    def fling(self, keys, air=(), on=(0, 1), com=(), sky=None):
         """the whole body thrown about its middle, as one piece, so nothing in it can meet: (u, forward, round to the left, over to the left) in degrees; air: (from, to, height)
-        it flies there, elsewhere between `on` it lies on the road with whatever is lowest (fling.py); com: (u, height of the middle over the road) where that is given by hand"""
+        it flies there, elsewhere between `on` it lies on the road with whatever is lowest (fling.py); com: (u, height of the middle over the road) where that is given by hand;
+        sky: (from, to), the game itself has him up there, no height of the clip's own"""
         e = self.fl = self.empty('fling'); e.rotation_mode = 'ZXY'
         for k in keys: e.rotation_euler = [x * DG for x in (*k[1:4], 0, 0)[:3]]; e.keyframe_insert('rotation_euler', frame=k[0] * FR)
-        smooth(e); self.fli = dict(air=[list(a) for a in air], on=list(on), com=[list(c) for c in com])
+        smooth(e); self.fli = dict(air=[list(a) for a in air], on=list(on), com=[list(c) for c in com], **({'sky': list(sky)} if sky else {}))
 
     def flown(self, fr):
         """middle of the body and its turn at these frames"""

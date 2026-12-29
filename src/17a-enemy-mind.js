@@ -39,8 +39,9 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   const dx=Q.pos.x-P.pos.x,dz=Q.pos.z-P.pos.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,s=F.H.HSC,kd=aiKind(F),mv=P.state==='move',atk=/^atk[HS]$/.test(P.state);
   let foes=null;if(O.isPlayer){foes=FIGHTERS.filter(E=>E!==O&&E.P.hp>0&&E.H.root.visible&&E.P.pos.z<50000);if(foes.length<2)foes=null}
   a.ranged=!!foes&&kd==='ranged'&&!legArm(F)&&!(P.armLost>1);// a shooter leaves the blows to the others as long as there are any
-  if(P.mode==='car'){i.x=ux;i.z=uz;i.mag=1;i.boost=d>34;if(d<(kd==='mixer'?22:27)&&P.K<.05)i.t=1;return}
-  if(d>(F.isPlayer?26:52)&&mv&&Math.random()<dt*(F.isPlayer?1:.6)){i.t=1;return}
+  if(P.mode==='car'){i.x=ux;i.z=uz;i.mag=1;i.boost=d>34;if(d<(kd==='mixer'?22:27)&&P.K<.05){if(d>11&&Math.random()<.4)i.j=1;else i.t=1}/* now and then he leaps out of the car */return}
+  if(d>(F.isPlayer?26:52)&&mv&&Math.random()<dt*(F.isPlayer?1:.6)){if(Math.random()<.4){i.j=1;a.jtT=time+.12+Math.random()*.15}else i.t=1;return}/* or jumps and shuts in the air */
+  if(a.jtT&&time>a.jtT){a.jtT=0;if(P.wasAir&&P.K>=1&&P.state==='move'){i.t=1;return}}
   const reach=(kd==='mixer'?4.4:3.9)*s+(guardFront(F,O)?2*O.H.HSC:0),armed=!(P.armLost>1),kick=kickOnly(F),guns=kd!=='mixer'&&armed&&!legArm(F),see=aiSight(F,O,d,ux,uz,foes),
     down=/^down|^getup|^held/.test(Q.state),weak=/^hurt|^stun/.test(Q.state)||Q.conc>0,qAtk=/^atk|^dash|^ultAtk/.test(Q.state),
     turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,hold=O.isPlayer&&Q.state==='atkG';

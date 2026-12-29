@@ -85,6 +85,8 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
 function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=G.state==='fight'&&P.hp>0;const v0=P.carSpd;
   if(P.conc>0){P.conc-=dt;live=false;P.carSpd=0;if(P.conc<=0){P.conc=0;P.inv=.5;crustBurst(F)}}
   let boost=false;const wetK=P.wet?.45:1;
+  // the jump button at the wheel: he leaps out of the car, the change opens in the air (clip E, 19a3)
+  if(live&&inp.j&&!P.wasAir&&!P.wet&&P.K<.05&&P.state==='move'&&!(CHUGO_CAR_ONLY&&F.type==='speed')&&enUse(F,3)){F.tfJ=1;toggleTf(F);return}
   // driving burns energy (more with the booster); an empty tank leaves the car coasting
   if(F.isPlayer&&G.free){const sp=Math.abs(P.carSpd)/S.carMax;P.en=Math.max(0,(P.en??100)-dt*(.06+.24*sp)*(inp.boost?1.8:1));if(P.en<=0){enFlash();if(P.K<.1&&P.state==='move'){toggleTf(F);return}}}/* empty tank: the car turns straight back into a robot */
   if(inp.carCtl){// player: racing-game controls - gas/brake-reverse pedals and left/right steering
@@ -184,7 +186,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(P.state==='held'){hldHeld(F,
   // showroom car: a kerb up to 1.15 m high (the doubled-up road decks with their plates and plaza steps) is driven onto as soon as the bumper reaches it; gentle slopes stay as they were
   if(P.mode==='car'&&P.pos.x>20000&&!P.wasAir){const fp=footprint(F);if(fp){const c=Math.cos(P.face),sn=Math.sin(P.face),y=P.pos.y+.35;for(const [lx,lz] of fp.c){const t=colTopAt(P.pos.x+lx*c+lz*sn,P.pos.z-lx*sn+lz*c,y,fp.r/.6);if(t>gy+.25)gy=t}}}
   if(P.pos.y<=gy||(!P.wasAir&&P.vy<=0&&P.pos.y-gy<(F.stair&&F.stair.w>0?1.3:go?LDG:.6))){if(P.wasAir&&P.vy<-10){sfx.land();puff(P.pos.x,gy+.2,P.pos.z,8,5)}
-    if(P.wasAir&&P.mode==='robot'&&P.hp>0&&P.state==='move'&&(P.airTop??gy)-gy>5.5*s&&!(P.climbW>0)){const hv=F.kit==='mixer',hero=F.H.type==='speed';P.landD=P.landT=hero?.75:hv?.7:.55;P.vel.x*=.15;P.vel.z*=.15;
+    if(P.wasAir&&P.mode==='robot'&&P.hp>0&&P.state==='move'&&!(P.K<1)&&(P.airTop??gy)-gy>5.5*s&&!(P.climbW>0)){const hv=F.kit==='mixer',hero=F.H.type==='speed';P.landD=P.landT=hero?.75:hv?.7:.55;P.vel.x*=.15;P.vel.z*=.15;
       puff(P.pos.x,gy+.2,P.pos.z,hv?22:14,hv?11:8,hv?1.8:1.3);if(hv){sfx.slam();burst(P.pos.x,gy+.3,P.pos.z,10,7,1);fxStones(P.pos.x,gy,P.pos.z,10,8,.13)}if(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30)shake=Math.max(shake,hv?.55:.35)}
     P.pos.y=gy;P.vy=0;P.wasAir=false;P.airTop=gy}else{P.wasAir=true;P.airTop=Math.max(P.airTop??P.pos.y,P.pos.y)}
   if(P.landT>0){P.landT=Math.max(0,P.landT-dt);const u=1-P.landT/P.landD,k=Math.pow(u<.6?.08:Math.max(1e-3,ss(.6,1,u)),dt*60);P.vel.x*=k;P.vel.z*=k}
@@ -205,7 +207,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(P.state==='held'){hldHeld(F,
   // walls: pushing against one only stops him (he slides along it). Up to CLH.hop above the ground he hops on by himself; anything higher takes a
   // press of the jump button: that arms the climb until he lands, and while he then pushes squarely at a wall he pulls himself over its edge or
   // goes up it hand over hand. Letting go of the stick drops him, pushing again takes hold again. The side of a train is caught without it.
-  {const inp=F.inp,m=inp.mag||0,okc=P.mode==='robot'&&P.hp>0&&(P.state==='move'||P.state==='air'||P.state==='jump'||P.state===undefined),cpu=!F.isPlayer||CB.on&&CB.mov;P.climb=false;if(m<=.3)P.hopN=0;/* a hop that got him nowhere is not tried again before he lets go of the stick or walks on */
+  {const inp=F.inp,m=inp.mag||0,okc=P.mode==='robot'&&!(P.K<.9)&&P.hp>0&&(P.state==='move'||P.state==='air'||P.state==='jump'||P.state===undefined),cpu=!F.isPlayer||CB.on&&CB.mov;P.climb=false;if(m<=.3)P.hopN=0;/* a hop that got him nowhere is not tried again before he lets go of the stick or walks on */
     if(!okc)P.climbW=P.mant=0;if(!okc||!P.wasAir){P.arm=false;P.wc=0}else if(inp.j)P.arm=true;let blk=false;
     if(okc&&m>.3&&!pushed){const hx=inp.x/m,hz=inp.z/m,g0=P.gy||0,cs=P.wasAir&&!(P.climbW>0)?CLH.start:P.climbW>0?.35:CLH.start,C=FP?climbFP(P,FP,hx,hz,sk,cs,g0+CLH.hop):climbCol(P.pos,1.1*s,hx,hz,sk,cs,g0+CLH.hop);
       if(C){const up=C.h-P.pos.y,hold=P.pos.y>55&&TR.A.some(q=>q.B.includes(C.c)),arm=P.wasAir&&(P.arm&&!(cpu&&C.h-g0>CLH.cpu)||hold);
@@ -228,7 +230,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(P.state==='held'){hldHeld(F,
   if(F.isPlayer&&F.type!=='speed'&&F.bh!==!!P.blade){F.bh=!!P.blade;$('bB').classList.toggle('on2',F.bh)}
   F.H.BLD.c=appr(F.H.BLD.c,(P.blade&&!(F.type==='speed'&&F.H.CAN.c>0)&&P.mode==='robot'&&P.K>.97&&!['ult','down','getup','stun'].includes(P.state)&&!(P.climbW>0))?1:0,dt*4.5);
   F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97&&!(F.H.BLD.c>0))?1:0,dt*(F.type==='speed'?P.gun?CGUN.open:4:P.state==='ult'?5:3.2));
-  if(P.mode==='robot'||F.H.CAN.c<.03)P.K=appr(P.K,P.mode==='robot'?1:0,dt/TFCX.dur(F)*TFCX.pace(F));
+  if(F.tfJ)TFCX.leap(F);if(P.mode==='robot'||F.H.CAN.c<.03)P.K=appr(P.K,P.mode==='robot'?1:0,dt/TFCX.dur(F)*TFCX.pace(F));
   P.comboT-=dt;P.lag=P.lag>P.hp?Math.max(P.hp,P.lag-dt*(P.comboT>0?60:420)):P.hp}
 function update(dt){
   const PL=FIGHTERS[0];
