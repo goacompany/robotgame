@@ -30,10 +30,10 @@ BODY = dict(
     speed=dict(dur=9.6, br=3, w=[(0, 1), (3.4, 1), (4.9, .7), (8.2, .7)], look=[(0, 0, .03), (2.6, 0, .03), (3.6, .05, .03), (5.4, .05, .03), (6.4, -.05, .03), (8.4, -.05, .03)],
                fR=(.38, -.42, .18), fL=(.40, .46, .24), dip=.21, sway=(.06, .06), tilt=.03, fwd=-.08, yaw=.30, waist=(.02, .04), chest=(.0, .07), jut=.18, chin=.12, counter=.02, breath=.026, lift=.03, turn=.0, bend=.0,
                R=((.62, -.95, -.26), (-.02, -.45, .90)), L=((.55, -1, .20), (.05, -.75, .70)), swing=.03, ym=1.0),
-    # mass-production units: turned the other way, broad, both arms held off the body, the head low between the shoulders, tall on long legs
+    # mass-production units: turned the other way, broad, shoulders level, both arms hanging easily, the head low, tall on long legs
     g=dict(dur=8.4, br=3, w=[(0, 1), (2.9, 1), (4.1, .55), (7.4, .55)], look=[(0, 0, .04), (2.4, 0, .04), (3.3, -.05, .04), (4.8, -.05, .04), (5.7, .05, .04), (7.4, .05, .04)],
-           fR=(.46, .46, .30), fL=(.44, -.40, .18), dip=.20, sway=(-.03, -.03), tilt=-.05, fwd=-.04, yaw=-.32, waist=(.015, -.04), chest=(.20, -.07), jut=.24, chin=.14, counter=-.045, breath=.032, lift=.03, turn=.0, bend=.0,
-           R=((.85, -1, -.25), (-.04, -1, .62)), L=((.55, -1, -.12), (.04, -1, .44)), swing=.03, ym=1.0),
+           fR=(.46, .46, .30), fL=(.44, -.40, .18), dip=.20, sway=(-.03, -.03), tilt=-.015, fwd=-.04, yaw=-.32, waist=(.015, -.04), chest=(.10, -.06), jut=.24, chin=.14, counter=-.015, breath=.032, lift=.03, turn=.0, bend=.0,
+           R=((.45, -1, -.05), (-.02, -1, .45)), L=((.45, -1, -.12), (.02, -1, .42)), swing=.03, ym=1.0),
     # Slabshot: the same bearing on a heavy body, planted on wide legs, the shoulders with the wheels held out, heavy forearms hanging. His knees and ankles leave
     # little room (src/19: soles), so the legs stay near straight
     mixer=dict(knee=.0, dur=11.0, br=3, w=[(0, 1), (3.8, 1), (5.8, .55), (9.2, .55)], look=[(0, 0, .04), (3.0, 0, .04), (4.4, .05, .04), (6.4, .05, .04), (7.6, -.05, .03), (9.8, -.05, .03)],
