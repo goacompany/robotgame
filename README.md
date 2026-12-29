@@ -250,6 +250,7 @@ Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by a
 - V434: Chugo is called 글래디온 (Gladion) in the game; the code still says `speed`. One set of figures for each robot (`STATS`: strength, damage, speeds), the same for the player and an enemy and for one, two or three enemies; `balSet` no longer changes strength or damage. The robot page shows four bars.
 - V435: Slabshot is a mid-boss (2000 strength, 120 damage), the mass robots are about a tenth stronger.
 - V436: the mass robots' `idle` is calmer: shoulders level, both arms hang (`living.py`, `g`); `stance.json` and their changes A, C, E, F baked to it.
+- V437: the mass robots' change from a jump into the car (clip F) is a forward roll instead of a cartwheel: a dive, a tight ball once round, the car down on its nose. `tools/tow-blender`: the car of a tow-truck robot, model only, not in the game.
 In the flat cuts the leading blade goes high and the other low (`TWIN_ARM`). `SMV[..].w` shifts the moment a blow counts to when the blades are really there. What dies of a cut (`bisect`) is copied as it stands, stays whole until both blades have passed, then
 falls into three pieces: across chest and waist, or (from above) down through both shoulders. Every cut material has two clipping planes, so there is one kind of shader (warmed up in `fxVariants`).
 
