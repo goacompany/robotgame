@@ -10,12 +10,12 @@ const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const canFs=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)&&(document.fullscreenEnabled!==false||document.webkitFullscreenEnabled===true);
 const lockLand=()=>{try{const o=screen.orientation.lock('landscape');if(o&&o.catch)o.catch(()=>{})}catch(_){}};
 let fsT=-1e9;/* one request at a time: a second one would be refused */
-function goFull(){if(performance.now()-fsT<500)return;fsT=performance.now();if(fsEl()){lockLand();return}const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f){lockLand();return}
-  try{const r=f.call(el);if(r&&r.then)r.then(lockLand).catch(lockLand);else lockLand()}catch(_){lockLand()}}
+function goFull(){if(performance.now()-fsT<300)return;fsT=performance.now();if(fsEl()){lockLand();return}const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f){lockLand();return}
+  try{const r=f.call(el);if(r&&r.then)r.then(lockLand).catch(()=>{fsT=-1e9;lockLand()});else lockLand()}catch(_){lockLand()}}
 function fsState(){document.body.classList.toggle('isfs',!!fsEl());document.body.classList.toggle('nofs',!canFs);setTimeout(layout,150)}
 document.addEventListener('fullscreenchange',fsState);document.addEventListener('webkitfullscreenchange',fsState);fsState();lockLand();/* an installed page may turn at once */
 let fsTry=0;['pointerup','click','keydown'].forEach(t=>document.addEventListener(t,()=>{/* in the menu the click counts: turned any earlier, it would miss its button */if(t==='pointerup'&&!$('start').classList.contains('hide'))return;if(fsEl()||!canFs||fsTry>=4)return;fsTry++;goFull()},true));
-$('fs').addEventListener('pointerdown',e=>{e.stopPropagation();goFull()});
+/* at the click: a finger just put down does not yet allow a page to go fullscreen, and the refused try would hold up the next one */$('fs').addEventListener('click',()=>{fsT=-1e9;goFull()});
 let pick='speed';
 /*pick handled by menu*/
 let OPP='random',oppNow=null;

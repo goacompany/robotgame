@@ -11568,9 +11568,9 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
   const dx=P.pos.x-O.pos.x,dz=P.pos.z-O.pos.z,d=Math.hypot(dx,dz);
   if(!started&&PREV){const Q=PREV.P;
     // frame the whole robot by its real height (tall robots stay in view), zoomable, and keep it on the right of the screen
-    /* measured once, standing as a robot: the view stays where it is while he turns into a car and back */if(!PREV._h||(PREV._hn||0)<1&&Q.K>=1){PREV._hn=Q.K>=1?(PREV._hn||0)+dt:0;_pvB.setFromObject(PREV.H.root);PREV._h=clamp(_pvB.max.y-Q.pos.y,1.2,40)}
-    const h=PREV._h||4,asp=Math.max(.6,camera.aspect);want=h*1.75*PVZ.z/Math.min(1,asp*.75);
-    const off=want*.577*asp*.38;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+h*.5,Q.pos.z+Math.sin(camYawV)*off)}
+    /* measured once, standing as a robot: a car is low and long: as he turns into one, the view sinks to it (the floor rises on the screen) and steps closer */if(!PREV._h||(PREV._hn||0)<1&&Q.K>=1){PREV._hn=Q.K>=1?(PREV._hn||0)+dt:0;_pvB.setFromObject(PREV.H.root);PREV._h=clamp(_pvB.max.y-Q.pos.y,1.2,40)}
+    const h=PREV._h||4,asp=Math.max(.6,camera.aspect);ck=1-ease(clamp(Q.K,0,1));want=h*(1.75-.4*ck)*PVZ.z/Math.min(1,asp*.75);
+    const off=want*.577*asp*.38;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+h*lerp(.5,.13,ck),Q.pos.z+Math.sin(camYawV)*off)}
   else if(!started){camYaw+=dt*.12;camPitch=lerp(camPitch,.16,dt);want=12;camT.set(ARENA.x,3,ARENA.z)}
   else{dragT-=dt;if(G.squadBattle)balMid(dt,P,O,d,s);
     if(SET.auto&&dragT<=0&&!(P.climbW>0)&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;
@@ -11941,12 +11941,12 @@ const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const canFs=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)&&(document.fullscreenEnabled!==false||document.webkitFullscreenEnabled===true);
 const lockLand=()=>{try{const o=screen.orientation.lock('landscape');if(o&&o.catch)o.catch(()=>{})}catch(_){}};
 let fsT=-1e9;/* one request at a time: a second one would be refused */
-function goFull(){if(performance.now()-fsT<500)return;fsT=performance.now();if(fsEl()){lockLand();return}const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f){lockLand();return}
-  try{const r=f.call(el);if(r&&r.then)r.then(lockLand).catch(lockLand);else lockLand()}catch(_){lockLand()}}
+function goFull(){if(performance.now()-fsT<300)return;fsT=performance.now();if(fsEl()){lockLand();return}const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f){lockLand();return}
+  try{const r=f.call(el);if(r&&r.then)r.then(lockLand).catch(()=>{fsT=-1e9;lockLand()});else lockLand()}catch(_){lockLand()}}
 function fsState(){document.body.classList.toggle('isfs',!!fsEl());document.body.classList.toggle('nofs',!canFs);setTimeout(layout,150)}
 document.addEventListener('fullscreenchange',fsState);document.addEventListener('webkitfullscreenchange',fsState);fsState();lockLand();/* an installed page may turn at once */
 let fsTry=0;['pointerup','click','keydown'].forEach(t=>document.addEventListener(t,()=>{/* in the menu the click counts: turned any earlier, it would miss its button */if(t==='pointerup'&&!$('start').classList.contains('hide'))return;if(fsEl()||!canFs||fsTry>=4)return;fsTry++;goFull()},true));
-$('fs').addEventListener('pointerdown',e=>{e.stopPropagation();goFull()});
+/* at the click: a finger just put down does not yet allow a page to go fullscreen, and the refused try would hold up the next one */$('fs').addEventListener('click',()=>{fsT=-1e9;goFull()});
 let pick='speed';
 /*pick handled by menu*/
 let OPP='random',oppNow=null;

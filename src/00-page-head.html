@@ -25,7 +25,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1714;color:#fff;fon
 body.car #mode b{color:#7cc4ff}
 #spd{opacity:.85;display:none}
 body.car #spd{display:inline}
-#fs{right:calc(var(--sar) + 14px);top:12px;pointer-events:auto;font:700 16px sans-serif;color:#fff;background:#000a;border:1.5px solid #fff6;border-radius:20px;width:40px;height:34px}
+#fs{z-index:21;right:calc(var(--sar) + 14px);top:12px;pointer-events:auto;font:700 16px sans-serif;color:#fff;background:#000a;border:1.5px solid #fff6;border-radius:20px;width:40px;height:34px}
 body.isfs #fs,body.nofs #fs{display:none}
 #hud{left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:center;gap:10px;padding:8px calc(var(--sar) + 64px) 0 calc(var(--sal) + 14px);opacity:0;transition:opacity .3s}
 body.playing #hud{opacity:1}
@@ -259,7 +259,7 @@ const VS={q:[],on:true,t:0,el:i=>document.getElementById(i),name:k=>{const b=doc
     if(d.play==='fight'||b.id==='oppBtn')VS.page('mBattle');else if(b.id==='toRobot')VS.page('mRobot');else if(b.id==='toSet')VS.page('mSet');else if(b.classList.contains('back'))VS.page('mMain');
     else if(d.h)VS.bot(d.h);else if(d.enemies)one('#battleCount',b);else if(d.p)one('#cbPlace',b);else if(d.play){VS.full();VS.show(VS.pick,null,b.textContent)}else if(b.id==='battleStart'||b.id==='cbMovie'){VS.full();VS.show(VS.pick)}}};
 try{const k=localStorage.getItem('ruinBot');if(VSP[k])VS.pick=k}catch(e){}VS.bot(VS.pick);
-document.addEventListener('click',e=>{if(!VS.on)return;const b=e.target.closest&&e.target.closest('#start button');e.stopImmediatePropagation();if(b){VS.q.push([b]);VS.press(b)}},true);
+document.addEventListener('click',e=>{if(!VS.on)return;const b=e.target.closest&&e.target.closest('#start button');if(e.target.id==='fs')VS.full();e.stopImmediatePropagation();if(b){VS.q.push([b]);VS.press(b)}},true);
 document.addEventListener('input',e=>{if(VS.on&&e.target.dataset.k){VS.q.push([e.target,e.target.value]);const m=e.target.nextElementSibling;if(m)m.textContent=e.target.value+'%'}},true);
 // three.js comes from one of three places: whichever answers. The first to arrive stays
 const T3=new Promise(ok=>{let n=0;const t0=performance.now(),more=['https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js','https://unpkg.com/three@0.128.0/build/three.min.js','https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'],
