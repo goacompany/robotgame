@@ -106,14 +106,14 @@ document.querySelectorAll('#mSet [data-q]').forEach(b=>b.addEventListener('click
 $('resetSet').addEventListener('click',()=>{Object.assign(SET,SET_DEF);syncSet();applyVol();applyGfx();saveSet()});
 syncSet();applyGfx();
 
-const RINFO={speed:{car:'스포츠카',a1:'거리·상황에 맞는 콤보 (잽·훅·니킥·어퍼컷·돌려차기·다리걸기·날아차기) · 블레이드일 때는 베기 (양산기는 캐논 사격)',a2:'검 꺼내기 / 넣기 · 꺼낸 상태에서 공격1 = 검술 (베기·회전 베기·심장 찌르기·팔다리 찌르기·반으로 가르기)',ultN:'총',ult:'총 꺼내기 / 넣기 · 꺼낸 상태에서 공격1을 누르고 있으면 양팔 캐논 연사, 8발마다 폭발탄 · 달리면서도 발사'},
+const RINFO={speed:{car:'스포츠카',a1:'거리·상황에 맞는 콤보 (잽·훅·니킥·어퍼컷·돌려차기·다리걸기·날아차기) · 블레이드일 때는 베기 (포스는 캐논 사격)',a2:'검 꺼내기 / 넣기 · 꺼낸 상태에서 공격1 = 검술 (베기·회전 베기·심장 찌르기·팔다리 찌르기·반으로 가르기)',ultN:'총',ult:'총 꺼내기 / 넣기 · 꺼낸 상태에서 공격1을 누르고 있으면 양팔 캐논 연사, 8발마다 폭발탄 · 달리면서도 발사'},
   mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ultN:'대포',ult:'등 캐논 콘크리트 발사 · 게이지 없이 언제든, 버튼을 다시 누르면 이어서 발사 (맞으면 3초 굳음, 풀린 뒤 4초 동안은 다시 굳지 않음)'}};
 let PREV=null;
 function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b style="width:${Math.max(4,Math.min(100,v/max*100))}%"></b></i><em>${txt}</em></div>`}
 function renderStats(){$('rPic').src=VSL[pick]||'';
   const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.round(v*4.2)+' km/h';
   $('rStats').innerHTML='<div class="sk">'+S.role+'</div><div class="st">스탯</div>'+bar('체력',S.hp,2000,S.hp)+bar('공격력',S.atk,1.2,Math.round(S.atk*100))+bar('로봇 속도',S.run,29,kmh(S.run))+bar('차 속도',S.carMax,60,kmh(S.carMax))
-   +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div><div class="sk"><b>공격2</b>'+R.a2+'</div>'+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (양산기)</div>':'<div class="sk"><b>'+R.ultN+'</b>'+R.ult+'</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
+   +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div><div class="sk"><b>공격2</b>'+R.a2+'</div>'+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (포스)</div>':'<div class="sk"><b>'+R.ultN+'</b>'+R.ult+'</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
   $('curBot').textContent=S.name;syncBattleCount();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===pick))}
 // robot preview: a plain studio (grey floor disc, flat backdrop) far from the city, instead of the old city plaza
 const STU={x:45000,z:0,g:null,on:false,old:null};
@@ -123,12 +123,16 @@ function studioSet(on){if(STU.on===on)return;STU.on=on;
   if(STU.g)STU.g.visible=on;
   if(on){STU.old={bg:scene.background.getHex(),fog:scene.fog.color.getHex(),sky:skyDome.visible};scene.background.set(0x2a2d33);scene.fog.color.set(0x2a2d33);skyDome.visible=false}
   else if(STU.old){scene.background.set(STU.old.bg);scene.fog.color.set(STU.old.fog);skyDome.visible=STU.old.sky}}
-function menuPos(){studioSet(false);setArena(false);const [A,B]=FIGHTERS;A.H.root.visible=B.H.root.visible=true;resetFighter(A,ARENA.x+5,ARENA.z,-PI/2);resetFighter(B,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('car')}
+// the tow truck is looked at only: it cannot be chosen for a fight until its robot is made
+const TOWP={P:null,H:null};
+function towPrev(){assign();menuPos();for(const F of FIGHTERS){resetFighter(F,90000,90000,0);F.H.root.visible=false}const g=towShow();g.position.set(STU.x,.012,STU.z);g.rotation.y=-.8;g.visible=true;TOWP.P={pos:{x:STU.x,y:-1.15,z:STU.z},K:1,mode:'car'};TOWP.H={root:g};TOWP._h=5;TOWP._hn=1;/* the whole length of the truck in view */PREV=TOWP;studioSet(true);
+  $('rPic').src=VSL.tow||'';$('rStats').innerHTML='<div class="sk">견인차 · 로봇은 아직 만드는 중이라 자동차만 볼 수 있습니다.</div>';$('tfPrev').textContent='로봇 준비 중';$('tfPrev').disabled=true;document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h==='tow'))}
+function menuPos(){if(TOW_V)TOW_V.visible=false;$('tfPrev').disabled=false;studioSet(false);setArena(false);const [A,B]=FIGHTERS;A.H.root.visible=B.H.root.visible=true;resetFighter(A,ARENA.x+5,ARENA.z,-PI/2);resetFighter(B,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('car')}
 function setPrev(keep){assign();menuPos();const o=FIGHTERS[1];resetFighter(ALL[pick],STU.x,STU.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];studioSet(true);if(!keep){camYaw=camYawV=.35;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기'}
 function showM(id){['mMain','mBattle','mRobot','mSet'].forEach(k=>{const e=$(k);if(e)e.classList.toggle('hide',k!==id)});$('start').classList.toggle('prev',id==='mRobot');
   if(id==='mRobot'){boot3d(false);renderStats();setPrev();G.snapCam=true;/* the camera is there at once, instead of swinging over from the arena */GOV.prev=true;applyGfx()}else if(PREV){PREV=null;menuPos();GOV.prev=false;applyGfx()}}// one robot on an empty floor: drawn at full resolution, so its edges are smooth
-document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{pick=b.dataset.h;try{localStorage.setItem('ruinBot',pick)}catch(e){}renderStats();setPrev(true)}));
-$('tfPrev').addEventListener('click',()=>{initAudio();if(!PREV||Math.abs(PREV.P.K-(PREV.P.mode==='robot'?1:0))>.02)return;toggleTf(PREV);$('tfPrev').textContent=PREV.P.mode==='car'?'로봇으로 변신':'변신 보기'});
+document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.h==='tow'){towPrev();return}pick=b.dataset.h;try{localStorage.setItem('ruinBot',pick)}catch(e){}renderStats();setPrev(true)}));
+$('tfPrev').addEventListener('click',()=>{initAudio();if(!PREV||PREV===TOWP||Math.abs(PREV.P.K-(PREV.P.mode==='robot'?1:0))>.02)return;toggleTf(PREV);$('tfPrev').textContent=PREV.P.mode==='car'?'로봇으로 변신':'변신 보기'});
 $('toRobot').addEventListener('click',()=>{initAudio();showM('mRobot')});$('toSet').addEventListener('click',()=>{initAudio();showM('mSet')});
 document.querySelectorAll('#battleCount button').forEach(b=>b.addEventListener('click',()=>foeCount(+b.dataset.enemies)));
 syncBattleCount();

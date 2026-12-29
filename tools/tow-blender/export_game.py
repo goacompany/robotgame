@@ -4,15 +4,16 @@ import os, sys, json, re
 D = os.path.dirname(os.path.abspath(__file__)); src = open(os.path.join(D, 'build_tow.py')).read()
 head, rest = src.split("exec(open(os.path.join(D, 'kit_t.py')).read())\n", 1)
 exec(open(os.path.join(D, 'kit_t.py')).read())
-# --- lighter kit
+# --- lighter kit; LIGHT=1: half the triangles, for a truck that is part of a robot in a fight
+LT = os.environ.get('LIGHT') == '1'
 _iso, _bev, _lathe, _tube, _ring, _tc, _rp = iso, bevel, lathe, tube, ring, tube_closed, rpoly
-def iso(f, off, c, half, N=70): return _iso(f, off, c, half, 24)
-def bevel(o, w, seg=2, ang=40): return _bev(o, w, 1, ang) if w >= .009 else o
-def lathe(prof, n=48, M=None, closed=True): return _lathe(prof, 40 if n >= 64 else 20 if n >= 40 else 14, M, closed)
+def iso(f, off, c, half, N=70): return _iso(f, off, c, half, 24 if LT else 48)
+def bevel(o, w, seg=2, ang=40): return _bev(o, w, 1, ang) if w >= (.009 if LT else .005) else o
+def lathe(prof, n=48, M=None, closed=True): return _lathe(prof, (40 if n >= 64 else 20 if n >= 40 else 14) if LT else (64 if n >= 64 else 32 if n >= 40 else 20), M, closed)
 def cyl(a, b, r, r2=None, n=28, c=0):
-    M, L = between(a, b); r2 = r if r2 is None else r2; m = 40 if n >= 64 else 16 if r > .06 else 10; return _lathe([(0, 0), (0, r - c), (c, r), (L - c, r2), (L, r2 - c), (L, 0)] if c and r > .05 else [(0, 0), (0, r), (L, r2), (L, 0)], m, M)
-def tube(P, r, n=10, smooth=0): return _tube(P, r, 6, 3 if smooth else 0)
-def rpoly(P, r=.03, n=5): return _rp(P, r, 3)
+    M, L = between(a, b); r2 = r if r2 is None else r2; m = (40 if n >= 64 else 16 if r > .06 else 10) if LT else (64 if n >= 64 else 28 if r > .06 else 14); return _lathe([(0, 0), (0, r - c), (c, r), (L - c, r2), (L, r2 - c), (L, 0)] if c and r > .05 else [(0, 0), (0, r), (L, r2), (L, 0)], m, M)
+def tube(P, r, n=10, smooth=0): return _tube(P, r, 6 if LT else 10, (3 if LT else 5) if smooth else 0)
+def rpoly(P, r=.03, n=5): return _rp(P, r, 3 if LT else 5)
 S_ = rest.split('MATS = dict(')[0]
 S_ = re.sub(r"np\.linspace\(-1\.0, 1\.0, 40\)", "np.linspace(-1.0, 1.0, 18)", S_).replace('for k in range(20): put(\'winch\', \'cable\', ring((-.19 + k * .02, W[1], W[2]), .128, .0105, (1, 0, 0), 36, 6))', "put('winch', 'cable', cyl((-.2, W[1], W[2]), (.2, W[1], W[2]), .137))")
 S_ = S_.replace("for k in range(17):", "for k in range(0):").replace("tot = sum(", "L = []; tot = sum(")

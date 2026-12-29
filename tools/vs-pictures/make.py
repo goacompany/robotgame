@@ -17,7 +17,8 @@ for k in 'speed,mixer,g1,g2,g3,g4,g5'.split(','):
     I=Image.fromarray(np.dstack(rgb+[al]).round().astype(np.uint8),'RGBA');b=io.BytesIO();I.save(b,'WEBP',quality=Q,method=6,alpha_quality=40);open(f'{d}/{k}.webp','wb').write(b.getvalue());I.save(f'{d}/{k}.png')
     print(k,I.size,len(b.getvalue()));out.append(f'{k}:"data:image/webp;base64,{base64.b64encode(b.getvalue()).decode()}"')
 lst=[]
-for k in 'speed,mixer,g1,g2,g3,g4,g5'.split(','):
+for k in 'speed,mixer,g1,g2,g3,g4,g5,tow'.split(','):
+    if not os.path.exists(f'{d}/{k}_l2.png'):continue
     # what the robot list shows, whole (VSL): stands there until the 3D view is ready, the same size and in the same place
     b=io.BytesIO();Image.open(f'{d}/{k}_l2.png').convert('RGB').resize((1800,810),Image.LANCZOS).save(b,'WEBP',quality=46,method=6);print(k,'list',len(b.getvalue()));lst.append(f'{k}:"data:image/webp;base64,{base64.b64encode(b.getvalue()).decode()}"')
 if '--dry' not in sys.argv:
