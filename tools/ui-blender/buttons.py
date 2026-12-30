@@ -19,6 +19,7 @@ def mat(name,col,metal,rough,alpha,emit=0):
     if emit:p.inputs['Emission Color'].default_value=(*col,1);p.inputs['Emission Strength'].default_value=emit
     t=N.new('ShaderNodeBsdfTransparent');x=N.new('ShaderNodeMixShader');x.inputs[0].default_value=alpha;L.new(t.outputs[0],x.inputs[1]);L.new(p.outputs[0],x.inputs[2]);L.new(x.outputs[0],N['Material Output'].inputs[0]);return m
 FRAME=mat('frame',(.62,.62,.62),1,.22,.42);GLASS=mat('glass',(.02,.02,.02),0,.4,.20);SLAT=mat('slat',(.7,.7,.7),1,.28,.40)
+GLYPH=mat('glyph',(.86,.86,.86),0,.4,.9,.25)
 def inset(P,d):# a convex outline moved inward by d
     n=len(P);O=[]
     for i in range(n):
@@ -63,7 +64,23 @@ def brake():# a broad pad hanging from its arm, with upright grips
     slab([(-.75,1.75),(.75,1.75),(.6,3.8),(-.6,3.8)],0,.3,FRAME,.12);slab([(-.32,1.8),(.32,1.8),(.24,3.6),(-.24,3.6)],.31,.36,SLAT)
     P=[(x,y-1) for x,y in poly(7.6,5.6,[1.1,1.1,.9,.9])];plate(P,WHITE,.38);b=.62
     for i in range(5):a=-2.35+i*1.02;slab([(a,-2.75),(a+b,-2.75),(a+b,.75),(a,.75)],.1,.42,SLAT,.1)
-JOB={'a':lambda:(plate(octo(8),WHITE),shoot('a',8,8)),
+# the signs on the plates, on a 24 x 24 grid (y down), cut from angular pieces like the robots' armour
+R45=lambda P:[(12+(x-y)*.7071,12+(x+y)*.7071) for x,y in P]
+turn=lambda P:[(24-x,24-y) for x,y in P]
+UP=[[(2.4,11.4),(6.4,3.6),(14.8,3.6),(14.8,6.8),(8.3,6.8),(5.6,12)],[(15.6,1),(21.4,5.2),(15.6,9.4)]]
+CH=lambda y:[(3.6,y+8),(12,y),(20.4,y+8),(20.4,y+11.4),(12,y+3.6),(3.6,y+11.4)]
+SIGN={'fist':[[(4,5.2),(4.8,4.2),(7.2,4.2),(7.2,11.4),(4,11.4)],[(7.9,3.4),(8.4,2.8),(11.6,2.8),(11.6,11.4),(7.9,11.4)],[(12.3,2.8),(15.4,2.8),(16,3.4),(16,11.4),(12.3,11.4)],[(16.7,4.2),(19,4.2),(20,5.2),(20,11.4),(16.7,11.4)],
+  [(4,12.2),(12.6,12.2),(14.4,14),(12.9,16),(4,16)],[(14.3,12.2),(20,12.2),(20,16),(17.8,18.6),(6.2,18.6),(4.3,16.8),(13.6,16.8),(15.6,14)],[(6.8,19.5),(17.2,19.5),(16.4,22),(7.6,22)]],
+ 'blade':[R45(P) for P in([(-.3,-11.6),(-.3,3.2),(-2.3,3.2),(-2.3,-8.4)],[(.3,-11.6),(2.3,-8.4),(2.3,3.2),(.3,3.2)],[(-5.4,4),(5.4,4),(4,6.4),(-4,6.4)],[(-1.3,7.2),(1.3,7.2),(1.3,11),(0,12.2),(-1.3,11)])],
+ 'gun':[[(2,8),(3,7),(14,7),(15.4,8.4),(15.4,12.6),(3,12.6),(2,11.6)],[(16.2,8.3),(22.4,8.3),(22.4,11.3),(16.2,11.3)],[(5.4,4.4),(10.6,4.4),(11.8,6.2),(4.4,6.2)],[(4.2,13.4),(8.4,13.4),(7,19.8),(2.8,19.8)],[(9.3,13.4),(13.6,13.4),(12.2,16),(8.7,16)]],
+ 'cannon':[[(1.6,8),(12.6,6.8),(12.6,15.2),(1.6,14)],[(13.5,5),(17.3,5),(17.3,17),(13.5,17)],[(18.6,8.6),(20.4,8.6),(22.6,11),(20.4,13.4),(18.6,13.4)],[(4.8,16),(11,16),(13,20),(2.8,20)]],
+ 'jump':[CH(1.2),CH(7.4),[(5,20.6),(19,20.6),(17.4,23),(6.6,23)]],
+ 'turn':[*UP,*[turn(P) for P in UP],[(10.2,9),(13.8,9),(15.6,12),(13.8,15),(10.2,15),(8.4,12)]]}
+def sign(k):
+    for P in SIGN[k]:
+        V=[((x-12)*.2,(12-y)*.2) for x,y in P];A=sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(V,V[1:]+V[:1]));slab(V if A>0 else V[::-1],0,.3,GLYPH,.07)
+    shoot('i_'+k,4.8,4.8)
+JOB={**{'i_'+k:(lambda k=k:sign(k)) for k in SIGN},'a':lambda:(plate(octo(8),WHITE),shoot('a',8,8)),
  'kl':lambda:(plate(key(-1),WHITE),shoot('kl',8,8.6)),'kr':lambda:(plate(key(1),WHITE),shoot('kr',8,8.6)),
  'gas':lambda:(gas(),shoot('gas',5.6,9.4)),'brk':lambda:(brake(),shoot('brk',7.6,7.6)),
  'joy':lambda:(plate(circ(6),WHITE,.3),shoot('joy',12,12)),'knob':lambda:(plate(octo(5.2),WHITE,.5),shoot('knob',5.2,5.2))}
