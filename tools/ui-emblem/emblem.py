@@ -25,11 +25,11 @@ def fist():
 # --- blade: it cuts the plate in two; what lies under the cut is solid
 def blade():
     b=U([P((40.5,58),(40.5,8),(48.8,-5),(48.8,58)),P((51.2,58),(51.2,-5),(59.5,8),(59.5,58))]);hilt=U([P((28,61.4),(72,61.4),(66,70),(34,70)),P((45,73.4),(55,73.4),(55,87),(50,92),(45,87))])
-    s=rotate(U([b,hilt]),45,origin=(50,50));half=rotate(box(50,-40,140,140),45,origin=(50,50)).intersection(IN).difference(grow(s,GAP+.8));return U([RIM.difference(grow(s,GAP)),half,s.intersection(PLATE)])
+    s=rotate(U([b,hilt]),45,origin=(50,50));half=rotate(box(50,-40,140,140),45,origin=(50,50)).intersection(IN).difference(grow(s,GAP+2.8));return U([RIM.difference(grow(s,GAP)),half,s.intersection(PLATE)])
 # --- gun: the whole width of the plate, muzzle through the rim
 def gun():
-    rec=P((0,33),(57,33),(63,39),(63,56),(0,56));slot=U([box(20,40.5,38,44),box(20,47.5,38,51)]);barrel=U([P((66.4,36.5),(120,36.5),(120,42.5),(66.4,42.5)),P((66.4,45.9),(120,45.9),(120,51.9),(66.4,51.9))])
-    sight=P((27,20),(52,20),(57,29.6),(22,29.6));grip=P((15,59.4),(33,59.4),(26,100),(8,100));mag=P((37,59.4),(53,59.4),(48.5,78),(32.5,78));fore=P((57,59.4),(63,59.4),(66,55.4),(79,55.4),(79,60),(74,65),(56,65))
+    rec=P((0,33),(57,33),(63,39),(63,56),(0,56));slot=box(18,42,40,47.5);barrel=U([P((67,37),(120,37),(120,51),(67,51))])
+    sight=P((27,20),(52,20),(57,29.6),(22,29.6));grip=P((15,59.4),(33,59.4),(26,100),(8,100));mag=P((38,60),(54,60),(49.5,76),(33.5,76));fore=P((67,55),(82,55),(82,60),(77,65),(67,65))
     g=U([rec.difference(slot),barrel,sight,mag,fore,grip]);return U([RIM.difference(grow(barrel,GAP)),g.intersection(PLATE).intersection(U([IN,barrel]))])
 # --- cannon: looking down the muzzle
 def cannon():
