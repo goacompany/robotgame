@@ -20,12 +20,12 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.querySelectorAll('#pad .b[data-k]').forEach(b=>{const k=b.dataset.k;
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();PR[k]=1;if(k==='a'){HOLD.a=true;BST=!BST;bstT=time}if(k==='b')HOLD.b=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
   const off=()=>{if(k==='a')HOLD.a=false;if(k==='b')HOLD.b=false;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off)});
-// at the wheel (V446), like a racing game: the left thumb has the two halves of the wheel, the right thumb the brake and gas pedals and the nitro above them.
-// A thumb may slide from one half of the wheel to the other, from pedal to pedal, and up from the gas onto the nitro (the gas stays down).
-const STEER=new Map(),PEDAL=new Map();let BST=false,bstT=0;/* the nitro burns on after a tap, so that the thumb can go back to the gas; a second tap, the brake or lifting off the gas puts it out */
-{const rc=id=>$(id).getBoundingClientRect(),lit=()=>{const v=[...STEER.values()],w=[...PEDAL.values()];$('bL').classList.toggle('on',v.includes(-1));$('bR').classList.toggle('on',v.includes(1));$('bG').classList.toggle('on',w.includes(1)||w.includes(2));$('bK').classList.toggle('on',w.includes(-1))};
+// at the wheel, like a racing game: the left thumb has the brake and gas pedals, the right thumb the two halves of the wheel and the nitro above them (the user's choice).
+// A thumb may slide from one half of the wheel to the other and from pedal to pedal.
+const STEER=new Map(),PEDAL=new Map();let BST=false,bstT=0;/* the nitro burns on after a tap, so that the thumb can go back to the wheel; a second tap, the brake or lifting off the gas puts it out */
+{const rc=id=>$(id).getBoundingClientRect(),lit=()=>{const v=[...STEER.values()],w=[...PEDAL.values()];$('bL').classList.toggle('on',v.includes(-1));$('bR').classList.toggle('on',v.includes(1));$('bG').classList.toggle('on',w.includes(1));$('bK').classList.toggle('on',w.includes(-1))};
   const side=e=>STEER.set(e.pointerId,e.clientX<(rc('bL').right+rc('bR').left)/2?-1:1);
-  const foot=e=>{const g=rc('bG'),k=rc('bK'),was=PEDAL.get(e.pointerId);if(e.clientY<g.top-6&&was>0){if(was===1&&e.clientY<rc('bA').bottom){PEDAL.set(e.pointerId,2);BST=true;bstT=time}return}PEDAL.set(e.pointerId,e.clientX<(k.right+g.left)/2?-1:1)};
+  const foot=e=>PEDAL.set(e.pointerId,e.clientX<(rc('bK').right+rc('bG').left)/2?-1:1);
   for(const[ids,M,at]of[[['bL','bR'],STEER,side],[['bG','bK'],PEDAL,foot]])for(const id of ids){const b=$(id),off=e=>{if(M.delete(e.pointerId))lit()};
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();try{b.setPointerCapture(e.pointerId)}catch(_){}at(e);lit()});
     b.addEventListener('pointermove',e=>{if(M.has(e.pointerId)){at(e);lit()}});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,off)}}

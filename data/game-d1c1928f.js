@@ -9779,12 +9779,12 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.querySelectorAll('#pad .b[data-k]').forEach(b=>{const k=b.dataset.k;
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();PR[k]=1;if(k==='a'){HOLD.a=true;BST=!BST;bstT=time}if(k==='b')HOLD.b=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
   const off=()=>{if(k==='a')HOLD.a=false;if(k==='b')HOLD.b=false;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off)});
-// at the wheel (V446), like a racing game: the left thumb has the two halves of the wheel, the right thumb the brake and gas pedals and the nitro above them.
-// A thumb may slide from one half of the wheel to the other, from pedal to pedal, and up from the gas onto the nitro (the gas stays down).
-const STEER=new Map(),PEDAL=new Map();let BST=false,bstT=0;/* the nitro burns on after a tap, so that the thumb can go back to the gas; a second tap, the brake or lifting off the gas puts it out */
-{const rc=id=>$(id).getBoundingClientRect(),lit=()=>{const v=[...STEER.values()],w=[...PEDAL.values()];$('bL').classList.toggle('on',v.includes(-1));$('bR').classList.toggle('on',v.includes(1));$('bG').classList.toggle('on',w.includes(1)||w.includes(2));$('bK').classList.toggle('on',w.includes(-1))};
+// at the wheel, like a racing game: the left thumb has the brake and gas pedals, the right thumb the two halves of the wheel and the nitro above them (the user's choice).
+// A thumb may slide from one half of the wheel to the other and from pedal to pedal.
+const STEER=new Map(),PEDAL=new Map();let BST=false,bstT=0;/* the nitro burns on after a tap, so that the thumb can go back to the wheel; a second tap, the brake or lifting off the gas puts it out */
+{const rc=id=>$(id).getBoundingClientRect(),lit=()=>{const v=[...STEER.values()],w=[...PEDAL.values()];$('bL').classList.toggle('on',v.includes(-1));$('bR').classList.toggle('on',v.includes(1));$('bG').classList.toggle('on',w.includes(1));$('bK').classList.toggle('on',w.includes(-1))};
   const side=e=>STEER.set(e.pointerId,e.clientX<(rc('bL').right+rc('bR').left)/2?-1:1);
-  const foot=e=>{const g=rc('bG'),k=rc('bK'),was=PEDAL.get(e.pointerId);if(e.clientY<g.top-6&&was>0){if(was===1&&e.clientY<rc('bA').bottom){PEDAL.set(e.pointerId,2);BST=true;bstT=time}return}PEDAL.set(e.pointerId,e.clientX<(k.right+g.left)/2?-1:1)};
+  const foot=e=>PEDAL.set(e.pointerId,e.clientX<(rc('bK').right+rc('bG').left)/2?-1:1);
   for(const[ids,M,at]of[[['bL','bR'],STEER,side],[['bG','bK'],PEDAL,foot]])for(const id of ids){const b=$(id),off=e=>{if(M.delete(e.pointerId))lit()};
     b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();try{b.setPointerCapture(e.pointerId)}catch(_){}at(e);lit()});
     b.addEventListener('pointermove',e=>{if(M.has(e.pointerId)){at(e);lit()}});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,off)}}
@@ -11569,8 +11569,8 @@ let camFallP=0;const _pvB=new THREE.Box3(),PVZ={z:1};
 const SFOV={v0:4,k:.3,max:25};
 function spdFov(F){const P=F.P,q=F.S0?F.S.run/F.S0.run:1;/* some maps make everybody faster: that does not count */if(!started||P.hp<=0||['hurt','down','getup','held','stun'].includes(P.state))return 0;return clamp((Math.hypot(P.vel.x,P.vel.z)/q-SFOV.v0)*SFOV.k,0,SFOV.max)}
 // the rev counter: 27 bars, the speed and the gear; only what has changed is written
-const GAUGE=(()=>{let h='';for(let i=0;i<27;i++){const a=(135+i*10.38)*PI/180,c=Math.cos(a),q=Math.sin(a),x=[-q,c],p=r=>[61+c*r,61+q*r],w=3.6,A=p(52);h+=`<path class="${i>22?'r':i>17?'o':''}" d="M${(A[0]-x[0]*w).toFixed(1)} ${(A[1]-x[1]*w).toFixed(1)}L${(A[0]+x[0]*w).toFixed(1)} ${(A[1]+x[1]*w).toFixed(1)}"/>`}
-  const e=$('gauge');e.innerHTML='<circle cx="61" cy="61" r="58" fill="#080a0d" fill-opacity=".62"/>'+h+'<text class="v" x="60" y="68">0</text><text class="u" x="61" y="81">km/h</text><text class="g" x="61" y="106">N</text>';
+const GAUGE=(()=>{let h='';for(let i=0;i<27;i++){const a=(135+i*10.38)*PI/180,c=Math.cos(a),q=Math.sin(a),x=[-q,c],p=r=>[61+c*r,61+q*r],w=3.6,A=p(52);h+=`<path d="M${(A[0]-x[0]*w).toFixed(1)} ${(A[1]-x[1]*w).toFixed(1)}L${(A[0]+x[0]*w).toFixed(1)} ${(A[1]+x[1]*w).toFixed(1)}"/>`}
+  const e=$('gauge');e.innerHTML='<circle cx="61" cy="61" r="58" fill="#080a0d" fill-opacity=".28" stroke="#fff" stroke-opacity=".35"/>'+h+'<text class="v" x="60" y="68">0</text><text class="u" x="61" y="81">km/h</text><text class="g" x="61" y="106">N</text>';
   return{e,b:[...e.querySelectorAll('path')],v:e.querySelector('.v'),g:e.querySelector('.g'),n:0,gear:1,rpm:.1,sv:'',sg:'',t:0}})(),GEAR=[0,.15,.29,.44,.6,.78,1.03];
 function updGauge(F){const P=F.P,G1=GAUGE;if(time-G1.t<.05&&time>=G1.t)return;const dt=Math.min(.2,Math.max(0,time-G1.t));G1.t=time;const q=F.S0?F.S.carMax/F.S0.carMax:1,v=Math.abs(P.carSpd),f=v/F.S.boost;/* some maps make everybody faster: that does not count */
   while(G1.gear<6&&f>GEAR[G1.gear])G1.gear++;while(G1.gear>1&&f<GEAR[G1.gear-1]*.9)G1.gear--;

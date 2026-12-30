@@ -11,3 +11,4 @@ tools/tow-blender/out/
 tools/tow-blender/__pycache__/
 tools/mech-blender/out_tow/
 tools/mech-blender/out/tow.*
+tools/ui-blender/out/
