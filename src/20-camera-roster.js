@@ -18,7 +18,7 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
     if(SET.auto&&dragT<=0&&!(P.climbW>0)&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;
       if(!G.free&&O.hp>0&&d<45&&P.mode==='robot'){ty=Math.atan2(dx,dz);if(G.squadBattle)ty+=balCam(ty,d/s)}
       else if(P.mode==='car'?Math.abs(P.carSpd)>3:Math.hypot(P.vel.x,P.vel.z)>1.5)ty=P.face+PI;
-      if(ty!==null){/* behind a car it comes round quicker, but not while he steers across the view, else the way he pushes would run away from him */const i=PL.inp,r=P.mode!=='car'?1.8:!i.dirCtl?2.4:lerp(1.2,3.2,clamp(i.fw??1,0,1));camYaw=lerpAng(camYaw,ty,1-Math.exp(-r*dt))};camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
+      if(ty!==null)camYaw=lerpAng(camYaw,ty,1-Math.exp(-(P.mode==='car'?3:1.8)*dt));camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
   // the view eases toward the wanted angle, so drags and auto-follow never snap
   const snap=(started||PREV)&&G.snapCam;if(snap)G.snapCam=false;
   const ky=snap?1:1-Math.exp(-(dragT>0?16:7)*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);

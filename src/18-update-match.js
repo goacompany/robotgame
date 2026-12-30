@@ -90,24 +90,15 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
   // driving burns energy (more with the booster); an empty tank leaves the car coasting
   if(F.isPlayer&&G.free){const sp=Math.abs(P.carSpd)/S.carMax;P.en=Math.max(0,(P.en??100)-dt*(.06+.24*sp)*(inp.boost?1.8:1));if(P.en<=0){enFlash();if(P.K<.1&&P.state==='move'){toggleTf(F);return}}}/* empty tank: the car turns straight back into a robot */
   if(inp.carCtl){// player: racing-game controls - gas/brake-reverse pedals and left/right steering
-    const g=live?inp.gas:0,st=live?inp.steer:0,rev=P.carSpd<-.5?-1:1,tr=2.7*clamp(Math.abs(P.carSpd)/16,.3,1);
-    P.face-=st*tr*dt*rev;d=-st*.9*rev;boost=inp.boost&&g>0&&P.carSpd>-1;const max=(boost?S.boost:S.carMax)*wetK;
-    if(g>0){thr=1;P.carSpd=P.carSpd<-1?appr(P.carSpd,0,55*dt):appr(P.carSpd,max,(boost?63:36)*dt)}
+    const g=live?inp.gas:0,st=live?inp.steer:0,rev=P.carSpd<-.5?-1:1,v=Math.abs(P.carSpd),tr=2.6*(v<18?clamp(v/14,0,1):Math.sqrt(18/v));/* the wheel goes over gently, and less the faster he drives */
+    P.stW=lerp(P.stW||0,-st*tr*rev,1-Math.exp(-(st?7:11)*dt));P.face+=P.stW*dt;d=P.stW/2.6*1.2;boost=inp.boost&&g>0&&P.carSpd>-1;const max=(boost?S.boost:S.carMax)*wetK;
+    if(g>0){thr=g;P.carSpd=P.carSpd<-1?appr(P.carSpd,0,55*dt):appr(P.carSpd,max*g,(boost?63:36)*dt)}
     else if(g<0){if(P.carSpd>1)P.carSpd=appr(P.carSpd,0,55*dt);else{thr=.4;P.carSpd=appr(P.carSpd,-S.carMax*.4*wetK,24*dt)}}
-    else P.carSpd=appr(P.carSpd,0,22*dt)}
-  else if(inp.dirCtl){// player at the stick: the car turns itself to the way he pushes (17: carStick)
-    const v=Math.abs(P.carSpd),tr=2.9*(v<18?clamp(v/18,.35,1):Math.pow(18/v,.6)),rv=inp.brake&&P.carSpd<1;let w=0,a=0;
-    if(live&&rv)w=inp.steer2*tr*.5*clamp(v/6,0,1);
-    else if(live&&inp.want!=null){a=angD(P.face,inp.want);if(Math.abs(a)>2.5&&Math.abs(P.stW||0)>.2&&a*P.stW<0)a-=Math.sign(a)*2*PI;/* once begun, a turn about goes on the same way */w=clamp(a*4,-tr,tr)}
-    P.stW=lerp(P.stW||0,w,1-Math.exp(-9*dt));P.face+=P.stW*dt;d=P.stW/tr*.9;
-    boost=live&&inp.boost&&!inp.brake&&P.carSpd>-1;const top=(boost?S.boost:S.carMax)*wetK,c=clamp((Math.abs(a)-.5)/.9,0,1),max=Math.min(top,lerp(top,boost?30:21,c));/* he slows for a sharp bend by himself */
-    if(live&&inp.brake){if(P.carSpd>1)P.carSpd=appr(P.carSpd,0,60*dt);else{thr=.4;P.carSpd=appr(P.carSpd,-S.carMax*.4*wetK,24*dt)}}
-    else if(live&&inp.mag>.1){thr=inp.mag;const g=max*(boost?1:inp.mag);P.carSpd=P.carSpd<-1?appr(P.carSpd,0,55*dt):appr(P.carSpd,g,(P.carSpd>g?45:boost?63:36)*dt)}
     else P.carSpd=appr(P.carSpd,0,22*dt)}
   else{if(live&&inp.mag>.1){const want=Math.atan2(inp.x,inp.z);d=angD(P.face,want);const tr=2.9*clamp(Math.abs(P.carSpd)/18,.35,1);P.face+=clamp(d,-tr*dt,tr*dt);thr=inp.mag*(Math.abs(d)>2.3?.35:1)}
     boost=inp.boost&&thr>0;const max=(boost?S.boost:S.carMax)*wetK;
     if(thr>0)P.carSpd=appr(P.carSpd,max*thr,(boost?63:36)*dt);else P.carSpd=appr(P.carSpd,0,22*dt)}
-  {const w=live&&!(inp.carCtl&&inp.gas<0||inp.dirCtl&&inp.brake)?TFCX.dash(F,dt):0;if(w>0&&w>P.carSpd)P.carSpd=Math.max(P.carSpd,appr(v0,w,45*dt))}/* he landed at a run: the wheels take it up */
+  {const w=live&&!(inp.carCtl&&inp.gas<0)?TFCX.dash(F,dt):0;if(w>0&&w>P.carSpd)P.carSpd=Math.max(P.carSpd,appr(v0,w,45*dt))}/* he landed at a run: the wheels take it up */
   P.turn=lerp(P.turn,clamp(d,-1,1)*Math.min(1,P.carSpd/20),1-Math.exp(-6*dt));
   const f=fwd(F),rx=f.z,rz=-f.x;let lat=P.vel.x*rx+P.vel.z*rz;{const grip=(P.wet?2:boost?3.5:6.5)+(thr>0?0:2);lat*=Math.exp(-grip*dt);
     if(Math.abs(lat)>3)P.carSpd=appr(P.carSpd,0,Math.abs(lat)*.35*dt);if(Math.abs(lat)>7&&Math.random()<.35)fxTrail(P.pos.x-f.x*1.8,P.pos.y+.3,P.pos.z-f.z*1.8,f,P.carSpd,1.7)}
@@ -243,7 +234,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(P.state==='held'){hldHeld(F,
   P.comboT-=dt;P.lag=P.lag>P.hp?Math.max(P.hp,P.lag-dt*(P.comboT>0?60:420)):P.hp}
 function update(dt){
   const PL=FIGHTERS[0];
-  if(started)readPlayer(PL);else{const i=PL.inp;i.dirCtl=false;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.boost=false}
+  if(started)readPlayer(PL);else{const i=PL.inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.boost=false}
   if(!G.free){if(G.squadBattle){squadTurn(dt);for(const E of FIGHTERS.slice(1))if(E.P.hp>0)aiThink(E,dt)}else if(FIGHTERS[1])aiThink(FIGHTERS[1],dt)}
   if(CB.on)cbThink(dt);
   trMove(dt);
