@@ -15,8 +15,8 @@ def cyl(a, b, r, r2=None, n=28, c=0):
 def tube(P, r, n=10, smooth=0): return _tube(P, r, 6 if LT else 10, (3 if LT else 5) if smooth else 0)
 def rpoly(P, r=.03, n=5): return _rp(P, r, 3 if LT else 5)
 S_ = rest.split('MATS = dict(')[0]
-S_ = re.sub(r"np\.linspace\(-1\.0, 1\.0, 40\)", "np.linspace(-1.0, 1.0, 18)", S_).replace('for k in range(20): put(\'winch\', \'cable\', ring((-.19 + k * .02, W[1], W[2]), .128, .0105, (1, 0, 0), 36, 6))', "put('winch', 'cable', cyl((-.2, W[1], W[2]), (.2, W[1], W[2]), .137))")
-S_ = S_.replace("for k in range(17):", "for k in range(0):").replace("tot = sum(", "L = []; tot = sum(")
+S_ = re.sub(r"np\.linspace\(-1\.0, 1\.0, 40\)", "np.linspace(-1.0, 1.0, 18)", S_).replace('for k in range(20): put(\'winch\', \'cable\', ring((-.19 + k * .02, W[1], W[2]), .128, .0105, (1, 0, 0), 36, 6))', "put('winch', 'cable', cyl((-.2, W[1], W[2]), (.2, W[1], W[2]), .137))" if LT else "for k in range(20): put('winch', 'cable', ring((-.19 + k * .02, W[1], W[2]), .128, .0105, (1, 0, 0), 28, 5))")
+S_ = S_.replace("for k in range(17):", "for k in range(0):" if LT else "for k in range(17):").replace("tot = sum(", "L = []; tot = sum(" if LT else "tot = sum(")
 exec(S_)
 # --- triangles in game coordinates, with their corners' normals
 def soup(o):
@@ -97,7 +97,13 @@ for (p, m), L in sorted(OUT.items()):
     T = np.concatenate(L); P = T[:, :, :3].reshape(-1, 3); N = T[:, :, 3:].reshape(-1, 3)
     bb = BB.setdefault(p, [P.min(0), P.max(0)]); bb[0] = np.minimum(bb[0], P.min(0)); bb[1] = np.maximum(bb[1], P.max(0))
     if p in OFF: P = P - np.array(OFF[p])
+    # corners at one place whose directions hardly differ share one: fewer points, and no hairline between the triangles that meet there
+    key = np.unique(np.round(P / np.abs(P).max() * 32767).astype(int), axis=0, return_inverse=True)[1].ravel(); order = np.argsort(key, kind='stable'); N = N.copy(); st = np.r_[0, np.where(np.diff(key[order]))[0] + 1, len(order)]
+    for a_, b_ in zip(st, st[1:]):
+        q = order[a_:b_]
+        while len(q): k_ = N[q] @ N[q[0]] > .985; k_[0] = True; w_ = q[k_]; v_ = N[w_].sum(0); N[w_] = v_ / max(np.linalg.norm(v_), 1e-9); q = q[~k_]
     s = float(np.abs(P).max()); A = np.concatenate([np.round(P / s * 32767), octa(N)], 1).astype(int); u, inv = np.unique(A, axis=0, return_inverse=True); I = inv.reshape(-1, 3); I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
+    q = u[:, :3].astype(float); f = np.cross(q[I[:, 1]] - q[I[:, 0]], q[I[:, 2]] - q[I[:, 0]]); r = (f * N[np.unique(A, axis=0, return_index=True)[1]][I].sum(1)).sum(1) < 0; I[r] = I[r][:, [0, 2, 1]]      # splinters turned over by the rounding
     a = np.zeros(len(u), dtype=[('p', '<i2', 3), ('n', 'u1', 3), ('c', 'u1', 3)]); a['p'] = u[:, :3]; a['n'] = u[:, 3:]; vb = a.tobytes(); ib = I.astype('<u4').tobytes()
     H.append(dict(n=p + '|' + m, s=round(s, 5), nv=len(u), ni=I.size, v=len(B), i=len(B) + len(vb))); B += vb + ib; tot += len(I)
 os.makedirs(D + '/out', exist_ok=True); open(D + '/out/tow.bin', 'wb').write(B); json.dump(dict(H=H, C={p: [float(x) for x in OFF[p]] for p in sorted(BB)}), open(D + '/out/tow.json', 'w'))

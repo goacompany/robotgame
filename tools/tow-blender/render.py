@@ -1,6 +1,9 @@
 # pictures of the truck: python render.py out "az,elev,dist[,lx,ly,lz] ..." [width height samples]
 import os, sys, math
-D = os.path.dirname(os.path.abspath(__file__)); exec(open(os.path.join(D, 'build_tow.py')).read())
+D = os.path.dirname(os.path.abspath(__file__)); 
+if os.environ.get('BLEND'):         # the saved truck, without building it again
+    exec(open(os.path.join(D, 'kit_t.py')).read()); bpy.ops.wm.open_mainfile(filepath=os.path.join(D, 'tow-car.blend')); C = bpy.context; SC = C.scene
+else: exec(open(os.path.join(D, 'build_tow.py')).read())
 if os.environ.get('LOOSE'): exec(open(os.path.join(D, 'loose.py')).read())
 if os.environ.get('SAVE'): bpy.ops.wm.save_as_mainfile(filepath=os.path.join(D, 'tow-car.blend'), compress=True)
 a = sys.argv[1:]; out = a[0]; views = a[1].split(); W = int(a[2]); H = int(a[3]); spp = int(a[4])

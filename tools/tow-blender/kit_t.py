@@ -139,9 +139,15 @@ def iso(f, off, c, half, N=70):
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm, faces=bm.faces); fixn(bm); bm.to_mesh(me); bm.free(); return o
 def puti(g, m, o, f, tol=.9):
     """a piece cut from such a body: corners lying on it take its own exact normals, so no facet and no cut shows"""
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces)       # no hair-thin triangles from the cuts: they show as dots
+    for _ in range(3): bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=6e-4); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=6e-4); bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.to_mesh(o.data); bm.free()
     me = o.data; me.shade_smooth(); n = len(me.vertices); co = np.empty(n * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); P = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1); g_, _ = grad(f, P); fv = f(*P.T); B = np.stack([g_[:, 0], -g_[:, 2], g_[:, 1]], 1)
     me.set_sharp_from_angle(angle=math.radians(30)); cn = [None] * len(me.loops); base = np.empty(len(me.loops) * 3); me.corner_normals.foreach_get('vector', base); base = base.reshape(-1, 3)
+    top, low = fv.max(), fv.min()
     for p in me.polygons:
-        vs = list(p.vertices); N_ = np.array(p.normal); L = list(p.loop_indices); d = [float(B[v] @ N_) for v in vs]; on = max(fv[vs]) - min(fv[vs]) < .004 and min(abs(x) for x in d) > tol
+        vs = list(p.vertices); N_ = np.array(p.normal); L = list(p.loop_indices); d = [float(B[v] @ N_) for v in vs]; flat = max(fv[vs]) - min(fv[vs]) < .004; on = flat and min(abs(x) for x in d) > tol
+        if flat and not on and p.area < .02 * max(sum((co[a_] - co[b_]) ** 2) for a_ in vs for b_ in vs):      # a splinter left by a cut: its own direction is chance, that of the surface is right
+            m_ = fv[vs].mean(); d = [1 if top - m_ < m_ - low else -1] * len(vs); on = True
         for l, v, x in zip(L, vs, d): cn[l] = tuple(B[v] * (1 if x > 0 else -1)) if on else tuple(N_)
     me.normals_split_custom_set(cn); PARTS.setdefault((g, m), []).append(o); return o
