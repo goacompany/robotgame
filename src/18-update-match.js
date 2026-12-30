@@ -90,17 +90,17 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
   // driving burns energy (more with the booster); an empty tank leaves the car coasting
   if(F.isPlayer&&G.free){const sp=Math.abs(P.carSpd)/S.carMax;P.en=Math.max(0,(P.en??100)-dt*(.06+.24*sp)*(inp.boost?1.8:1));if(P.en<=0){enFlash();if(P.K<.1&&P.state==='move'){toggleTf(F);return}}}/* empty tank: the car turns straight back into a robot */
   if(inp.carCtl){// player: racing-game controls - gas/brake-reverse pedals and left/right steering
-    const g=live?inp.gas:0,st=live?inp.steer:0,rev=P.carSpd<-.5?-1:1,v=Math.abs(P.carSpd),tr=2.6*(v<18?clamp(v/14,0,1):Math.sqrt(18/v));/* the wheel goes over gently, and less the faster he drives */
+    const g=live?inp.gas:0,st=live?inp.steer:0,rev=P.carSpd<-.5?-1:1,v=Math.abs(P.carSpd),dr=P.drf=lerp(P.drf||0,g<0&&st&&P.carSpd>(P.drf>.3?12:20)?1:0,1-Math.exp(-8*dt)),/* the brake in a bend: the tail comes round and he slides */tr=2.6*(v<18?clamp(v/14,0,1):Math.sqrt(18/v))*(1+.5*dr);/* the wheel goes over gently, and less the faster he drives */
     P.stW=lerp(P.stW||0,-st*tr*rev,1-Math.exp(-(st?7:11)*dt));P.face+=P.stW*dt;d=P.stW/2.6*1.2;boost=inp.boost&&g>0&&P.carSpd>-1;const max=(boost?S.boost:S.carMax)*wetK;
     if(g>0){thr=g;P.carSpd=P.carSpd<-1?appr(P.carSpd,0,55*dt):appr(P.carSpd,max*g,(boost?63:36)*dt)}
-    else if(g<0){if(P.carSpd>1)P.carSpd=appr(P.carSpd,0,55*dt);else{thr=.4;P.carSpd=appr(P.carSpd,-S.carMax*.4*wetK,24*dt)}}
+    else if(g<0){if(P.carSpd>1)P.carSpd=appr(P.carSpd,0,lerp(55,16,dr)*dt);else{thr=.4;P.carSpd=appr(P.carSpd,-S.carMax*.4*wetK,24*dt)}}
     else P.carSpd=appr(P.carSpd,0,22*dt)}
   else{if(live&&inp.mag>.1){const want=Math.atan2(inp.x,inp.z);d=angD(P.face,want);const tr=2.9*clamp(Math.abs(P.carSpd)/18,.35,1);P.face+=clamp(d,-tr*dt,tr*dt);thr=inp.mag*(Math.abs(d)>2.3?.35:1)}
     boost=inp.boost&&thr>0;const max=(boost?S.boost:S.carMax)*wetK;
     if(thr>0)P.carSpd=appr(P.carSpd,max*thr,(boost?63:36)*dt);else P.carSpd=appr(P.carSpd,0,22*dt)}
   {const w=live&&!(inp.carCtl&&inp.gas<0)?TFCX.dash(F,dt):0;if(w>0&&w>P.carSpd)P.carSpd=Math.max(P.carSpd,appr(v0,w,45*dt))}/* he landed at a run: the wheels take it up */
   P.turn=lerp(P.turn,clamp(d,-1,1)*Math.min(1,P.carSpd/20),1-Math.exp(-6*dt));
-  const f=fwd(F),rx=f.z,rz=-f.x;let lat=P.vel.x*rx+P.vel.z*rz;{const grip=(P.wet?2:boost?3.5:6.5)+(thr>0?0:2);lat*=Math.exp(-grip*dt);
+  const f=fwd(F),rx=f.z,rz=-f.x;let lat=P.vel.x*rx+P.vel.z*rz;{const grip=lerp((P.wet?2:boost?3.5:6.5)+(thr>0?0:2),1.7,inp.carCtl&&P.drf||0);lat*=Math.exp(-grip*dt);
     if(Math.abs(lat)>3)P.carSpd=appr(P.carSpd,0,Math.abs(lat)*.35*dt);if(Math.abs(lat)>7&&Math.random()<.35)fxTrail(P.pos.x-f.x*1.8,P.pos.y+.3,P.pos.z-f.z*1.8,f,P.carSpd,1.7)}
   P.vel.set(f.x*P.carSpd+rx*lat,0,f.z*P.carSpd+rz*lat);P.slip=lat;
   if(boost&&Math.random()<.6)fxTrail(P.pos.x-f.x*2.4,P.pos.y+.35,P.pos.z-f.z*2.4,f,P.carSpd);

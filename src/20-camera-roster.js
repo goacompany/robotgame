@@ -4,9 +4,17 @@ let camFallP=0;const _pvB=new THREE.Box3(),PVZ={z:1};
 // the view widens with the speed over the ground, on foot and as a car alike (degrees); being knocked about does not count
 const SFOV={v0:4,k:.3,max:25};
 function spdFov(F){const P=F.P,q=F.S0?F.S.run/F.S0.run:1;/* some maps make everybody faster: that does not count */if(!started||P.hp<=0||['hurt','down','getup','held','stun'].includes(P.state))return 0;return clamp((Math.hypot(P.vel.x,P.vel.z)/q-SFOV.v0)*SFOV.k,0,SFOV.max)}
+// the rev counter: 27 bars, the speed and the gear; only what has changed is written
+const GAUGE=(()=>{let h='';for(let i=0;i<27;i++){const a=(135+i*10.38)*PI/180,c=Math.cos(a),q=Math.sin(a),x=[-q,c],p=r=>[61+c*r,61+q*r],w=3.6,A=p(52);h+=`<path class="${i>22?'r':i>17?'o':''}" d="M${(A[0]-x[0]*w).toFixed(1)} ${(A[1]-x[1]*w).toFixed(1)}L${(A[0]+x[0]*w).toFixed(1)} ${(A[1]+x[1]*w).toFixed(1)}"/>`}
+  const e=$('gauge');e.innerHTML='<circle cx="61" cy="61" r="58" fill="#080a0d" fill-opacity=".62"/>'+h+'<text class="v" x="60" y="68">0</text><text class="u" x="61" y="81">km/h</text><text class="g" x="61" y="106">N</text>';
+  return{e,b:[...e.querySelectorAll('path')],v:e.querySelector('.v'),g:e.querySelector('.g'),n:0,gear:1,rpm:.1,sv:'',sg:'',t:0}})(),GEAR=[0,.15,.29,.44,.6,.78,1.03];
+function updGauge(F){const P=F.P,G1=GAUGE;if(time-G1.t<.05&&time>=G1.t)return;const dt=Math.min(.2,Math.max(0,time-G1.t));G1.t=time;const q=F.S0?F.S.carMax/F.S0.carMax:1,v=Math.abs(P.carSpd),f=v/F.S.boost;/* some maps make everybody faster: that does not count */
+  while(G1.gear<6&&f>GEAR[G1.gear])G1.gear++;while(G1.gear>1&&f<GEAR[G1.gear-1]*.9)G1.gear--;
+  G1.rpm=lerp(G1.rpm,clamp(P.carSpd<-.5?.2+f*1.5:f/GEAR[G1.gear]*.95,.12,1),1-Math.exp(-14*dt));const n=Math.round(G1.rpm*27);if(n!==G1.n){for(let i=0;i<27;i++)G1.b[i].classList.toggle('i',i<n);G1.n=n}
+  const sv=''+Math.round(v/q*4.2),sg=P.carSpd<-.5?'R':v<.5?'N':''+G1.gear;if(sv!==G1.sv)G1.v.textContent=G1.sv=sv;if(sg!==G1.sg)G1.g.textContent=G1.sg=sg;if(G1.e.classList.contains('nos')!==!!F.inp.boost)G1.e.classList.toggle('nos',!!F.inp.boost)}
 function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)return ow2Cam(dt);const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
-  const k=ease(P.K);camT.set(P.pos.x,P.pos.y+(PL.stair?PL.stair.off:0)+(PL.ledge?PL.ledge.off:0)+lerp(3.4,3.5,k)*s+(PL.fly||0)*.45,P.pos.z);/* up with him a little when he leaps out of the car */
-  let want=lerp(11.5,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
+  const k=ease(P.K);camT.set(P.pos.x,P.pos.y+(PL.stair?PL.stair.off:0)+(PL.ledge?PL.ledge.off:0)+lerp(2.7,3.5,k)*s+(PL.fly||0)*.45,P.pos.z);/* up with him a little when he leaps out of the car */
+  let want=lerp(9,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
   const dx=P.pos.x-O.pos.x,dz=P.pos.z-O.pos.z,d=Math.hypot(dx,dz);
   if(!started&&PREV){const Q=PREV.P;
     // frame the whole robot by its real height (tall robots stay in view), zoomable, and keep it on the right of the screen
@@ -35,7 +43,7 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
   camera.lookAt(camL);
   const fov=60+spdFov(PL)+(camera.aspect<1?14:0);/* upright: more of the street to the sides */if(snap){camera.fov=fov;camera.updateProjectionMatrix()}else if(Math.abs(camera.fov-fov)>.05){camera.fov=lerp(camera.fov,fov,1-Math.exp(-(fov>camera.fov?4:2.6)*dt));camera.updateProjectionMatrix()}
   if(eng){const on=P.mode==='car'||P.K<.98;eng.g.gain.setTargetAtTime(on?.035+P.carSpd*.0008:0,AC.currentTime,.1);eng.o.frequency.setTargetAtTime(38+P.carSpd*2.6,AC.currentTime,.08)}
-  skyDome.position.copy(camera.position);worldTick(camera.position,dt);updParked(camera.position,dt);$('spd').textContent=(P.carSpd<-.5?'R ':'')+Math.round(Math.abs(P.carSpd)*4.2)+' km/h'}
+  skyDome.position.copy(camera.position);worldTick(camera.position,dt);updParked(camera.position,dt);$('spd').textContent=(P.carSpd<-.5?'R ':'')+Math.round(Math.abs(P.carSpd)*4.2)+' km/h';if(P.mode==='car')updGauge(PL)}
 // ---------- both robots exist from the start; the start screen decides who plays whom ----------
 const ALL={};for(const t of['speed','mixer','g1','g2','g3','g4','g5']){ALL[t]=makeFighter(t);await ldStep()}
 FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;

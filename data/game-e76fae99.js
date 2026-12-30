@@ -5674,7 +5674,7 @@ function ow2Cam(dt,S=OW2.sp,B=null){let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)
   const cp=Math.cos(camPitchV);camera.position.set(S.x,S.y,S.z);camera.lookAt(S.x-Math.sin(camYawV)*cp,S.y-Math.sin(camPitchV),S.z-Math.cos(camYawV)*cp);
   if(Math.abs(camera.fov-60)>.05){camera.fov=60;camera.updateProjectionMatrix()}if(OW2.sky){OW2.sky.position.copy(camera.position);OW2.sky.scale.setScalar(camera.far*.9/4000)}if(B)skyDome.position.copy(camera.position)/* map 1 */}
 addEventListener('keydown',e=>{if(e.code==='Space')OW2.upK=1});addEventListener('keyup',e=>{if(e.code==='Space')OW2.upK=0});
-{const st=document.createElement('style');st.textContent='#ow2ud{display:none;position:fixed;right:calc(var(--sar,0px) + 18px);bottom:calc(var(--sab,0px) + 30px);z-index:7;flex-direction:column;gap:10px}body.ow2.playing #ow2ud{display:flex}body.ow2:not(.ow2w) #pad,body.ow2 #enBar,body.ow2 #mini{display:none!important}#ow2ud b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:900 16px sans-serif;color:#fff;background:#000a;border:2px solid #ffffffb0;touch-action:none;user-select:none}#ow2ud b.on{background:#3cf8}';document.head.appendChild(st);
+{const st=document.createElement('style');st.textContent='#ow2ud{display:none;position:fixed;right:calc(var(--sar,0px) + 18px);bottom:calc(var(--sab,0px) + 30px);z-index:7;flex-direction:column;gap:10px}body.ow2.playing #ow2ud{display:flex}body.ow2:not(.ow2w) #pad,body.ow2:not(.ow2w) #wheel,body.ow2:not(.ow2w) #gauge,body.ow2 #enBar,body.ow2 #mini{display:none!important}#ow2ud b{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:900 16px sans-serif;color:#fff;background:#000a;border:2px solid #ffffffb0;touch-action:none;user-select:none}#ow2ud b.on{background:#3cf8}';document.head.appendChild(st);
   const d=document.createElement('div');d.id='ow2ud';d.innerHTML='<b data-k="upB">▲</b><b data-k="dnB">▼</b>';document.body.appendChild(d);
   d.querySelectorAll('b').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();OW2[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
     const off=()=>{OW2[k]=0;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)})}
@@ -9768,30 +9768,33 @@ let camYaw=0,camPitch=.3,dragT=0;
 const knobAt=(x,y)=>{knob.style.setProperty('--kx',x+'px');knob.style.setProperty('--ky',y+'px')};
 const cv=renderer.domElement;
 cv.addEventListener('pointerdown',e=>{initAudio();
-  if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.45&&joy.id===null){joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.x=joy.y=0;joyEl.style.display='block';joyEl.style.left=e.clientX+'px';joyEl.style.top=e.clientY+'px';knobAt(0,0);document.body.classList.add('joying')}
+  if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.45&&joy.id===null&&!document.body.classList.contains('car')){joy.id=e.pointerId;joy.ox=e.clientX;joy.oy=e.clientY;joy.x=joy.y=0;joyEl.style.display='block';joyEl.style.left=e.clientX+'px';joyEl.style.top=e.clientY+'px';knobAt(0,0);document.body.classList.add('joying')}
   else if(drag.id===null){drag.id=e.pointerId;drag.x=e.clientX;drag.y=e.clientY}
   try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{
-  if(e.pointerId===joy.id){let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;if(document.body.classList.contains('car')){const dn=clamp(innerHeight-joy.oy-10,22,48);/* near the lower edge the way back is shorter, so that the brake can always be reached */dy=clamp(dy,-48,dn);joy.x=0;joy.y=dy<0?dy/48:dy/dn;knobAt(0,dy)}
-    else{const d=Math.hypot(dx,dy),R=55;if(d>R){dx*=R/d;dy*=R/d}joy.x=dx/R;joy.y=dy/R;knobAt(dx,dy)}}
+  if(e.pointerId===joy.id){let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;{const d=Math.hypot(dx,dy),R=55;if(d>R){dx*=R/d;dy*=R/d}joy.x=dx/R;joy.y=dy/R;knobAt(dx,dy)}}
   else if(e.pointerId===drag.id){camYaw-=(e.clientX-drag.x)*.0065*SET.sens*.016;camPitch=clamp(camPitch+(e.clientY-drag.y)*.0045*SET.sens*.016,OW2.on&&!OW2W.on?-1.45:-.05,OW2.on&&!OW2W.on?1.45:1.05);drag.x=e.clientX;drag.y=e.clientY;dragT=1.6;$('hint').style.opacity=0}});
 const up=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;joyEl.style.display='none';document.body.classList.remove('joying')}if(e.pointerId===drag.id)drag.id=null};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.querySelectorAll('#pad .b[data-k]').forEach(b=>{const k=b.dataset.k;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();PR[k]=1;if(k==='a'){HOLD.a=true;BST=!BST}if(k==='b')HOLD.b=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();PR[k]=1;if(k==='a'){HOLD.a=true;BST=!BST;bstT=time}if(k==='b')HOLD.b=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
   const off=()=>{if(k==='a')HOLD.a=false;if(k==='b')HOLD.b=false;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off)});
-// at the wheel (V445): the left stick becomes an upright slot, forward and back only; the two arrows on the right steer. One thumb can slide from one arrow to the other.
-const STEER=new Map();let BST=false;/* the booster stays lit after a tap, so that the right thumb is free to steer; it goes out with a second tap or when the stick is let go */
-['bL','bR'].forEach(id=>{const b=$(id),show=()=>{const v=[...STEER.values()];$('bL').classList.toggle('on',v.includes(-1));$('bR').classList.toggle('on',v.includes(1))};
-  const set=e=>{const l=$('bL').getBoundingClientRect(),r=$('bR').getBoundingClientRect();STEER.set(e.pointerId,e.clientX<(l.right+r.left)/2?-1:1);show()},off=e=>{if(STEER.delete(e.pointerId))show()};
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();try{b.setPointerCapture(e.pointerId)}catch(_){}set(e)});
-  b.addEventListener('pointermove',e=>{if(STEER.has(e.pointerId))set(e)});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,off)});
-function carGas(car){const y=-joy.y,g=joy.id===null?0:y>.12?Math.min(1,(y-.12)/.65):y<-.22?-1:0;if(!car||g<0||!HOLD.a&&g<=0)BST=false;const c=$('bA').classList;if(c.contains('lit')!==BST)c.toggle('lit',BST);return BST?1:g}
+// at the wheel (V446), like a racing game: the left thumb has the two halves of the wheel, the right thumb the brake and gas pedals and the nitro above them.
+// A thumb may slide from one half of the wheel to the other, from pedal to pedal, and up from the gas onto the nitro (the gas stays down).
+const STEER=new Map(),PEDAL=new Map();let BST=false,bstT=0;/* the nitro burns on after a tap, so that the thumb can go back to the gas; a second tap, the brake or lifting off the gas puts it out */
+{const rc=id=>$(id).getBoundingClientRect(),lit=()=>{const v=[...STEER.values()],w=[...PEDAL.values()];$('bL').classList.toggle('on',v.includes(-1));$('bR').classList.toggle('on',v.includes(1));$('bG').classList.toggle('on',w.includes(1)||w.includes(2));$('bK').classList.toggle('on',w.includes(-1))};
+  const side=e=>STEER.set(e.pointerId,e.clientX<(rc('bL').right+rc('bR').left)/2?-1:1);
+  const foot=e=>{const g=rc('bG'),k=rc('bK'),was=PEDAL.get(e.pointerId);if(e.clientY<g.top-6&&was>0){if(was===1&&e.clientY<rc('bA').bottom){PEDAL.set(e.pointerId,2);BST=true;bstT=time}return}PEDAL.set(e.pointerId,e.clientX<(k.right+g.left)/2?-1:1)};
+  for(const[ids,M,at]of[[['bL','bR'],STEER,side],[['bG','bK'],PEDAL,foot]])for(const id of ids){const b=$(id),off=e=>{if(M.delete(e.pointerId))lit()};
+    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();try{b.setPointerCapture(e.pointerId)}catch(_){}at(e);lit()});
+    b.addEventListener('pointermove',e=>{if(M.has(e.pointerId)){at(e);lit()}});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,off)}}
+function carGas(car){let g=0;for(const v of PEDAL.values())g=v<0||g<0?-1:1;if(KB.d)g=-1;else if(KB.u&&!g)g=1;/* the brake wins */
+  if(g>0||HOLD.a)bstT=time;if(!car||g<0||time-bstT>.7)BST=false;const c=$('bA').classList;if(c.contains('lit')!==(car&&BST))c.toggle('lit',car&&BST);return BST?1:g}
 function readPlayer(F){const i=F.inp;if(OW2.on&&!OW2W.on){i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0;return}let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
   const fx=-Math.sin(camYawV),fz=-Math.cos(camYawV),rx=-fz,rz=fx;i.x=rx*jx-fx*jy;i.z=rz*jx-fz*jy;i.mag=Math.min(1,m);
   const car=F.P.mode==='car',sg=carGas(car);let ss=0;for(const v of STEER.values())ss+=v;
   i.a=PR.a;i.b=PR.b;i.j=PR.j;i.t=PR.t;i.s=PR.s;i.ah=HOLD.a||!!KB.a;i.bh=HOLD.b||!!KB.b;i.boost=(car?BST:HOLD.a)||!!KB.a||!!KB.boost;
-  i.carCtl=true;i.gas=clamp((KB.u?1:0)-(KB.d?1:0)+sg,-1,1);i.steer=clamp((KB.r?1:0)-(KB.l?1:0)+ss,-1,1)}
+  i.carCtl=true;i.gas=car?sg:clamp((KB.u?1:0)-(KB.d?1:0)-(joy.id!==null?joy.y:0),-1,1);i.steer=clamp((KB.r?1:0)-(KB.l?1:0)+ss,-1,1)}
 await ldStep();
 // ---------- the mind of the robots the player does not steer (V411) ----------
 // Each has a plan (F.ai.pl) for a second or several, and changes it when something happens:
@@ -9985,17 +9988,17 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
   // driving burns energy (more with the booster); an empty tank leaves the car coasting
   if(F.isPlayer&&G.free){const sp=Math.abs(P.carSpd)/S.carMax;P.en=Math.max(0,(P.en??100)-dt*(.06+.24*sp)*(inp.boost?1.8:1));if(P.en<=0){enFlash();if(P.K<.1&&P.state==='move'){toggleTf(F);return}}}/* empty tank: the car turns straight back into a robot */
   if(inp.carCtl){// player: racing-game controls - gas/brake-reverse pedals and left/right steering
-    const g=live?inp.gas:0,st=live?inp.steer:0,rev=P.carSpd<-.5?-1:1,v=Math.abs(P.carSpd),tr=2.6*(v<18?clamp(v/14,0,1):Math.sqrt(18/v));/* the wheel goes over gently, and less the faster he drives */
+    const g=live?inp.gas:0,st=live?inp.steer:0,rev=P.carSpd<-.5?-1:1,v=Math.abs(P.carSpd),dr=P.drf=lerp(P.drf||0,g<0&&st&&P.carSpd>(P.drf>.3?12:20)?1:0,1-Math.exp(-8*dt)),/* the brake in a bend: the tail comes round and he slides */tr=2.6*(v<18?clamp(v/14,0,1):Math.sqrt(18/v))*(1+.5*dr);/* the wheel goes over gently, and less the faster he drives */
     P.stW=lerp(P.stW||0,-st*tr*rev,1-Math.exp(-(st?7:11)*dt));P.face+=P.stW*dt;d=P.stW/2.6*1.2;boost=inp.boost&&g>0&&P.carSpd>-1;const max=(boost?S.boost:S.carMax)*wetK;
     if(g>0){thr=g;P.carSpd=P.carSpd<-1?appr(P.carSpd,0,55*dt):appr(P.carSpd,max*g,(boost?63:36)*dt)}
-    else if(g<0){if(P.carSpd>1)P.carSpd=appr(P.carSpd,0,55*dt);else{thr=.4;P.carSpd=appr(P.carSpd,-S.carMax*.4*wetK,24*dt)}}
+    else if(g<0){if(P.carSpd>1)P.carSpd=appr(P.carSpd,0,lerp(55,16,dr)*dt);else{thr=.4;P.carSpd=appr(P.carSpd,-S.carMax*.4*wetK,24*dt)}}
     else P.carSpd=appr(P.carSpd,0,22*dt)}
   else{if(live&&inp.mag>.1){const want=Math.atan2(inp.x,inp.z);d=angD(P.face,want);const tr=2.9*clamp(Math.abs(P.carSpd)/18,.35,1);P.face+=clamp(d,-tr*dt,tr*dt);thr=inp.mag*(Math.abs(d)>2.3?.35:1)}
     boost=inp.boost&&thr>0;const max=(boost?S.boost:S.carMax)*wetK;
     if(thr>0)P.carSpd=appr(P.carSpd,max*thr,(boost?63:36)*dt);else P.carSpd=appr(P.carSpd,0,22*dt)}
   {const w=live&&!(inp.carCtl&&inp.gas<0)?TFCX.dash(F,dt):0;if(w>0&&w>P.carSpd)P.carSpd=Math.max(P.carSpd,appr(v0,w,45*dt))}/* he landed at a run: the wheels take it up */
   P.turn=lerp(P.turn,clamp(d,-1,1)*Math.min(1,P.carSpd/20),1-Math.exp(-6*dt));
-  const f=fwd(F),rx=f.z,rz=-f.x;let lat=P.vel.x*rx+P.vel.z*rz;{const grip=(P.wet?2:boost?3.5:6.5)+(thr>0?0:2);lat*=Math.exp(-grip*dt);
+  const f=fwd(F),rx=f.z,rz=-f.x;let lat=P.vel.x*rx+P.vel.z*rz;{const grip=lerp((P.wet?2:boost?3.5:6.5)+(thr>0?0:2),1.7,inp.carCtl&&P.drf||0);lat*=Math.exp(-grip*dt);
     if(Math.abs(lat)>3)P.carSpd=appr(P.carSpd,0,Math.abs(lat)*.35*dt);if(Math.abs(lat)>7&&Math.random()<.35)fxTrail(P.pos.x-f.x*1.8,P.pos.y+.3,P.pos.z-f.z*1.8,f,P.carSpd,1.7)}
   P.vel.set(f.x*P.carSpd+rx*lat,0,f.z*P.carSpd+rz*lat);P.slip=lat;
   if(boost&&Math.random()<.6)fxTrail(P.pos.x-f.x*2.4,P.pos.y+.35,P.pos.z-f.z*2.4,f,P.carSpd);
@@ -11565,9 +11568,17 @@ let camFallP=0;const _pvB=new THREE.Box3(),PVZ={z:1};
 // the view widens with the speed over the ground, on foot and as a car alike (degrees); being knocked about does not count
 const SFOV={v0:4,k:.3,max:25};
 function spdFov(F){const P=F.P,q=F.S0?F.S.run/F.S0.run:1;/* some maps make everybody faster: that does not count */if(!started||P.hp<=0||['hurt','down','getup','held','stun'].includes(P.state))return 0;return clamp((Math.hypot(P.vel.x,P.vel.z)/q-SFOV.v0)*SFOV.k,0,SFOV.max)}
+// the rev counter: 27 bars, the speed and the gear; only what has changed is written
+const GAUGE=(()=>{let h='';for(let i=0;i<27;i++){const a=(135+i*10.38)*PI/180,c=Math.cos(a),q=Math.sin(a),x=[-q,c],p=r=>[61+c*r,61+q*r],w=3.6,A=p(52);h+=`<path class="${i>22?'r':i>17?'o':''}" d="M${(A[0]-x[0]*w).toFixed(1)} ${(A[1]-x[1]*w).toFixed(1)}L${(A[0]+x[0]*w).toFixed(1)} ${(A[1]+x[1]*w).toFixed(1)}"/>`}
+  const e=$('gauge');e.innerHTML='<circle cx="61" cy="61" r="58" fill="#080a0d" fill-opacity=".62"/>'+h+'<text class="v" x="60" y="68">0</text><text class="u" x="61" y="81">km/h</text><text class="g" x="61" y="106">N</text>';
+  return{e,b:[...e.querySelectorAll('path')],v:e.querySelector('.v'),g:e.querySelector('.g'),n:0,gear:1,rpm:.1,sv:'',sg:'',t:0}})(),GEAR=[0,.15,.29,.44,.6,.78,1.03];
+function updGauge(F){const P=F.P,G1=GAUGE;if(time-G1.t<.05&&time>=G1.t)return;const dt=Math.min(.2,Math.max(0,time-G1.t));G1.t=time;const q=F.S0?F.S.carMax/F.S0.carMax:1,v=Math.abs(P.carSpd),f=v/F.S.boost;/* some maps make everybody faster: that does not count */
+  while(G1.gear<6&&f>GEAR[G1.gear])G1.gear++;while(G1.gear>1&&f<GEAR[G1.gear-1]*.9)G1.gear--;
+  G1.rpm=lerp(G1.rpm,clamp(P.carSpd<-.5?.2+f*1.5:f/GEAR[G1.gear]*.95,.12,1),1-Math.exp(-14*dt));const n=Math.round(G1.rpm*27);if(n!==G1.n){for(let i=0;i<27;i++)G1.b[i].classList.toggle('i',i<n);G1.n=n}
+  const sv=''+Math.round(v/q*4.2),sg=P.carSpd<-.5?'R':v<.5?'N':''+G1.gear;if(sv!==G1.sv)G1.v.textContent=G1.sv=sv;if(sg!==G1.sg)G1.g.textContent=G1.sg=sg;if(G1.e.classList.contains('nos')!==!!F.inp.boost)G1.e.classList.toggle('nos',!!F.inp.boost)}
 function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)return ow2Cam(dt);const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
-  const k=ease(P.K);camT.set(P.pos.x,P.pos.y+(PL.stair?PL.stair.off:0)+(PL.ledge?PL.ledge.off:0)+lerp(3.4,3.5,k)*s+(PL.fly||0)*.45,P.pos.z);/* up with him a little when he leaps out of the car */
-  let want=lerp(11.5,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
+  const k=ease(P.K);camT.set(P.pos.x,P.pos.y+(PL.stair?PL.stair.off:0)+(PL.ledge?PL.ledge.off:0)+lerp(2.7,3.5,k)*s+(PL.fly||0)*.45,P.pos.z);/* up with him a little when he leaps out of the car */
+  let want=lerp(9,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
   const dx=P.pos.x-O.pos.x,dz=P.pos.z-O.pos.z,d=Math.hypot(dx,dz);
   if(!started&&PREV){const Q=PREV.P;
     // frame the whole robot by its real height (tall robots stay in view), zoomable, and keep it on the right of the screen
@@ -11596,7 +11607,7 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
   camera.lookAt(camL);
   const fov=60+spdFov(PL)+(camera.aspect<1?14:0);/* upright: more of the street to the sides */if(snap){camera.fov=fov;camera.updateProjectionMatrix()}else if(Math.abs(camera.fov-fov)>.05){camera.fov=lerp(camera.fov,fov,1-Math.exp(-(fov>camera.fov?4:2.6)*dt));camera.updateProjectionMatrix()}
   if(eng){const on=P.mode==='car'||P.K<.98;eng.g.gain.setTargetAtTime(on?.035+P.carSpd*.0008:0,AC.currentTime,.1);eng.o.frequency.setTargetAtTime(38+P.carSpd*2.6,AC.currentTime,.08)}
-  skyDome.position.copy(camera.position);worldTick(camera.position,dt);updParked(camera.position,dt);$('spd').textContent=(P.carSpd<-.5?'R ':'')+Math.round(Math.abs(P.carSpd)*4.2)+' km/h'}
+  skyDome.position.copy(camera.position);worldTick(camera.position,dt);updParked(camera.position,dt);$('spd').textContent=(P.carSpd<-.5?'R ':'')+Math.round(Math.abs(P.carSpd)*4.2)+' km/h';if(P.mode==='car')updGauge(PL)}
 // ---------- both robots exist from the start; the start screen decides who plays whom ----------
 const ALL={};for(const t of['speed','mixer','g1','g2','g3','g4','g5']){ALL[t]=makeFighter(t);await ldStep()}
 FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;
@@ -12610,7 +12621,7 @@ function cbCam(dt){const A=FIGHTERS[0],st=G.state,run=st==='intro'||st==='fin'||
   const kk=S.k;return cbFit(S,CBC.l,fov,dt,kk==='column'||kk==='fall'?[]:kk==='kill'?[dead||A]:st!=='fight'||kk==='hero'&&!E?[A]:E&&E.P.hp>0?[A,E]:[A])}
 // ---- menu: where to fight, and the scene that plays by itself ----
 {const st=document.createElement('style');st.textContent=`body.cityb #ow2m,body.cityb #ow2ud,body.cityb #mini{display:none!important}body.cityb #exitBtn{display:block}
-body.cbcut #hud,body.cbcut #combo,body.cbcut #pad,body.cbcut #joy,body.cbcut #joyHint,body.cbcut #mode,body.cbcut #hint,body.cbcut #exitBtn,body.cbmov #exitBtn{visibility:hidden!important}body.cbmov.cbtap #exitBtn{visibility:visible!important;bottom:auto!important;top:calc(7.7vh + 8px)!important;z-index:6}
+body.cbcut #hud,body.cbcut #combo,body.cbcut #pad,body.cbcut #wheel,body.cbcut #gauge,body.cbcut #joy,body.cbcut #joyHint,body.cbcut #mode,body.cbcut #hint,body.cbcut #exitBtn,body.cbmov #exitBtn{visibility:hidden!important}body.cbmov.cbtap #exitBtn{visibility:visible!important;bottom:auto!important;top:calc(7.7vh + 8px)!important;z-index:6}
 body.cbcut::before,body.cbcut::after{content:'';position:fixed;left:0;right:0;height:7.7vh;/* CBAR */background:#000;z-index:5;pointer-events:none}body.cbcut::before{top:0}body.cbcut::after{bottom:0}`;document.head.appendChild(st);
   let place='city';
   document.querySelectorAll('#cbPlace button').forEach(b=>b.addEventListener('click',()=>{place=b.dataset.p;document.querySelectorAll('#cbPlace button').forEach(c=>c.classList.toggle('sel',c===b));$('cbMovie').style.display=place==='arena'?'none':''}));CB.city=()=>place!=='arena';CB.place=()=>place;

@@ -188,7 +188,7 @@ function cbCam(dt){const A=FIGHTERS[0],st=G.state,run=st==='intro'||st==='fin'||
   const kk=S.k;return cbFit(S,CBC.l,fov,dt,kk==='column'||kk==='fall'?[]:kk==='kill'?[dead||A]:st!=='fight'||kk==='hero'&&!E?[A]:E&&E.P.hp>0?[A,E]:[A])}
 // ---- menu: where to fight, and the scene that plays by itself ----
 {const st=document.createElement('style');st.textContent=`body.cityb #ow2m,body.cityb #ow2ud,body.cityb #mini{display:none!important}body.cityb #exitBtn{display:block}
-body.cbcut #hud,body.cbcut #combo,body.cbcut #pad,body.cbcut #joy,body.cbcut #joyHint,body.cbcut #mode,body.cbcut #hint,body.cbcut #exitBtn,body.cbmov #exitBtn{visibility:hidden!important}body.cbmov.cbtap #exitBtn{visibility:visible!important;bottom:auto!important;top:calc(7.7vh + 8px)!important;z-index:6}
+body.cbcut #hud,body.cbcut #combo,body.cbcut #pad,body.cbcut #wheel,body.cbcut #gauge,body.cbcut #joy,body.cbcut #joyHint,body.cbcut #mode,body.cbcut #hint,body.cbcut #exitBtn,body.cbmov #exitBtn{visibility:hidden!important}body.cbmov.cbtap #exitBtn{visibility:visible!important;bottom:auto!important;top:calc(7.7vh + 8px)!important;z-index:6}
 body.cbcut::before,body.cbcut::after{content:'';position:fixed;left:0;right:0;height:7.7vh;/* CBAR */background:#000;z-index:5;pointer-events:none}body.cbcut::before{top:0}body.cbcut::after{bottom:0}`;document.head.appendChild(st);
   let place='city';
   document.querySelectorAll('#cbPlace button').forEach(b=>b.addEventListener('click',()=>{place=b.dataset.p;document.querySelectorAll('#cbPlace button').forEach(c=>c.classList.toggle('sel',c===b));$('cbMovie').style.display=place==='arena'?'none':''}));CB.city=()=>place!=='arena';CB.place=()=>place;
