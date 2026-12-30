@@ -81,7 +81,7 @@ for (g, m), L in PARTS.items():
             if c[0] > 0: give(('wF' if c[2] > 0 else 'wR' if c[0] > .82 else 'wI'), m, T)
         elif g == 'well': give('floorF', m, T)
         else: give('floorM', m, T)
-OFF0 = {'wF': (.90, .48, 3.22), 'wR': (.93, .48, -1.75), 'wI': (.70, .48, -1.75)}
+OFF0 = {'wF': (.90, .48, 2.98), 'wR': (.93, .48, -1.75), 'wI': (.70, .48, -1.75)}
 # every part's own zero point: the middle of its box (wheels: the hub)
 ON = {q for q, _ in OUT}; OFF = {}
 for p in ON:
