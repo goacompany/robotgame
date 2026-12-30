@@ -19,14 +19,16 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.querySelectorAll('#pad .b').forEach(b=>{const k=b.dataset.k;
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();PR[k]=1;if(k==='a')HOLD.a=true;if(k==='b')HOLD.b=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
   const off=()=>{if(k==='a')HOLD.a=false;if(k==='b')HOLD.b=false;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off)});
-// car mode touch controls: pedals on the left (gas / brake-reverse, booster above), steering arrows on the right
-const CAR={gas:0,brake:0,l:0,r:0,boost:0};
-document.querySelectorAll('.cb').forEach(b=>{const k=b.dataset.c;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();
-    if(k==='boost'){CAR.boost=CAR.boost?0:1;b.classList.toggle('lock',!!CAR.boost);return}/* booster is a toggle: tap on, tap off */
-    CAR[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
-  const off=()=>{if(k==='boost')return;CAR[k]=0;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
-function readPlayer(F){const i=F.inp;if(OW2.on&&!OW2W.on){i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0;return}let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
+// a car under the thumb (V444): it drives to where the stick is pushed on the screen, like the robot walks; the big button is the booster, the small one brakes and reverses.
+// On the keyboard it stays gas, brake and left / right.
+let carBack=null;// the way he was turned round to: held in the world while the stick stays down, so that he drives on there when the view has come round
+function carStick(i){const on=joy.id!==null,m=Math.hypot(joy.x,joy.y);i.dirCtl=on||HOLD.a||HOLD.b;i.brake=HOLD.b||!!KB.b;i.steer2=on?joy.x:0;i.fw=1;i.want=null;
+  if(!on||m<.18){carBack=null;if(HOLD.a)i.mag=1;else if(m<.18)i.mag=0;return}
+  let a=Math.atan2(joy.x,-joy.y);const A=Math.abs(a),D=.15;/* a thumb a little off straight still means straight on */i.fw=Math.cos(a);a=Math.sign(a)*Math.max(0,A-D)*PI/(PI-D);
+  let w=camYawV+PI-a;if(A>2.3||carBack!==null&&A>1.95){if(carBack===null)carBack=w;w=carBack;i.fw=1}else carBack=null;
+  i.want=w;i.mag=HOLD.a?1:clamp((m-.1)*1.5,0,1)}
+function readPlayer(F){const i=F.inp;if(OW2.on&&!OW2W.on){i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0;i.dirCtl=false;return}let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
   const fx=-Math.sin(camYawV),fz=-Math.cos(camYawV),rx=-fz,rz=fx;i.x=rx*jx-fx*jy;i.z=rz*jx-fz*jy;i.mag=Math.min(1,m);
-  i.a=PR.a;i.b=PR.b;i.j=PR.j;i.t=PR.t;i.s=PR.s;i.ah=HOLD.a||!!KB.a;i.bh=HOLD.b||!!KB.b;i.boost=HOLD.a||!!KB.a||!!KB.boost||(joy.id!==null&&-joy.y>.93&&F.P.mode==='car');
-  i.carCtl=true;i.gas=(KB.u||CAR.gas?1:0)-(KB.d||CAR.brake?1:0)+(joy.id!==null?-joy.y:0);i.gas=clamp(i.gas,-1,1);i.steer=clamp((KB.r||CAR.r?1:0)-(KB.l||CAR.l?1:0)+(joy.id!==null?joy.x:0),-1,1)}
+  i.a=PR.a;i.b=PR.b;i.j=PR.j;i.t=PR.t;i.s=PR.s;i.ah=HOLD.a||!!KB.a;i.bh=HOLD.b||!!KB.b;i.boost=HOLD.a||!!KB.a||!!KB.boost;
+  if(F.P.mode==='car')carStick(i);else{i.dirCtl=i.brake=false;carBack=null}
+  i.carCtl=!i.dirCtl;i.gas=(KB.u?1:0)-(KB.d?1:0);i.steer=(KB.r?1:0)-(KB.l?1:0)}

@@ -9778,17 +9778,19 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 document.querySelectorAll('#pad .b').forEach(b=>{const k=b.dataset.k;
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();PR[k]=1;if(k==='a')HOLD.a=true;if(k==='b')HOLD.b=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
   const off=()=>{if(k==='a')HOLD.a=false;if(k==='b')HOLD.b=false;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off)});
-// car mode touch controls: pedals on the left (gas / brake-reverse, booster above), steering arrows on the right
-const CAR={gas:0,brake:0,l:0,r:0,boost:0};
-document.querySelectorAll('.cb').forEach(b=>{const k=b.dataset.c;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();
-    if(k==='boost'){CAR.boost=CAR.boost?0:1;b.classList.toggle('lock',!!CAR.boost);return}/* booster is a toggle: tap on, tap off */
-    CAR[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
-  const off=()=>{if(k==='boost')return;CAR[k]=0;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
-function readPlayer(F){const i=F.inp;if(OW2.on&&!OW2W.on){i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0;return}let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
+// a car under the thumb (V444): it drives to where the stick is pushed on the screen, like the robot walks; the big button is the booster, the small one brakes and reverses.
+// On the keyboard it stays gas, brake and left / right.
+let carBack=null;// the way he was turned round to: held in the world while the stick stays down, so that he drives on there when the view has come round
+function carStick(i){const on=joy.id!==null,m=Math.hypot(joy.x,joy.y);i.dirCtl=on||HOLD.a||HOLD.b;i.brake=HOLD.b||!!KB.b;i.steer2=on?joy.x:0;i.fw=1;i.want=null;
+  if(!on||m<.18){carBack=null;if(HOLD.a)i.mag=1;else if(m<.18)i.mag=0;return}
+  let a=Math.atan2(joy.x,-joy.y);const A=Math.abs(a),D=.15;/* a thumb a little off straight still means straight on */i.fw=Math.cos(a);a=Math.sign(a)*Math.max(0,A-D)*PI/(PI-D);
+  let w=camYawV+PI-a;if(A>2.3||carBack!==null&&A>1.95){if(carBack===null)carBack=w;w=carBack;i.fw=1}else carBack=null;
+  i.want=w;i.mag=HOLD.a?1:clamp((m-.1)*1.5,0,1)}
+function readPlayer(F){const i=F.inp;if(OW2.on&&!OW2W.on){i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0;i.dirCtl=false;return}let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
   const fx=-Math.sin(camYawV),fz=-Math.cos(camYawV),rx=-fz,rz=fx;i.x=rx*jx-fx*jy;i.z=rz*jx-fz*jy;i.mag=Math.min(1,m);
-  i.a=PR.a;i.b=PR.b;i.j=PR.j;i.t=PR.t;i.s=PR.s;i.ah=HOLD.a||!!KB.a;i.bh=HOLD.b||!!KB.b;i.boost=HOLD.a||!!KB.a||!!KB.boost||(joy.id!==null&&-joy.y>.93&&F.P.mode==='car');
-  i.carCtl=true;i.gas=(KB.u||CAR.gas?1:0)-(KB.d||CAR.brake?1:0)+(joy.id!==null?-joy.y:0);i.gas=clamp(i.gas,-1,1);i.steer=clamp((KB.r||CAR.r?1:0)-(KB.l||CAR.l?1:0)+(joy.id!==null?joy.x:0),-1,1)}
+  i.a=PR.a;i.b=PR.b;i.j=PR.j;i.t=PR.t;i.s=PR.s;i.ah=HOLD.a||!!KB.a;i.bh=HOLD.b||!!KB.b;i.boost=HOLD.a||!!KB.a||!!KB.boost;
+  if(F.P.mode==='car')carStick(i);else{i.dirCtl=i.brake=false;carBack=null}
+  i.carCtl=!i.dirCtl;i.gas=(KB.u?1:0)-(KB.d?1:0);i.steer=(KB.r?1:0)-(KB.l?1:0)}
 await ldStep();
 // ---------- the mind of the robots the player does not steer (V411) ----------
 // Each has a plan (F.ai.pl) for a second or several, and changes it when something happens:
@@ -9987,10 +9989,19 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
     if(g>0){thr=1;P.carSpd=P.carSpd<-1?appr(P.carSpd,0,55*dt):appr(P.carSpd,max,(boost?63:36)*dt)}
     else if(g<0){if(P.carSpd>1)P.carSpd=appr(P.carSpd,0,55*dt);else{thr=.4;P.carSpd=appr(P.carSpd,-S.carMax*.4*wetK,24*dt)}}
     else P.carSpd=appr(P.carSpd,0,22*dt)}
+  else if(inp.dirCtl){// player at the stick: the car turns itself to the way he pushes (17: carStick)
+    const v=Math.abs(P.carSpd),tr=2.9*(v<18?clamp(v/18,.35,1):Math.pow(18/v,.6)),rv=inp.brake&&P.carSpd<1;let w=0,a=0;
+    if(live&&rv)w=inp.steer2*tr*.5*clamp(v/6,0,1);
+    else if(live&&inp.want!=null){a=angD(P.face,inp.want);if(Math.abs(a)>2.5&&Math.abs(P.stW||0)>.2&&a*P.stW<0)a-=Math.sign(a)*2*PI;/* once begun, a turn about goes on the same way */w=clamp(a*4,-tr,tr)}
+    P.stW=lerp(P.stW||0,w,1-Math.exp(-9*dt));P.face+=P.stW*dt;d=P.stW/tr*.9;
+    boost=live&&inp.boost&&!inp.brake&&P.carSpd>-1;const top=(boost?S.boost:S.carMax)*wetK,c=clamp((Math.abs(a)-.5)/.9,0,1),max=Math.min(top,lerp(top,boost?30:21,c));/* he slows for a sharp bend by himself */
+    if(live&&inp.brake){if(P.carSpd>1)P.carSpd=appr(P.carSpd,0,60*dt);else{thr=.4;P.carSpd=appr(P.carSpd,-S.carMax*.4*wetK,24*dt)}}
+    else if(live&&inp.mag>.1){thr=inp.mag;const g=max*(boost?1:inp.mag);P.carSpd=P.carSpd<-1?appr(P.carSpd,0,55*dt):appr(P.carSpd,g,(P.carSpd>g?45:boost?63:36)*dt)}
+    else P.carSpd=appr(P.carSpd,0,22*dt)}
   else{if(live&&inp.mag>.1){const want=Math.atan2(inp.x,inp.z);d=angD(P.face,want);const tr=2.9*clamp(Math.abs(P.carSpd)/18,.35,1);P.face+=clamp(d,-tr*dt,tr*dt);thr=inp.mag*(Math.abs(d)>2.3?.35:1)}
     boost=inp.boost&&thr>0;const max=(boost?S.boost:S.carMax)*wetK;
     if(thr>0)P.carSpd=appr(P.carSpd,max*thr,(boost?63:36)*dt);else P.carSpd=appr(P.carSpd,0,22*dt)}
-  {const w=live&&!(inp.carCtl&&inp.gas<0)?TFCX.dash(F,dt):0;if(w>P.carSpd)P.carSpd=Math.max(P.carSpd,appr(v0,w,45*dt))}/* he landed at a run: the wheels take it up */
+  {const w=live&&!(inp.carCtl&&inp.gas<0||inp.dirCtl&&inp.brake)?TFCX.dash(F,dt):0;if(w>0&&w>P.carSpd)P.carSpd=Math.max(P.carSpd,appr(v0,w,45*dt))}/* he landed at a run: the wheels take it up */
   P.turn=lerp(P.turn,clamp(d,-1,1)*Math.min(1,P.carSpd/20),1-Math.exp(-6*dt));
   const f=fwd(F),rx=f.z,rz=-f.x;let lat=P.vel.x*rx+P.vel.z*rz;{const grip=(P.wet?2:boost?3.5:6.5)+(thr>0?0:2);lat*=Math.exp(-grip*dt);
     if(Math.abs(lat)>3)P.carSpd=appr(P.carSpd,0,Math.abs(lat)*.35*dt);if(Math.abs(lat)>7&&Math.random()<.35)fxTrail(P.pos.x-f.x*1.8,P.pos.y+.3,P.pos.z-f.z*1.8,f,P.carSpd,1.7)}
@@ -10126,7 +10137,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(P.state==='held'){hldHeld(F,
   P.comboT-=dt;P.lag=P.lag>P.hp?Math.max(P.hp,P.lag-dt*(P.comboT>0?60:420)):P.hp}
 function update(dt){
   const PL=FIGHTERS[0];
-  if(started)readPlayer(PL);else{const i=PL.inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.boost=false}
+  if(started)readPlayer(PL);else{const i=PL.inp;i.dirCtl=false;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.boost=false}
   if(!G.free){if(G.squadBattle){squadTurn(dt);for(const E of FIGHTERS.slice(1))if(E.P.hp>0)aiThink(E,dt)}else if(FIGHTERS[1])aiThink(FIGHTERS[1],dt)}
   if(CB.on)cbThink(dt);
   trMove(dt);
@@ -11576,7 +11587,7 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
     if(SET.auto&&dragT<=0&&!(P.climbW>0)&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;
       if(!G.free&&O.hp>0&&d<45&&P.mode==='robot'){ty=Math.atan2(dx,dz);if(G.squadBattle)ty+=balCam(ty,d/s)}
       else if(P.mode==='car'?Math.abs(P.carSpd)>3:Math.hypot(P.vel.x,P.vel.z)>1.5)ty=P.face+PI;
-      if(ty!==null)camYaw=lerpAng(camYaw,ty,1-Math.exp(-1.8*dt));camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
+      if(ty!==null){/* behind a car it comes round quicker, but not while he steers across the view, else the way he pushes would run away from him */const i=PL.inp,r=P.mode!=='car'?1.8:!i.dirCtl?2.4:lerp(1.2,3.2,clamp(i.fw??1,0,1));camYaw=lerpAng(camYaw,ty,1-Math.exp(-r*dt))};camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
   // the view eases toward the wanted angle, so drags and auto-follow never snap
   const snap=(started||PREV)&&G.snapCam;if(snap)G.snapCam=false;
   const ky=snap?1:1-Math.exp(-(dragT>0?16:7)*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);
@@ -12521,7 +12532,7 @@ function cbIntro(){const A=FIGHTERS[0],E=FIGHTERS.slice(1),t=G.t;if(CB.skip&&CB.
   else if(CB.ev===3){for(const F of E)if(F.P.mode==='car')F.P.carSpd=Math.max(F.P.carSpd,14);if(t>5.8){CB.ev=4;for(const F of E)if(F.P.mode==='car')toggleTf(F);banner('FIGHT!','go');sfx.go()}}
   if(G.t>7.2){CB.ev=4;G.state='fight';G.snapCam=true;CB.S=null;CB.bt=0;banner('');const P=A.P;camYaw=camYawV=GAV.a;camPitch=camPitchV=.2;P.inv=.5}}
 // extra steering for the CPU: round fallen slabs, pylons and wrecks instead of against them; called after aiThink
-function cbThink(dt){if(CB.mov&&G.state==='fight')aiThink(FIGHTERS[0],dt);if(CB.mov)FIGHTERS[0].inp.carCtl=false;if(G.state!=='fight'){if(CB.mov||G.state!=='end'){const i=FIGHTERS[0].inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0}return}if(CB.tr)return tbThink();
+function cbThink(dt){if(CB.mov&&G.state==='fight')aiThink(FIGHTERS[0],dt);if(CB.mov)FIGHTERS[0].inp.carCtl=FIGHTERS[0].inp.dirCtl=false;if(G.state!=='fight'){if(CB.mov||G.state!=='end'){const i=FIGHTERS[0].inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0}return}if(CB.tr)return tbThink();
   for(const F of FIGHTERS){if((F.isPlayer&&!CB.mov)||F.P.hp<=0)continue;const i=F.inp,P=F.P;if(!(i.mag>.1))continue;P.avT=(P.avT||0)-dt;if(P.avT<=0){P.avT=.15;const o=_cbV.set(P.pos.x,P.pos.y+3,P.pos.z),a0=Math.atan2(i.x,i.z),R=P.mode==='car'?26:13,fr=a=>rayDist(o,_cbW.set(Math.sin(a),0,Math.cos(a)),R);
       P.av=0;if(fr(a0)<R-.5){const s=P.avS||1;let b=0,bd=0;for(const d of[.6,1.1,1.6])for(const g of[s,-s]){const f=fr(a0+d*g);if(f>bd+1){bd=f;b=d*g}if(bd>=R-.5)break}P.av=b;if(b)P.avS=Math.sign(b)}}
     if(P.av){const a=Math.atan2(i.x,i.z)+P.av;i.x=Math.sin(a);i.z=Math.cos(a)}}}
