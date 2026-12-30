@@ -60,7 +60,7 @@ def d(g):
         for r in[q.exterior,*q.interiors]:o+='M'+'L'.join('%g %g'%(round(x,1),round(y,1)) for x,y in list(r.coords)[:-1])+'Z'
     return o
 def svg(plate,sign,w=100,h=100):
-    return f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {w} {h}'><defs><linearGradient id='g' x1='0' y1='0' x2='.35' y2='1'><stop stop-color='#fff'/><stop offset='1' stop-color='#b4babf'/></linearGradient></defs><path d='{d(plate)}' fill='#090b0e' fill-opacity='.5'/><path d='{d(sign)}' fill='url(#g)' fill-opacity='.9' fill-rule='evenodd'/></svg>"
+    return f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {w} {h}'><defs><linearGradient id='g' x1='0' y1='0' x2='.35' y2='1'><stop stop-color='#fff'/><stop offset='1' stop-color='#b4babf'/></linearGradient></defs><path d='{d(plate)}' fill='#090b0e' fill-opacity='.26'/><path d='{d(sign)}' fill='url(#g)' fill-opacity='.52' fill-rule='evenodd'/></svg>"
 OUT={'i_'+k:svg(PLATE,f()) for k,f in SIGN.items()}
 OUT['a']=svg(PLATE,RIM)
 def outline(pl,sign,w,h,t=5.6,cut=None):# any other plate: its own rim, the sign up to it
@@ -78,7 +78,7 @@ B=P((10,26),(78,26),(88,36),(88,78),(78,88),(10,88),(0,78),(0,36));t2=box(0,0,88
 bs=outline(B,t2,88,88);arm=P((36,0),(52,0),(54,23),(34,23));OUT['brk']=bs.replace("<path d='","<path d='"+d(arm),1).replace("' fill='url","" .join([d(P((40,3),(48,3),(49.2,20.5),(38.8,20.5))),"' fill='url"]))
 # the stick
 C=lambda r:P(*[(50+r*__import__('math').cos(i*.0872665),50+r*__import__('math').sin(i*.0872665)) for i in range(72)])
-OUT['joy']=svg(C(49),U([C(48).difference(C(44.6)).difference(U([rotate(box(48,-5,52,20),a,origin=(50,50)) for a in(45,135,225,315)])),*[rotate(P((45.5,12),(54.5,12),(50,7.6)),a,origin=(50,50)) for a in(0,90,180,270)]])).replace("fill-opacity='.5'","fill-opacity='.22'")
+OUT['joy']=svg(C(49),U([C(48).difference(C(44.6)).difference(U([rotate(box(48,-5,52,20),a,origin=(50,50)) for a in(45,135,225,315)])),*[rotate(P((45.5,12),(54.5,12),(50,7.6)),a,origin=(50,50)) for a in(0,90,180,270)]])).replace("fill-opacity='.26'","fill-opacity='.12'")
 OUT['knob']=svg(PLATE,U([RIM,octo(26).difference(octo(16))]))
 def uri(s):
     for a,b in(('%','%25'),('#','%23'),('<','%3C'),('>','%3E')):s=s.replace(a,b)
