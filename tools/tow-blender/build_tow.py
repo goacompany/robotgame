@@ -12,10 +12,33 @@ def psdf(P):
         return np.where(inside, -d, d)
     return f
 # ---- the cab: side outline, plan and front view, blended into one smooth body ----
-SIDE = psdf(rpoly([(.62, .52), (2.90, .52), (3.03, .66, .1), (3.04, 1.06, .2), (2.97, 1.34, .3), (2.80, 1.56, .12), (2.02, 2.46, .22), (1.55, 2.60, .5), (.78, 2.58, .16), (.62, 2.40)], .1, 7))
+SIDE = psdf(rpoly([(.62, .52), (2.80, .52), (2.80, 1.56, .10), (2.02, 2.46, .22), (1.55, 2.60, .5), (.78, 2.58, .16), (.62, 2.40)], .1, 7))
 PLAN = psdf(rpoly([(-1.03, .55, .08), (1.03, .55, .08), (1.04, 2.50, .5), (.86, 2.98, .3), (.40, 3.08, .9), (-.40, 3.08, .9), (-.86, 2.98, .3), (-1.04, 2.50, .5)], .2, 7))
 FRONT = psdf(rpoly([(-1.0, .42, .1), (1.0, .42, .1), (1.045, 1.10, .5), (1.04, 1.58, .3), (.93, 2.40, .2), (.72, 2.62, .4), (-.72, 2.62, .4), (-.93, 2.40, .2), (-1.04, 1.58, .3), (-1.045, 1.10, .5)], .15, 7))
 def cabf(x, y, z): return smax(smax(SIDE(z, y), PLAN(x, z), .10), FRONT(x, y), .12)
+# ---- the bonnet and wings, a long square-shouldered nose like that of an American medium-duty truck: bonnet, its raised middle, wings, run into one another
+def smin(a, b, k): return -smax(-a, -b, k)
+def symp(P, r): return psdf(rpoly([(-q[0], *q[1:]) for q in P[::-1]] + list(P), r, 7))
+N_BS = psdf(rpoly([(2.64, .62), (4.00, .62, .08), (4.06, .80, .10), (4.055, 1.38, .12), (3.96, 1.480, .14), (3.30, 1.545, .5), (2.64, 1.580)], .06, 7)); N_BP = symp([(.86, 2.60), (.80, 3.20, .5), (.70, 3.95, .15), (.62, 4.08, .12)], .1)
+N_DS = psdf(rpoly([(2.60, 1.10), (3.80, 1.10), (3.97, 1.42, .12), (3.88, 1.520, .14), (3.30, 1.585, .5), (2.60, 1.620)], .06, 7)); N_DP = symp([(.50, 2.60), (.40, 3.85, .2), (.32, 3.99, .1)], .1)
+N_WS = psdf(rpoly([(2.64, .62), (3.92, .62, .08), (4.00, .80, .10), (3.985, 1.26, .12), (3.86, 1.365, .16), (3.22, 1.440, .5), (2.64, 1.505)], .06, 7)); N_WP = symp([(1.045, 2.60), (1.085, 3.22, .9), (1.065, 3.72, .3), (.95, 4.02, .16)], .1)
+N_WF = psdf(rpoly([(-1.04, .5), (1.04, .5), (1.085, 1.00, .5), (1.06, 1.30, .2), (.96, 1.75), (-.96, 1.75), (-1.06, 1.30, .2), (-1.085, 1.00, .5)], .05, 7))
+def nosef(x, y, z):
+    b = smax(N_BS(z, y), N_BP(x, z), .09); d = smax(N_DS(z, y), N_DP(x, z), .07); w = smax(smax(N_WS(z, y), N_WP(x, z), .10), N_WF(x, y), .08); return smin(smin(b, w, .06), d, .05)
+NISO = {}
+def NS(off):
+    if 0 not in NISO:
+        NISO[0] = iso(nosef, 0, (0, 1.02, 3.36), (1.08, .52, .74), 72); co = np.array([v.co for v in NISO[0].data.vertices]); P = np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1); NISO['P'] = P; NISO['n'] = grad(nosef, P)[0]
+    if off not in NISO:
+        o = copy(NISO[0]); Q = NISO['P'] + NISO['n'] * off; o.data.vertices.foreach_set('co', np.stack([Q[:, 0], -Q[:, 2], Q[:, 1]], 1).ravel().astype(np.float32)); o.data.update(); NISO[off] = o
+    return copy(NISO[off])
+def nskin(a, b): return boo(NS(a), NS(b))
+def nsurf(axis, p, q, lo, hi):
+    for _ in range(40):
+        m = (lo + hi) / 2; P = {'x': (m, p, q), 'z': (p, q, m), 'y': (p, m, q)}[axis]
+        if nosef(*[np.array([v]) for v in P])[0] < 0: lo = m
+        else: hi = m
+    return lo
 ISO = {}
 def S(off):
     # the body is found once; the other depths are the same points moved along its normals
@@ -32,33 +55,26 @@ def surf(axis, p, q, lo, hi):                    # where the cab's surface is, g
         else: hi = m
     return lo
 # openings, as outlines: side ones in (z, y), front ones in (x, y)
-DOOR = rpoly([(1.17, .80), (2.50, .80), (2.62, 1.56, .2), (2.02, 2.42, .12), (1.17, 2.42)], .09)
+DOOR = rpoly([(1.17, .66), (2.585, .66), (2.615, 1.56, .2), (2.02, 2.42, .12), (1.17, 2.42)], .09)
 WDOOR = rpoly([(1.27, 1.62), (2.44, 1.62, .1), (1.97, 2.31, .1), (1.27, 2.31)], .1)
 WQTR = rpoly([(.74, 1.68), (1.06, 1.68), (1.06, 2.30), (.80, 2.30, .16)], .08)
 WIND = rpoly([(-.90, 1.62), (.90, 1.62), (.82, 2.38, .16), (-.82, 2.38, .16)], .12)
 WBACK = rpoly([(-.72, 1.80), (.72, 1.80), (.70, 2.28), (-.70, 2.28)], .1)
-GRILL = rpoly([(-.40, 1.17), (.40, 1.17), (.44, 1.29), (-.44, 1.29)], .05)
-LAMP = rpoly([(.55, 1.05, .06), (.93, 1.08, .14), (.99, 1.46, .2), (.62, 1.50, .1)], .08)
 def mx(P): return [(-a, b) for a, b in P][::-1]
 def sidecut(P, s): return prism(P, .45 * s, 1.35 * s, 'x')
 def frontcut(P): return prism(P, 1.55, 3.5, 'z')
 def archcyl(z, r, a=.42, b=1.4, s=1): return cyl((a * s, .48, z), (b * s, .48, z), r, n=64)
-FAZ, RAZ = 1.95, -1.75
+FAZ, RAZ = 3.22, -1.75
 def cab():
     shell = skin(0, -.055)
     for s in (1, -1):
-        d = boo(boo(copy(shell), sidecut(DOOR, s), 'INTERSECT'), sidecut(grow(WDOOR, .035), s)); boo(d, archcyl(FAZ, .60, s=s))
+        d = boo(boo(copy(shell), sidecut(DOOR, s), 'INTERSECT'), sidecut(grow(WDOOR, .035), s)); boo(d, box(-.815, .815, 0, 3, 0, 4)); boo(d, frontcut(grow(WIND, .042)))      # clear of the roof and of the windscreen's rubber
         puti('door' + ('R' if s > 0 else 'L'), 'white', d, cabf)
     body = copy(shell)
     for s in (1, -1):
-        for P in (grow(DOOR, .011), grow(WQTR, .03)): boo(body, sidecut(P, s))
-        boo(body, archcyl(FAZ, .60, s=s))
-    boo(body, frontcut(grow(WIND, .035))); boo(body, prism(grow(WBACK, .03), 0, 1.0, 'z')); boo(body, frontcut(GRILL))
-    for s in (1, -1): boo(body, frontcut(grow(LAMP if s > 0 else mx(LAMP), .012)))
-    boo(body, prism(rpoly([(-.50, .56), (.50, .56), (.55, .78), (-.55, .78)], .05), 2.7, 3.5, 'z'))
-    for s in (1, -1):        # shut line of the nose panel, from the lamp up to the windscreen and down to the bumper
-        boo(body, prism([(s * a, b) for a, b in ((.655, 1.49), (.665, 1.49), (.785, 1.60), (.775, 1.60))], 2.4, 3.5, 'z'))
-    boo(body, frontcut([(-.66, 1.488), (.66, 1.488), (.66, 1.498), (-.66, 1.498)]))
+        boo(body, prism(grow(DOOR, .011), .80 * s, 1.35 * s, 'x')); boo(body, sidecut(grow(WQTR, .03), s))
+    boo(body, frontcut(grow(WIND, .035))); boo(body, prism(grow(WBACK, .03), 0, 1.0, 'z'))
+    for s in (1, -1): boo(body, prism(rpoly([(FAZ - .68, .30), (FAZ, .30), (FAZ, 1.10), (FAZ - .42, 1.10, .16), (FAZ - .625, .91, .16)], .02), min(s * .49, s * 1.4), max(s * .49, s * 1.4), 'x'))      # room for the front wheels
     puti('cab', 'white', body, cabf); drop(shell)
     # panes: a black seal and tinted glass, set a little into the body
     def pane(P, cut, name):
@@ -67,44 +83,59 @@ def cab():
     pane(WIND, frontcut, 'wind'); pane(WBACK, lambda P: prism(P, 0, 1.0, 'z'), 'back')
     for s in (1, -1):
         pane(WDOOR, lambda P, s=s: sidecut(P, s), 'door' + ('R' if s > 0 else 'L')); pane(WQTR, lambda P, s=s: sidecut(P, s), 'cab')
-    # grille: a dark recess with three bright blades
-    puti('grille', 'black', boo(skin(-.045, -.058), frontcut(grow(GRILL, .02)), 'INTERSECT'), cabf)
-    for y in (1.195, 1.230, 1.265):
-        puti('grille', 'chrome', boo(skin(-.018, -.050), frontcut(rpoly([(-.39, y - .006), (.39, y - .006), (.39, y + .006), (-.39, y + .006)], .004)), 'INTERSECT'), cabf)
-    # headlamps: bright housing with two lenses, amber flasher along the top
-    for s in (1, -1):
-        L = LAMP if s > 0 else mx(LAMP)
-        h = boo(skin(-.044, -.062), frontcut(grow(L, .03)), 'INTERSECT'); puti('lamp', 'dark', h, cabf)
-        e = boo(skin(-.006, -.040), frontcut(L), 'INTERSECT'); boo(e, frontcut(rpoly([(s * .50, 1.352), (s * 1.2, 1.352), (s * 1.2, 1.372), (s * .50, 1.372)], 0)), 'INTERSECT'); puti('lamp', 'led', e, cabf)
-        a = boo(skin(-.004, -.034), frontcut(L), 'INTERSECT'); boo(a, box(-1.2, 1.2, .9, 1.375, 1.6, 3.5)); puti('lamp', 'amber', a, cabf)
-        r = skin(.001, -.050); boo(r, frontcut(grow(L, .012)), 'INTERSECT'); boo(r, frontcut(grow(L, -.022))); puti('lamp', 'silver', r, cabf)
-        for x, y, rr in ((.755, 1.275, .082), (.80, 1.135, .052)):
-            z = surf('z', s * x, y, 1.6, 3.4) - .030
-            put('lamp', 'chrome', lathe([(-.03, 0), (-.03, rr), (.022, rr * 1.04), (.030, rr * .86), (.012, rr * .80), (.012, 0)], 40, between((s * x, y, z), (s * x, y, z + 1))[0]))
-            put('lamp', 'lens', lathe([(.008, 0), (.008, rr * .80), (.026, rr * .55), (.036, 0)], 40, between((s * x, y, z), (s * x, y, z + 1))[0]))
-    # wheel wells, so that nobody looks into the cab from below; a slim dark lip round each arch
-    for s in (1, -1):
-        w = lathe([(.50, .62), (.99, .62), (.99, .64), (.50, .64)], 72, between((0, .48, FAZ), (s, .48, FAZ))[0]); boo(w, box(-2, 2, -1, .52, 0, 4)); put('well', 'black', w)
-        put('well', 'black', box(min(s * .50, s * .53), max(s * .50, s * .53), .52, 1.08, FAZ - .60, FAZ + .60))
-        lip = skin(.014, -.02); boo(lip, archcyl(FAZ, .665, .7, 1.4, s), 'INTERSECT'); boo(lip, archcyl(FAZ, .598, .6, 1.5, s)); boo(lip, box(-2, 2, -1, .56, 0, 4)); puti('cab', 'dark', lip, cabf)
-    # bumper, bent round the whole nose in one piece, with intake and fog lamps
-    def zone(y0, y1, z0): return box(-1.4, 1.4, y0, y1, z0, 3.6)
-    b = boo(S(.040), S(-.025)); boo(b, zone(.47, 1.005, 2.56), 'INTERSECT')
-    for s in (1, -1): boo(b, archcyl(FAZ, .668, s=s))
-    boo(b, prism(rpoly([(-.46, .58), (.46, .58), (.52, .76), (-.52, .76)], .05), 2.8, 3.5, 'z'))
-    for s in (1, -1): boo(b, prism([(s * .76 + .099 * math.cos(2 * PI * i / 40), .70 + .099 * math.sin(2 * PI * i / 40)) for i in range(40)], 2.6, 3.5, 'z'))
-    puti('bumper', 'teal', b, cabf)
-    puti('bumper', 'black', boo(skin(-.050, -.064), prism(rpoly([(-.55, .55), (.55, .55), (.58, .80), (-.58, .80)], .05), 2.7, 3.5, 'z'), 'INTERSECT'), cabf)
-    for y in (.63, .70): put('bumper', 'dark', tube([(x, y, surf('z', x, y, 1.6, 3.4) + .006) for x in np.linspace(-.505, .505, 15)], .013, 8))
-    for s in (1, -1):
-        z = surf('z', s * .76, .70, 1.6, 3.4) + .032
-        put('bumper', 'chrome', lathe([(-.09, 0), (-.09, .085), (.012, .096), (.022, .082), (.004, .072), (.004, 0)], 32, between((s * .76, .70, z), (s * .76, .70, z + 1))[0]))
-        put('bumper', 'lens', lathe([(0, 0), (0, .074), (.022, .045), (.028, 0)], 32, between((s * .76, .70, z), (s * .76, .70, z + 1))[0]))
-    # a teal band carries the bumper's colour back to the doors
-    for s in (1, -1):
-        st = skin(.006, -.012); boo(st, sidecut(rpoly([(2.56, .97), (3.3, .97), (3.3, 1.0), (2.56, 1.0)], .004), s), 'INTERSECT'); puti('bumper', 'teal', st, cabf)
     # lower edge of the cab
-    for s in (1, -1): put('cab', 'dark', box(min(s * .90, s * 1.0), max(s * .90, s * 1.0), .50, .60, .66, 1.34, .02))
+    for s in (1, -1): put('cab', 'dark', box(min(s * .90, s * 1.03), max(s * .90, s * 1.03), .49, .60, .66, 2.60, .02))
+def nose():
+    """bonnet, wings, lamps, grille, bumper"""
+    def zcut(P, a=3.80): return prism(P, a, 4.6, 'z')
+    def sym(P): return [(-q[0], *q[1:]) for q in P][::-1] + list(P)
+    ARCH = rpoly([(FAZ - .66, .30), (FAZ + .66, .30), (FAZ + .605, .90, .16), (FAZ + .40, 1.085, .16), (FAZ - .40, 1.085, .16), (FAZ - .605, .90, .16)], .02)
+    GR = rpoly(sym([(.565, .985, .05), (.625, 1.385, .06)]), .05); LR = [(.735, 1.035), (1.30, 1.055), (1.30, 1.285), (.765, 1.285)]
+    def LL(s, d): q = rpoly(grow(LR, d), .030 + max(-.012, min(.01, d)), 5); return q if s > 0 else mx(q)              # the headlamp's outline, d wider all round
+    body = nskin(0, -.05); boo(body, box(-.74, .74, .3, .72, 2.4, 3.94)); boo(body, S(.009)); boo(body, box(-.80, .80, 1.30, 1.8, 2.4, 2.86, .02))
+    for s in (1, -1):
+        boo(body, prism(ARCH, min(s * .45, s * 1.4), max(s * .45, s * 1.4), 'x')); boo(body, zcut(LL(s, .010)))
+        boo(body, prism([(s * .842, 2.80), (s * .853, 2.80), (s * .806, 3.20), (s * .7215, 3.86), (s * .7105, 3.86), (s * .795, 3.20)], 1.30, 1.8, 'y'))          # shut lines of the bonnet
+    boo(body, zcut(GR)); boo(body, zcut(rpoly([(-.715, 1.437), (.715, 1.437), (.715, 1.446), (-.715, 1.446)], 0), 3.7))
+    low = boo(copy(body), box(-2, 2, 0, .985, 2, 5), 'INTERSECT'); boo(body, box(-2, 2, 0, .985, 2, 5)); puti('front', 'white', body, nosef); puti('front', 'teal', low, nosef)
+    put('front', 'black', box(-.79, .79, 1.44, 1.535, 2.72, 2.87, .006))                                                  # scuttle under the wipers
+    for s in (1, -1):
+        def X(a, b): return (min(s * a, s * b), max(s * a, s * b))
+        lip = nskin(.034, -.03); boo(lip, prism(grow(ARCH, .072), *X(.7, 1.4), 'x'), 'INTERSECT'); boo(lip, prism(ARCH, *X(.6, 1.5), 'x')); boo(lip, box(-2, 2, 0, .60, 2, 5)); boo(lip, S(.006)); boo(lip, box(-2, 2, 0, .91, 3.855, 5)); puti('front', 'dark', lip, nosef)
+        w = prism(grow(ARCH, .014), *X(.50, 1.062), 'x'); boo(w, prism(grow(ARCH, -.006), *X(.525, 1.4), 'x')); boo(w, box(-2, 2, 0, .60, 2, 5)); boo(w, box(*X(.90, 1.3), .5, 1.3, 2.3, 2.612)); put('well', 'black', w); put('well', 'black', box(*X(.52, 1.030), .50, .93, 2.612, 2.628))
+        for k in range(5): z = 2.985 + k * .052; q = nskin(.003, -.012); boo(q, prism(rpoly([(s * .20, z), (s * .37, z), (s * .37, z + .026), (s * .20, z + .026)], .010), 1.45, 1.8, 'y'), 'INTERSECT'); puti('front', 'black', q, nosef)
+        x = nsurf('x', 1.235, 2.80, .5, 1.4) * s; put('front', 'amber', box(min(x - .02 * s, x + .016 * s), max(x - .02 * s, x + .016 * s), 1.212, 1.258, 2.73, 2.88, .014))
+        # headlamp: bright rim, dark bowl, two square lights, a light strip, the flasher carried round the corner
+        g = nskin(-.070, -.086); boo(g, zcut(LL(s, .03), 3.75), 'INTERSECT'); puti('lamp', 'dark', g, nosef)
+        q = nskin(.008, -.076); boo(q, zcut(LL(s, .010), 3.795), 'INTERSECT'); boo(q, zcut(LL(s, -.016), 3.815)); puti('lamp', 'chrome', q, nosef)
+        q = nskin(-.010, -.050); boo(q, zcut(LL(s, -.013), 3.813), 'INTERSECT'); a_ = copy(q); boo(q, box(*X(.5, .955), 1.0, 1.080, 3, 5), 'INTERSECT'); puti('lamp', 'led', q, nosef)
+        boo(a_, box(*X(.970, 1.5), 1.0, 1.4, 3, 5), 'INTERSECT'); puti('lamp', 'amber', a_, nosef)
+        for x, r_ in ((.812, .049), (.911, .043)):                                                                    # round projector in a square bright frame
+            y = 1.180; z = min(nsurf('z', s * (x + .04), y, 3.0, 4.6), nsurf('z', s * x, y, 3.0, 4.6)) - .074; e = r_ + .006; M = between((s * x, y, z), (s * x, y, z + 1))[0]
+            f = box(s * x - e, s * x + e, y - .074, y + .074, z - .015, z + .040, .012); boo(f, box(s * x - e + .008, s * x + e - .008, y - .066, y + .066, z + .006, z + .2, .008)); put('lamp', 'silver', f)
+            put('lamp', 'chrome', lathe([(0, 0), (0, r_ - .004), (.034, r_ - .004), (.034, r_ - .012), (.004, r_ - .020), (.004, 0)], 32, M)); put('lamp', 'lens', lathe([(0, 0), (0, r_ - .018), (.012, r_ - .018), (.024, r_ - .026), (.030, 0)], 32, M))
+    # grille: one broad bright frame, a bright bar across the middle, dark upright blades behind
+    puti('grille', 'black', boo(nskin(-.056, -.070), zcut(grow(GR, .02)), 'INTERSECT'), nosef)
+    q = nskin(.030, -.045); boo(q, zcut(grow(GR, .030)), 'INTERSECT'); boo(q, zcut(grow(GR, -.034))); puti('grille', 'chrome', q, nosef)
+    q = nskin(.018, -.048); boo(q, zcut([(-.60, 1.155), (.60, 1.155), (.60, 1.215), (-.60, 1.215)]), 'INTERSECT'); boo(q, zcut(grow(GR, -.030)), 'INTERSECT'); puti('grille', 'chrome', q, nosef)
+    for y in (1.075, 1.295): q = nskin(-.010, -.052); boo(q, zcut([(-.60, y - .011), (.60, y - .011), (.60, y + .011), (-.60, y + .011)]), 'INTERSECT'); boo(q, zcut(grow(GR, -.030)), 'INTERSECT'); puti('grille', 'silver', q, nosef)
+    for k in range(17): x = -.56 + k * .07; q = nskin(-.024, -.060); boo(q, zcut([(x - .008, .9), (x + .008, .9), (x + .008, 1.5), (x - .008, 1.5)]), 'INTERSECT'); boo(q, zcut(grow(GR, -.028)), 'INTERSECT'); puti('grille', 'dark', q, nosef)
+    # bumper: one thick bright beam with swept ends, air slot, fog lamps, rubber pushing pads, towing hooks
+    OUT_ = [(-1.115, 3.87), (-1.115, 4.02), (-.90, 4.225), (.90, 4.225), (1.115, 4.02), (1.115, 3.87), (1.035, 3.87), (1.025, 3.96), (.86, 4.025), (-.86, 4.025), (-1.025, 3.96), (-1.035, 3.87)]
+    b = bevel(prism(OUT_, .52, .895, 'y'), .030, 4, 30); boo(b, prism(rpoly([(-.36, .615), (.36, .615), (.39, .765), (-.39, .765)], .03), 4.10, 4.6, 'z')); boo(b, box(-2, 2, .815, .825, 4.215, 4.6))
+    for s in (1, -1): boo(b, prism(rpoly([(s * .60, .625), (s * .82, .625), (s * .82, .755), (s * .60, .755)], .025), 4.13, 4.6, 'z'))
+    put('bumper', 'chrome', b, .004, 2); put('bumper', 'black', box(-.40, .40, .60, .78, 4.085, 4.115))
+    for y in (.655, .690, .725): put('bumper', 'dark', box(-.375, .375, y - .006, y + .006, 4.11, 4.19))
+    put('bumper', 'teal', prism([(-1.06, 3.88), (-1.06, 4.00), (-.88, 4.17), (.88, 4.17), (1.06, 4.00), (1.06, 3.88), (.80, 4.00), (-.80, 4.00)], .445, .525, 'y'), .012, 2)
+    for s in (1, -1):
+        def X(a, b): return (min(s * a, s * b), max(s * a, s * b))
+        put('bumper', 'dark', box(*X(.602, .818), .627, .753, 4.12, 4.150)); put('bumper', 'lens', box(*X(.628, .792), .645, .735, 4.14, 4.196, .015)); put('bumper', 'silver', boo(box(*X(.604, .816), .629, .751, 4.13, 4.212, .010), box(*X(.626, .794), .643, .737, 4.0, 4.5)))
+        put('bumper', 'rubber', box(*X(.435, .555), .475, .945, 4.19, 4.300, .028, 4)); put('bumper', 'dark', tube([(s * .24, .50, 4.10), (s * .24, .47, 4.24), (s * .24, .475, 4.285), (s * .19, .475, 4.300), (s * .14, .475, 4.285), (s * .14, .47, 4.24), (s * .14, .50, 4.10)], .016, 10, 5))
+        # step under the door on two brackets
+        put('step', 'dark', box(*X(.80, 1.075), .335, .385, 1.36, 2.44, .012)); put('step', 'silver', box(*X(.86, 1.055), .383, .392, 1.42, 2.38, .003))
+        for z in (1.52, 2.28): put('step', 'dark', box(*X(.80, .86), .34, .56, z - .03, z + .03, .006))
+    # five marker lamps along the front of the roof
+    for x in (-.62, -.17, 0, .17, .62): y = surf('y', x, 1.80, 1.6, 3.2); put('cab', 'black', box(x - .062, x + .062, y - .03, y + .012, 1.755, 1.845, .006)); put('cab', 'amber', box(x - .052, x + .052, y - .01, y + .040, 1.765, 1.835, .014))
 def fit():
     for s, n in ((1, 'R'), (-1, 'L')):
         # door handle, mirror on two arms, amber side lamp
@@ -115,19 +146,17 @@ def fit():
         put('door' + n, 'black', tube([(b, 2.10, 2.185), (s * 1.10, 2.12, 2.36), (s * 1.22, 2.05, 2.56)], .018, 10, 6))
         put('door' + n, 'black', box(min(s * 1.17, s * 1.30), max(s * 1.17, s * 1.30), 1.76, 2.13, 2.47, 2.61, .05))
         put('door' + n, 'chrome', box(min(s * 1.185, s * 1.285), max(s * 1.185, s * 1.285), 1.79, 2.10, 2.458, 2.480, .008))
-        x = (surf('x', 1.14, 2.66, 0, 1.3)) * s
-        put('cab', 'amber', box(min(x - .02 * s, x + .018 * s), max(x - .02 * s, x + .018 * s), 1.11, 1.16, 2.60, 2.74, .016))
     # wipers
     for x0, x1 in ((.62, .02), (-.10, -.70)):
         P = [(x0 + (x1 - x0) * k / 10, 1.645 + .17 * k / 10, 0) for k in range(11)]
         put('wind', 'black', tube([(x, y, surf('z', x, y, 1.6, 3.4) + .016) for x, y, _ in P], .012, 8))
-        put('wind', 'black', tube([(x0 - .03, 1.56, surf('z', x0 - .03, 1.56, 1.6, 3.4) - .01), (x0 - .03, 1.60, surf('z', x0 - .03, 1.60, 1.6, 3.4) + .03), ((x0 + x1) / 2, 1.73, surf('z', (x0 + x1) / 2, 1.73, 1.6, 3.4) + .02)], .014, 8))
+        put('wind', 'black', tube([(x0 - .03, 1.525, surf('z', x0 - .03, 1.60, 1.6, 3.4) + .045), (x0 - .03, 1.60, surf('z', x0 - .03, 1.60, 1.6, 3.4) + .03), ((x0 + x1) / 2, 1.73, surf('z', (x0 + x1) / 2, 1.73, 1.6, 3.4) + .02)], .014, 8))
     # inside: floor, seats, dashboard, wheel
-    put('inside', 'inner', box(-.98, .98, .98, 1.06, .68, 2.62)); put('inside', 'inner', box(-.935, .935, .56, 1.0, .695, 1.30))
+    put('inside', 'inner', box(-.915, .915, .98, 1.06, .68, 2.58)); put('inside', 'inner', box(-.935, .935, .56, 1.0, .695, 1.30))
     for x in (-.50, .50):
         put('inside', 'seat', box(x - .30, x + .30, 1.04, 1.34, .96, 1.56, .08))
         M = Matrix.Translation((x, 1.28, 1.02)) @ Matrix.Rotation(-.18, 4, 'X'); put('inside', 'seat', box(-.29, .29, 0, .68, -.10, .09, .08, M=M)); put('inside', 'seat', box(-.14, .14, .74, .94, -.10, .02, .05, M=M)); put('inside', 'dark', box(-.06, .06, .64, .78, -.07, -.01, M=M))
-    put('inside', 'dark', box(-.97, .97, 1.04, 1.52, 2.34, 2.66, .10))
+    put('inside', 'dark', box(-.925, .925, 1.04, 1.52, 2.34, 2.62, .10))
     put('inside', 'black', ring((.50, 1.60, 2.20), .23, .028, (0, .45, -1))); put('inside', 'black', tube([(.50, 1.34, 2.45), (.50, 1.60, 2.20)], .04, 10))
     for a in (0, 2.1, 4.2):
         ax = Vector((0, .45, -1)).normalized(); u = Vector((1, 0, 0)); w = ax.cross(u); put('inside', 'black', tube([(.50, 1.60, 2.20), tuple(Vector((.50, 1.60, 2.20)) + u * .23 * math.cos(a) + w * .23 * math.sin(a))], .018, 8))
@@ -163,8 +192,8 @@ def wheel(x, z, s, w, face=True):
     put('wheel', 'dark', lathe([(W - .02, .096), (W - .02, .104), (W - .006, .104), (W - .006, .096)], 40, M))
     put('wheel', 'silver', lathe([(W - .03, 0), (W - .03, .094), (W + .006, .088), (W + .024, .060), (W + .028, 0)], 40, M), .004)
 def chassis():
-    for s in (1, -1): put('frame', 'frame', box(min(s * .34, s * .46), max(s * .34, s * .46), .55, .76, -2.96, 2.55, .015))
-    for z in (-2.8, -2.2, -1.1, -.3, .4, 1.3, 2.45): put('frame', 'frame', box(-.36, .36, .58, .70, z - .06, z + .06, .01))
+    for s in (1, -1): put('frame', 'frame', box(min(s * .34, s * .46), max(s * .34, s * .46), .55, .76, -2.96, 4.05, .015))
+    for z in (-2.8, -2.2, -1.1, -.3, .4, 1.3, 2.45, 3.75): put('frame', 'frame', box(-.36, .36, .58, .70, z - .06, z + .06, .01))
     for z in (FAZ, RAZ):
         put('frame', 'dark', cyl((-.96, .48, z), (.96, .48, z), .07)); put('frame', 'dark', lathe([(-.16, 0), (-.16, .08), (-.06, .17), (.06, .17), (.16, .08), (.16, 0)], 32, between((0, .48, z), (1, .48, z))[0]))
         for s in (1, -1): [put('frame', 'frame', box(min(s * .37, s * .45), max(s * .37, s * .45), .55 - .024 * k, .572 - .024 * k, z - .52 + .10 * k, z + .52 - .10 * k, .004)) for k in range(4)]
@@ -320,9 +349,9 @@ def gear():
     for s, n in ((1, 'R'), (-1, 'L')):
         for g, P in (('cab', rpoly([(2.355, 1.985), (2.378, 1.985), (2.262, 2.150), (2.239, 2.150)], .009)), ('door' + n, rpoly([(2.505, 1.605), (2.570, 1.605), (2.275, 2.010), (2.215, 2.010)], .012)), ('door' + n, rpoly([(1.225, 1.395), (1.465, 1.395), (1.465, 1.590), (1.225, 1.590)], .05))):
             q = skin(.004, -.012); puti(g, 'black', boo(q, sidecut(P, s), 'INTERSECT'), cabf)
-        put('flap', 'black', box(min(s * .68, s * 1.0), max(s * .68, s * 1.0), .20, .54, 1.285, 1.310, .006))
-    z = surf('z', -.80, 1.545, 1.6, 3.4); put('cab', 'black', tube([(-.80, 1.545, z - .02), (-.83, 1.62, z + .06), (-.90, 1.70, z + .13), (-.96, 1.715, z + .14)], .013, 8, 6)); put('cab', 'black', lathe([(0, 0), (0, .03), (.012, .034), (.02, 0)], 20, between((-.80, 1.545, z - .008), (-.80, 1.60, z + .05))[0]))
-    M = between((-.97, 1.715, z + .155), (-.94, 1.67, z + .05))[0]; put('cab', 'black', lathe([(0, 0), (.006, .06), (.03, .090), (.05, .094), (.05, 0)], 32, M)); put('cab', 'chrome', lathe([(.045, 0), (.045, .086), (.053, .080), (.060, 0)], 32, M))
+        put('flap', 'black', box(min(s * .68, s * 1.0), max(s * .68, s * 1.0), .20, .54, FAZ - .690, FAZ - .665, .006))
+    x, z = -.93, 3.62; y = nsurf('y', x, z, 1.0, 2.0); put('front', 'black', lathe([(0, 0), (0, .034), (.014, .030), (.022, 0)], 20, between((x, y - .008, z), (x, y + 1, z))[0])); put('front', 'black', tube([(x, y, z), (x - .015, y + .09, z + .01), (x - .035, y + .19, z + .03)], .013, 8, 6))
+    M = between((x - .040, y + .215, z + .075), (x - .030, y + .200, z - .03))[0]; put('front', 'black', lathe([(0, 0), (.006, .06), (.03, .090), (.05, .094), (.05, 0)], 32, M)); put('front', 'chrome', lathe([(.045, 0), (.045, .086), (.053, .080), (.060, 0)], 32, M))
     put('inside', 'black', box(-.13, .13, 2.20, 2.275, 2.055, 2.075, .012)); put('inside', 'black', tube([(0, 2.24, 2.065), (0, 2.31, 2.10), (0, 2.34, 2.12)], .010, 8))
     # --- valve blocks behind the cab, on both sides: six levers with black knobs, their pipes, the hoses to the stabilisers
     for s in (1, -1):
@@ -389,10 +418,10 @@ def gear():
             M = between((s * .765, 1.560, z), (s * .905, 1.560, z))[0]; put('dolly', 'rubber', lathe([(.0, .125), (.0, .178), (.018, .192), (.045, .195), (.05, .187), (.058, .187), (.063, .195), (.077, .195), (.082, .187), (.09, .187), (.095, .195), (.122, .192), (.14, .178), (.14, .125)], 40, M)); put('dolly', 'silver', lathe([(.012, 0), (.012, .127), (.128, .127), (.128, .112), (.095, .085), (.105, .045), (.135, .040), (.135, 0)], 32, M))
         put('dolly', 'black', tube([(s * .60, 1.372, -1.635), (s * .64, 1.50, -1.635), (s * .655, 1.602, -1.635), (s * .73, 1.602, -1.635), (s * .75, 1.50, -1.635), (s * .80, 1.372, -1.635)], .014, 6)); put('dolly', 'dark', box(*X(.65, .73), 1.592, 1.625, -1.67, -1.60, .006))
     # --- under the floor: shaft, oil tank with its cap and pipe, battery straps
-    put('frame', 'dark', cyl((0, .50, 1.80), (0, .50, -1.60), .036)); put('tank', 'chrome', cyl((-.70, .79, -.12), (-.70, .835, -.12), .034, c=.006)); put('tank', 'black', tube([(-.52, .78, -.50), (-.50, .86, -.46), (-.42, .84, -.40), (-.38, .72, -.36)], .016, 8, 5))
+    put('frame', 'dark', cyl((0, .50, FAZ - .10), (0, .50, -1.60), .036)); put('tank', 'chrome', cyl((-.70, .79, -.12), (-.70, .835, -.12), .034, c=.006)); put('tank', 'black', tube([(-.52, .78, -.50), (-.50, .86, -.46), (-.42, .84, -.40), (-.38, .72, -.36)], .016, 8, 5))
 import time
-for f_ in (cab, fit, chassis, bed, crane, legs, gear): t_ = time.time(); f_(); print(f_.__name__, round(time.time() - t_, 1), flush=True)
-for k, o in list(ISO.items()):
+for f_ in (cab, nose, fit, chassis, bed, crane, legs, gear): t_ = time.time(); f_(); print(f_.__name__, round(time.time() - t_, 1), flush=True)
+for k, o in list(ISO.items()) + list(NISO.items()):
     if k not in ('P', 'n'): drop(o)
 MATS = dict(white=((.80, .815, .83), 0, .26, 1), teal=((.0, .235, .29), 0, .28, 1), black=((.012, .012, .014), 0, .42, 0), rubber=((.016, .016, .017), 0, .82, 0), chrome=((.78, .80, .82), 1, .12, 0),
     silver=((.46, .48, .50), 1, .34, 0), dark=((.05, .055, .065), .6, .45, 0), frame=((.022, .024, .03), .5, .5, 0), glass=((.035, .055, .068), 0, .03, 1), lens=((.55, .62, .70), 1, .04, 1), led=((.90, .95, 1.0), 0, .2, 0),

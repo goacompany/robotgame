@@ -7,7 +7,7 @@ exec(open(os.path.join(D, 'kit_t.py')).read())
 # --- lighter kit; LIGHT=1: half the triangles, for a truck that is part of a robot in a fight
 LT = os.environ.get('LIGHT') == '1'
 _iso, _bev, _lathe, _tube, _ring, _tc, _rp = iso, bevel, lathe, tube, ring, tube_closed, rpoly
-def iso(f, off, c, half, N=70): return _iso(f, off, c, half, 24 if LT else 48)
+def iso(f, off, c, half, N=70): return _iso(f, off, c, half, (24 if LT else 48) if f.__name__ != 'nosef' else (20 if LT else 37))
 def bevel(o, w, seg=2, ang=40): return _bev(o, w, 1, ang) if w >= (.009 if LT else .005) else o
 def lathe(prof, n=48, M=None, closed=True): return _lathe(prof, (40 if n >= 64 else 20 if n >= 40 else 14) if LT else (64 if n >= 64 else 32 if n >= 40 else 20), M, closed)
 def cyl(a, b, r, r2=None, n=28, c=0):
@@ -47,7 +47,7 @@ for (g, m), L in PARTS.items():
     for o in L:
         T = soup(o); lo, hi = T[:, :, :3].min((0, 1)), T[:, :, :3].max((0, 1)); c = (lo + hi) / 2; s = 'R' if c[0] > 0 else 'L'
         if g == 'cab':
-            if m == 'amber': give('nose', m, T); continue
+            if m == 'amber': give('bar', m, T); continue
             up, dn = split(T, 1, YN); fr, bk = split(dn, 2, ZN); fr, lo_ = split(fr, 1, .985); give('nose', m, fr); give('floorF', m, lo_); a_, b_ = split(bk, 2, 1.17); give('floorF', m, a_); give('floorM', m, b_)
             rf, up = split(up, 1, YR); give2('hood', m, rf); w, b_ = split(up, 2, 1.5); give('rearWin', m, w); give('cabin', m, b_)
         elif g in ('doorR', 'doorL'):
@@ -55,7 +55,7 @@ for (g, m), L in PARTS.items():
             else: a_, b_ = split(T, 1, 1.60); give('window' + s, m, a_); give(g, m, b_)
         elif g == 'wind': give('rearWin', m, T)
         elif g == 'back': give('cabin', m, T)
-        elif g in ('grille', 'lamp'): give('nose', m, clip(T, 2, 2.5, 1))
+        elif g in ('grille', 'lamp', 'front'): give('nose', m, T)
         elif g == 'bumper':
             r, l = split(T, 0, 0.); a_, b_ = split(r, 0, BX); give('trunkR', m, b_); give('floorF', m, a_); a_, b_ = split(l, 0, -BX); give('trunkL', m, a_); give('floorF', m, b_)
         elif g[:4] == 'side':
@@ -81,7 +81,7 @@ for (g, m), L in PARTS.items():
             if c[0] > 0: give(('wF' if c[2] > 0 else 'wR' if c[0] > .82 else 'wI'), m, T)
         elif g == 'well': give('floorF', m, T)
         else: give('floorM', m, T)
-OFF0 = {'wF': (.90, .48, 1.95), 'wR': (.93, .48, -1.75), 'wI': (.70, .48, -1.75)}
+OFF0 = {'wF': (.90, .48, 3.22), 'wR': (.93, .48, -1.75), 'wI': (.70, .48, -1.75)}
 # every part's own zero point: the middle of its box (wheels: the hub)
 ON = {q for q, _ in OUT}; OFF = {}
 for p in ON:
