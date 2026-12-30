@@ -54,13 +54,18 @@ def shoot(name,w,h):
 def octo(s):return poly(s,s,[s*.27]*4)
 def key(sgn):# half of the wheel: a blunt arrowhead
     P=[(-4,0),(-1.9,-4.3),(3.3,-4.3),(4,-3.6),(4,3.6),(3.3,4.3),(-1.9,4.3)];return P if sgn<0 else[(-x,y) for x,y in P][::-1]
-def pedal(w,h,c,n,up,light):
-    P=poly(w,h,c);plate(P,light,.40);x,y=w/2-1.12,h/2-1.12;L=2*(x if up else y);b=L/(n+(n-1)*.62)
-    for i in range(n):
-        a=-L/2+i*b*1.62;R=[(a,-y),(a+b,-y),(a+b,y),(a,y)] if up else[(-x,a),(x,a),(x,a+b),(-x,a+b)];slab(R,.1,.42,SLAT,.1)
+def gas():# a long floor pedal, narrower at the top, its grips pointing forward
+    P=[(-1.9,-4.7),(1.9,-4.7),(2.8,-3.8),(2.15,3.9),(1.4,4.7),(-1.4,4.7),(-2.15,3.9),(-2.8,-3.8)];plate(P,WHITE,.38)
+    for i in range(5):
+        y=-3.35+i*1.38;x=1.62-i*.105;h=.62;d=.85;V=[(-x,y),(0,y+d),(x,y),(x,y+h),(0,y+d+h),(-x,y+h)]
+        for q in((0,1,4,5),(1,2,3,4)):slab([V[k] for k in q],.1,.42,SLAT)
+def brake():# a broad pad hanging from its arm, with upright grips
+    slab([(-.75,1.75),(.75,1.75),(.6,3.8),(-.6,3.8)],0,.3,FRAME,.12);slab([(-.32,1.8),(.32,1.8),(.24,3.6),(-.24,3.6)],.31,.36,SLAT)
+    P=[(x,y-1) for x,y in poly(7.6,5.6,[1.1,1.1,.9,.9])];plate(P,WHITE,.38);b=.62
+    for i in range(5):a=-2.35+i*1.02;slab([(a,-2.75),(a+b,-2.75),(a+b,.75),(a,.75)],.1,.42,SLAT,.1)
 JOB={'a':lambda:(plate(octo(8),WHITE),shoot('a',8,8)),
  'kl':lambda:(plate(key(-1),WHITE),shoot('kl',8,8.6)),'kr':lambda:(plate(key(1),WHITE),shoot('kr',8,8.6)),
- 'gas':lambda:(pedal(5.6,9.4,[1.1,1.1,.9,.9],4,True,WHITE),shoot('gas',5.6,9.4)),'brk':lambda:(pedal(7.6,6.6,[1.0]*4,4,False,WHITE),shoot('brk',7.6,6.6)),
+ 'gas':lambda:(gas(),shoot('gas',5.6,9.4)),'brk':lambda:(brake(),shoot('brk',7.6,7.6)),
  'joy':lambda:(plate(circ(6),WHITE,.3),shoot('joy',12,12)),'knob':lambda:(plate(octo(5.2),WHITE,.5),shoot('knob',5.2,5.2))}
 for k in(sys.argv[1:] or JOB):
     if k!='pack':JOB[k]()
