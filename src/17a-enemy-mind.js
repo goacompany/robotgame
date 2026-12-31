@@ -78,7 +78,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   if(!i.mag&&mv&&!(P.aimW>0))P.face=lerpAng(P.face,Math.atan2(dx,dz),1-Math.exp(-7*dt));
   if(a.gT>0&&mv&&F.H.MIX&&P.K>.9){i.b=1;return}
   // ---- hands ----
-  const shoot=guns&&mv&&!hold&&!a.dg&&(a.pl!=='in'||d>8*s);
+  const shoot=guns&&mv&&(!hold||Q.due)&&!a.dg&&(a.pl!=='in'||d>8*s);
   if(guns&&mv&&P.K>.97){// guns out, or away: Chugo has two buttons for it, one for each weapon
     const want=a.pl!=='in'||d>9*s;
     if(kd==='hero'){if(want?!P.gun&&(d>7*s||a.run>time):!P.blade&&(a.wpT||0)<time){a.wpT=time+1.2;i[want?'s':'b']=1}}

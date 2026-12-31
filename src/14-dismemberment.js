@@ -8,7 +8,7 @@ function nearestLimb(T,hit,o){const LB=limbState(T),sc=T.H.HSC;let best=null,bd=
     const b=k==='arm'?T.H.bn.el[s]:T.H.bn.kn[s];b.getWorldPosition(_lv);const c=(k==='arm'?T.H.bn.hand[s]:T.H.bn.ft[s]);c.getWorldPosition(_lv2);_lv.add(_lv2).multiplyScalar(.5);
     const d=_lv.distanceTo(hit)-(o.low&&k==='leg'?2*sc:0)-(o.arm&&L.d>0?1:0);if(d<bd){bd=d;best=[k,s]}}
   return best&&(bd<3.4*sc||o.force)?best:null}
-function limbHit(A,T,hit,dir,amt,o){if(!canSever(T))return;const lm=nearestLimb(T,hit,o);if(!lm)return;const[k,s]=lm,L=limbState(T)[k+s],hx=T.S.hpx||1;if(!balLimb(T)){L.d+=amt<900?amt*(k==='leg'?.5:1):0;return}L.d+=amt*(k==='leg'?.5:1);
+function limbHit(A,T,hit,dir,amt,o){if(!canSever(T)||T.P.due)return;const lm=nearestLimb(T,hit,o);if(!lm)return;const[k,s]=lm,L=limbState(T)[k+s],hx=T.S.hpx||1;if(!balLimb(T)){L.d+=amt<900?amt*(k==='leg'?.5:1):0;return}L.d+=amt*(k==='leg'?.5:1);
   if(k==='leg'&&T.P.legLost)return;if((o.force||o.blade&&L.d>(k==='leg'?300:120)*hx)&&Math.random()<LIMB_P[k])sever(T,k,s,dir,o.blade)}
 function sever(T,k,s,dir,clean,dead){const L=limbState(T)[k+s];if(L.cut)return;L.cut=1;const B=limbBone(T,k,s),H=T.H;H.root.updateMatrixWorld(true);
   const G0=new THREE.Group();B.matrixWorld.decompose(G0.position,G0.quaternion,G0.scale);_lI.copy(B.matrixWorld).invert();

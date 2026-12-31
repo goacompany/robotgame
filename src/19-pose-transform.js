@@ -60,6 +60,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     if(!(M.air?use(P.hitDone?'airSlamB':P.chT?'airSlamC':'airSlamA',P.hitDone?P.st-(P.slamT||0):P.chT?P.st-P.chT:P.st,false):use(P.mv==='slashR'?'slashL':actN(P.mv),P.st,(P.ms||M.s)<0)))hy=swordPose(F,setT);else actOver()}
   else if(P.state==='atkH'){const M=HMV[P.mv]||HMV.jab;rate=44;if(!(P.mv==='hvDrop'?P.hitDone?use('hvDropB',P.st-P.slamT,false):use('hvDropA',P.chT?DROP.coil+P.st-P.chT:Math.min(P.st,DROP.coil),false):use(P.mv,P.st,(P.ms||M.s)<0)))hy=heroPose(F,setT);else if(P.rm&&P.rm.k<2&&!(P.rm.tell>0))ramRun();else actOver()}
   else if(P.state==='atkT'){rate=44;use('tfHit',P.st,false)}
+  else if(P.due)use('fight',time,false);// the scene has the joints (18c2, below)
   else if(P.state==='atkG'&&P.hold){rate=46;use(P.hold.D.clip,P.st+.02,false)}
   else if(P.state==='held'&&P.held){const h=P.held,l=h.D.at?'th':0;rate=40;use(h.D.v,P.st+.02,false);if(l)for(const q of[1,-1])T[l+q][2]+=q*h.sp}// spread to the width of the hands that hold them
   else if(P.state==='atkA'){rate=heavy?20:26;const A=F.ATK[P.step],u=P.st,s=A.arm,o=-s,wind=u<A.a;
@@ -168,7 +169,8 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   spr(bn.hips,T.hips,1.15);spr(bn.waist,T.waist,1.05);spr(bn.chest,T.chest,1);spr(bn.neck,T.neck,.85);spr(bn.head,T.head,.75);
   for(const s of[1,-1]){spr(bn.sh[s],T['sh'+s],1);spr(bn.el[s],T['el'+s],.88);spr(bn.hand[s],T['hand'+s],.7);spr(bn.th[s],T['th'+s],1.05);spr(bn.kn[s],T['kn'+s],.95);spr(bn.ft[s],T['ft'+s],.82)}
   {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}
-  {const om=W0*1.1,e=Math.exp(-om*dt);let d=(F.hxC||0)-hx,v=F.hxV||0,cc=v+om*d;F.hxC=hx+(d+cc*dt)*e;F.hxV=(v-om*cc*dt)*e;d=(F.hzC||0)-hz;v=F.hzV||0;cc=v+om*d;F.hzC=hz+(d+cc*dt)*e;F.hzV=(v-om*cc*dt)*e}}
+  {const om=W0*1.1,e=Math.exp(-om*dt);let d=(F.hxC||0)-hx,v=F.hxV||0,cc=v+om*d;F.hxC=hx+(d+cc*dt)*e;F.hxV=(v-om*cc*dt)*e;d=(F.hzC||0)-hz;v=F.hzV||0;cc=v+om*d;F.hzC=hz+(d+cc*dt)*e;F.hzV=(v-om*cc*dt)*e}
+  if(P.due)duePose(F,dt)}
 const FISTY={jab:4.7,cross:4.8,hook:5.2,drive:3.9,upper:6.2,hvPow:4.6},DASH_LEG=.12,LIMB_ARM=.65,TWIN_ARM=[.22,.4],TWIN_GRD=[.22,-.1]/* against raised shields: the lower blade not under them */,IDM=new Set(['speed','g2','g4'])/* these two stand the other way round */;
 const invR=new THREE.Matrix4(),offM=new THREE.Matrix4(),pp=new V3(),pq=new Q4(),ps=new V3(),_ap=new V3(),_aq=new Q4();
 const _dv2=new V3(),_UP=new V3(0,1,0),_t0=new V3(),_t1=new V3(),_t2=new V3(),_t3=new V3(),_dp=new V3(),_dq=new Q4(),_fm=new THREE.Matrix4(),_fp=new V3(),_fq=new Q4(),_fs=new V3(),_robP=new V3(),_q0=new Q4(),_q1=new Q4(),_dv=new V3(),_e0=new THREE.Euler();
@@ -193,7 +195,7 @@ function climbDrop(F){const P=F.P,H=F.H,R=H.root,k='d'+H.HSC;H._fp=H._fp||{};
   if((P.cbw||0)>=.95&&time-(H._cdT||0)>.2){H._cdT=time;R.updateMatrixWorld(true);let m=1e9;R.traverse(o=>{if(!o.isMesh||!o.visible)return;const pa=o.geometry.attributes.position,e=o.matrixWorld.elements;
       for(let i=0;i<pa.count;i+=2){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),wy=e[1]*x+e[5]*y+e[9]*z+e[13];if(wy<m)m=wy}});if(m<1e9)H._fp[k]=Math.max(H._fp[k]||0,R.position.y-m)}
   return H._fp[k]||0}
-function visFace(F,dt){const P=F.P;if(P.mode!=='robot'||P.state==='held'||P.K<.9||F.vf==null||dt>.25||F.wreck){F.vf=P.face;F.vfV=0;return P.face}
+function visFace(F,dt){const P=F.P;if(P.mode!=='robot'||P.state==='held'||P.due||P.K<.9||F.vf==null||dt>.25||F.wreck){F.vf=P.face;F.vfV=0;return P.face}
   const om=26,e=Math.exp(-om*dt),d=angD(P.face,F.vf),v=F.vfV||0,cc=v+om*d,nd=(d+cc*dt)*e;F.vfV=(v-om*cc*dt)*e;F.vf=P.face+nd;return F.vf}
 const REVK=[.012,.03,.05,.07,.09,.12,.15,.19,.24,.3,.36,.42];
 function revAt(c,K){if(!c||K>=REVK[REVK.length-1])return 1;if(K<=REVK[0])return c[0];let i=0;while(K>REVK[i+1])i++;const t=(K-REVK[i])/(REVK[i+1]-REVK[i]),v=c[i]+(c[i+1]-c[i])*t;return v>.999?1:Math.max(.001,v)}
@@ -298,10 +300,10 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   cannonPose(H);const s=H.HSC;root.position.copy(P.pos);{const cl=(P.climbW>0||P.mant>0)&&P.mode==='robot',cb=cl?climbBack(F):0;P.mst=P.mant>0?(P.mst||0)+dt:0;const sw=P.mst>0&&P.mst<.3?(H.MIX?.45:.4)*H.HSC*Math.sin(PI*P.mst/.3):0;/* taking hold of the edge he swings out from the wall */P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
     if(Math.abs(P.cbk)>.001){root.position.x-=Math.sin(P.face)*(P.cbk+sw);root.position.z-=Math.cos(P.face)*(P.cbk+sw)}if(P.pos.x>20000&&P.mode==='robot'&&P.cbw>.02)root.position.y+=Math.max(0,climbDrop(F)*P.cbw+.03-(P.pos.y-(P.gy??P.pos.y)));}root.position.y+=Math.sin(P.fall)*.45*s+(F.stair?F.stair.off:0)+(F.ledge?F.ledge.off:0);root.position.y+=(P.lift||0)*(1-P.K);root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),(P.roll||0)*(1-P.K));tfaTurn(F,root);const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);TFCX.fling(F,root,s*rf);
   if(F.H.MIX&&F.H.CHUTE.p)canRecoil(F);crustPose(F,dt);
-  {const fist=(TC&&K<TC.fist||P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='atkT'||(P.state==='atkG'&&P.hold&&(P.hold.k==='skew'||P.st<P.hold.D.hit+.06))||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(H.BLD&&H.BLD.c>.2)||(P.state==='move'&&(F.clipOn==='idle'&&K>=.8||F.clipOn==='fight'||F.clipOn==='idleB'||F.clipOn==='stop'||F.clipOn==='air'||F.clipOn==='loco'&&F.runW>.3));for(const s of[1,-1]){const h=bn.hands[s];if(h){const f=fist&&!(H.MIX&&s>0&&P.state==='ult')&&!(F.l1&&s===(P.legSide||1));h.O.visible=!f;h.Fi.visible=f}/* the hand that steadies the cannon stays flat */}}
+  {const fist=(P.due||TC&&K<TC.fist||P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='atkT'||(P.state==='atkG'&&P.hold&&(P.hold.k==='skew'||P.st<P.hold.D.hit+.06))||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(H.BLD&&H.BLD.c>.2)||(P.state==='move'&&(F.clipOn==='idle'&&K>=.8||F.clipOn==='fight'||F.clipOn==='idleB'||F.clipOn==='stop'||F.clipOn==='air'||F.clipOn==='loco'&&F.runW>.3));for(const s of[1,-1]){const h=bn.hands[s];if(h){const f=fist&&!(H.MIX&&s>0&&P.state==='ult')&&!(F.l1&&s===(P.legSide||1));h.O.visible=!f;h.Fi.visible=f}/* the hand that steadies the cannon stays flat */}}
   const yw=/[BDEF]/.test(F.tfc)?ss(.86,.93+(H.MIX?.02:0),K):ss(.9,1,K);/* running out of the car or into it his knees bend fully before the change is over */yieldShoulders(H,yw);if(H.MIX&&H.CHUTE.p)canGrip(F,dt);if(K>.9)applyLean(F);root.updateMatrixWorld(true);if(P.cbw>.01&&P.mode==='robot')climbHands(F);invR.copy(root.matrixWorld).invert();
   if(K>0&&K<1&&!TC)gcArms(H,invR);
-  if(K>.9&&P.mode==='robot'){const sw=F.stair?F.stair.w:0,aw=aftStep(F,dt),pw=Math.max(sw,aw);if(pw<.5)footPlant(F,invR,ss(.9,1,K)*(1-pw*2));if(pw<1)ledgeLegs(F,dt,1-pw,invR);if(sw>0)stairLegs(F,dt);if(aw>0)aftLegs(F,dt)}else if(F.aft)F.aft.w=F.aft.on=0
+  if(K>.9&&P.mode==='robot'&&!P.due){const sw=F.stair?F.stair.w:0,aw=aftStep(F,dt),pw=Math.max(sw,aw);if(pw<.5)footPlant(F,invR,ss(.9,1,K)*(1-pw*2));if(pw<1)ledgeLegs(F,dt,1-pw,invR);if(sw>0)stairLegs(F,dt);if(aw>0)aftLegs(F,dt)}else if(F.aft)F.aft.w=F.aft.on=0
   if(TC)TFCX.sync(H,invR);
   for(const p of parts){if(TC&&!p.skip){if(p.form&&!p.lost){const S=TFCX.own(H,TC).ok.get(p),b=S&&(S.S.f||S.S.t),w=b?Math.round(ss(b[0],b[1],K)*20)/20:0;if(p.fw!==w&&!formWait(p))formSet(p,w)}if(TFCX.panel(F,H,TC,p,K))continue}if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);if(p.form&&!p.lost){const w=Math.round(e*20)/20;if(p.fw!==w&&!formWait(p))formSet(p,w)}
     if(p.ride){// glued to another part (a window sliding down into its door)
@@ -349,7 +351,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     a.clamp.visible=vis}}
   // hands hit the ground: "탁!"
   if(TC)TFCX.fx(F,H,TC,K);else if((F.prevK<.32)!==(K<.32)&&Math.abs(K-F.prevK)<.2){noise(.2,.6,900);tone(85,.2,'square',.16,40);if(F.isPlayer)shake=Math.max(shake,.32)}
-  if(P.held)hldPlace(F);// in the hands of the one who holds him (18c)
+  if(P.due)dueAfter(F);if(P.held)hldPlace(F);// in the hands of the one who holds him (18c)
   F.prevK=K;
   // drum shields: swing in front, then open; they close again before they swing back
   {const g=P.state==='guard';P.dfa=appr(P.dfa||0,g||P.dop>0?1:0,dt*4.5);P.dop=appr(P.dop||0,g&&P.dfa>.999?1:0,dt*(g?4:10))}

@@ -15,18 +15,18 @@ function updGauge(F){const P=F.P,G1=GAUGE;if(time-G1.t<.05&&time>=G1.t)return;co
 function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)return ow2Cam(dt);const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
   const k=ease(P.K);camT.set(P.pos.x,P.pos.y+(PL.stair?PL.stair.off:0)+(PL.ledge?PL.ledge.off:0)+lerp(2.7,3.5,k)*s+(PL.fly||0)*.45,P.pos.z);/* up with him a little when he leaps out of the car */
   let want=lerp(9,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
-  const dx=P.pos.x-O.pos.x,dz=P.pos.z-O.pos.z,d=Math.hypot(dx,dz);
+  const dx=P.pos.x-O.pos.x,dz=P.pos.z-O.pos.z,d=Math.hypot(dx,dz);if(started)want*=1-.36*dueView(dt,P,want);
   if(!started&&PREV){const Q=PREV.P;
     // frame the whole robot by its real height (tall robots stay in view), zoomable, and keep it on the right of the screen
     /* measured once, standing as a robot: a car is low and long: as he turns into one, the view sinks to it (the floor rises on the screen) and steps closer */if(!PREV._h||(PREV._hn||0)<1&&Q.K>=1){PREV._hn=Q.K>=1?(PREV._hn||0)+dt:0;_pvB.setFromObject(PREV.H.root);PREV._h=clamp(_pvB.max.y-Q.pos.y,1.2,40)}
     const h=PREV._h||4,asp=Math.max(.6,camera.aspect);ck=1-ease(clamp(Q.K,0,1));want=h*(1.75-.4*ck)*PVZ.z/Math.min(1,asp*.75);
     const off=want*.577*asp*.38;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+h*lerp(.5,.13,ck),Q.pos.z+Math.sin(camYawV)*off)}
   else if(!started){camYaw+=dt*.12;camPitch=lerp(camPitch,.16,dt);want=12;camT.set(ARENA.x,3,ARENA.z)}
-  else{dragT-=dt;if(G.squadBattle)balMid(dt,P,O,d,s);
+  else{dragT-=dt;if(G.squadBattle)balMid(dt,P,O,d,s);if(dueCam>.001)camT.addScaledVector(dueMid,dueCam);
     if(SET.auto&&dragT<=0&&!(P.climbW>0)&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;
-      if(!G.free&&O.hp>0&&d<45&&P.mode==='robot'){ty=Math.atan2(dx,dz);if(G.squadBattle)ty+=balCam(ty,d/s)}
+      if(!G.free&&O.hp>0&&d<45&&P.mode==='robot'){ty=Math.atan2(dx,dz);if(P.due)ty=P.due.f0+PI+P.due.cs*1.2;else if(G.squadBattle)ty+=balCam(ty,d/s)}
       else if(P.mode==='car'?Math.abs(P.carSpd)>3:Math.hypot(P.vel.x,P.vel.z)>1.5)ty=P.face+PI;
-      if(ty!==null)camYaw=lerpAng(camYaw,ty,1-Math.exp(-(P.mode==='car'?3:1.8)*dt));camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
+      if(ty!==null)camYaw=lerpAng(camYaw,ty,1-Math.exp(-(P.mode==='car'?3:P.due?3.4:1.8)*dt));camPitch=lerp(camPitch,P.mode==='car'?.17:P.due?.05:.21,1-Math.exp(-1.5*dt))}}
   // the view eases toward the wanted angle, so drags and auto-follow never snap
   const snap=(started||PREV)&&G.snapCam;if(snap)G.snapCam=false;
   const ky=snap?1:1-Math.exp(-(dragT>0?16:7)*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);
