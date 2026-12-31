@@ -8,7 +8,7 @@
 //   free (clip) from fk[0] to fk[1], down by fk[2]   fly: both feet leave the ground   leap: jumped by the game, feet set where they land
 // f: how far ahead the front foot goes, b: how far back the rear one stays, h: lift of the step, pv: [turn, heel lift] of the striking
 // foot in the blow, sy: turn of the standing foot (units: Chugo's leg = 2.79)
-const AFP={jab:{r:'L',k:'step',f:.62},cross:{r:'R',k:'push',f:.62,pv:[-.05,.6]},hook:{r:'L',k:'step',f:.5,pv:[-.5,.4]},upper:{r:'R',k:'push',f:.42,pv:[0,.7]},
+const AFP={act:{k:'act'},jab:{r:'L',k:'step',f:.62},cross:{r:'R',k:'push',f:.62,pv:[-.05,.6]},hook:{r:'L',k:'step',f:.5,pv:[-.5,.4]},upper:{r:'R',k:'push',f:.42,pv:[0,.7]},
   knee:{r:'R',k:'kick',f:.3,sy:.35,sp:.3,fk:[.03,.25,.37]},lowkick:{r:'R',k:'kick',f:.45,sy:.75,sp:.2,fk:[.02,.27,.38]},front:{r:'R',k:'kick',fw:1,f:.12,sy:.45,sp:.25,fk:[.02,.3,.41]},round:{r:'R',k:'kick',f:.35,sy:1,sp:.3,fk:[.04,.36,.5]},
   smash:{r:'R',k:'pass',f:.72,x:.3,h:1.15,t0:.28,st:1},stomp:{r:'R',k:'pass',f:.55,h:1.45,t0:.06,st:1},rip:{r:'R',k:'push',f:.5},drive:{r:'R',k:'fly',f:.62,fk:[.05,.25,.4],fo:[.08,.15]},
   slashL:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashR:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashDown:{r:'R',k:'leap',f:.7,b:.62},cleave:{r:'R',k:'leap',f:.68,b:.62},heart:{r:'R',k:'pass',f:.85,b:.95,t0:.2},limb:{r:'A',k:'cut',f:.75,b:1.05,pv:[.1,.7]},
@@ -17,7 +17,7 @@ const AFP={jab:{r:'L',k:'step',f:.62},cross:{r:'R',k:'push',f:.62,pv:[-.05,.6]},
   hvRam:{r:-1,k:'push',f:.7,b:.7},hvPin:{r:'R',k:'pass',f:.62,x:.1,b:.62,h:1.5,t0:.08,st:1},hvDrop:{r:1,k:'drop',f:.62,x:.42,b:.6},hvPow:{r:'S',k:'pow',f:.78,b:.72,pv:[-.1,.6]}};
 const AFM={ultS:{a:.3,d:.6,s:-1,lunge:7,reach:0},ultD:{a:.3,d:.6,s:-1,lunge:7,reach:0},brace:{a:.3,d:9,s:1,lunge:0,reach:0},gun:{a:.3,d:9,s:1,lunge:0,reach:0},tfHit:{a:.8,d:1.3,s:1,lunge:0,reach:0}};
 // name of the footwork this robot is in (null: none), and the numbers of the move behind it
-const aftN=F=>{const P=F.P;return P.state==='atkH'||P.state==='atkS'?AFP[P.mv]&&!(P.rm&&P.rm.k<2&&!(P.rm.tell>0))?P.mv:null:P.state==='atkT'?'tfHit':P.state==='ultAtk'?P.uv==='side'?'ultS':'ultD':P.state==='ult'&&(F.H.MIX?Math.hypot(P.vel.x,P.vel.z)<3:F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<.6)?'brace':P.state==='move'&&F.gunStand?'gun':null},aftM=(P,n)=>AFM[n]||(P.state==='atkS'?SMV:HMV)[n];
+const aftN=F=>{const P=F.P;return actX(F)?'act':P.state==='atkH'||P.state==='atkS'?AFP[P.mv]&&!(P.rm&&P.rm.k<2&&!(P.rm.tell>0))?P.mv:null:P.state==='atkT'?'tfHit':P.state==='ultAtk'?P.uv==='side'?'ultS':'ultD':P.state==='ult'&&(F.H.MIX?Math.hypot(P.vel.x,P.vel.z)<3:F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<.6)?'brace':P.state==='move'&&F.gunStand?'gun':null},aftM=(P,n)=>AFM[n]||(P.state==='atkS'?SMV:HMV)[n];
 const _afV=new V3(),_afW=new V3(),_afT={1:new V3(),'-1':new V3()},_afI=new THREE.Matrix4(),_afQ=new Q4(),_afQ2=new Q4(),_afE=new THREE.Euler(),_afO={x:0,z:0},_afY=new V3(0,1,0);
 function aftOf(F){return F.aft||(F.aft={w:0,on:0,e:0,mv:null,n:0,f:{1:{ev:[]},'-1':{ev:[]}}})}
 // size of one unit in the world, for this robot
@@ -34,13 +34,13 @@ function aftLead(F){const A=aftOf(F);if(!F.H.bn.ft[1])return 0;if(!(A.w>.5))aftG
 function aftE(F,M,sw){const P=F.P,s=F.H.HSC,T=opp(F),dd=T&&T.P.hp>0?Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z):99,full=M.lunge*s*(M.a+.03);return (M.lunge>=(sw?14:10)||M.leap?full:clamp(dd-(M.reach+.3)*s,0,full))/aftU(F)}
 // the side an attack is made with (called when the attack starts). On the spot he boxes out of his stance (front hand, rear hand); with
 // ground to cover every blow is a stride: the rear side comes through
-function atkSide(F){const P=F.P,n=aftN(F),D=AFP[n],M=aftM(P,n||P.mv);if(!D||!F.H.bn.ft[1])return P.ms=M?M.s:1;const l=aftLead(F);P.stride=(D.k==='step'||D.k==='push')&&l!==0&&aftE(F,M,P.state==='atkS')>.8;
+function atkSide(F){if(ACT[F.P.mv]&&(F.P.state==='atkH'||F.P.state==='atkS'))return actSide(F);F.P.act=null;const P=F.P,n=aftN(F),D=AFP[n],M=aftM(P,n||P.mv);if(!D||!F.H.bn.ft[1])return P.ms=M?M.s:1;const l=aftLead(F);P.stride=(D.k==='step'||D.k==='push')&&l!==0&&aftE(F,M,P.state==='atkS')>.8;
   if(P.stride){P.cutS=0;return P.ms=-l}
   if(D.r==='S'){P.stride=false;P.cutS=0;return P.ms=P.step>0?P.ms||1:l||1}// the same arm comes back
   if(D.r===1||D.r===-1){P.cutS=0;return P.ms=D.r}
   if(D.r==='A'){P.ms=P.step>0&&P.cutS?-P.cutS:l?-l:1;P.cutS=P.ms}else{P.ms=D.r==='L'?l||1:l?-l:1;P.cutS=D.k==='leap'||D.k==='pass'?P.ms:0}return P.ms}
 // the steps of this attack
-function aftPlan(F){const P=F.P,A=aftOf(F),U=aftU(F),nm=aftN(F),D=AFP[nm],sw=P.state==='atkS',M=aftM(P,nm),S=P.ms||1,O=-S,a=M.a,E=aftE(F,M,sw),rS={...aftRel(F,S,_afO)},rO={...aftRel(F,O,_afO)},hv=F.H.MIX,f=D.f*(hv?.85:1),b=-(D.b||.6)*(hv?nm==='tfHit'?.35:.8:1),fx=D.x||.1,bx=.14;
+function aftPlan(F){{const X=actX(F);if(X){aftU(F);actPlan(F,X);return}}const P=F.P,A=aftOf(F),U=aftU(F),nm=aftN(F),D=AFP[nm],sw=P.state==='atkS',M=aftM(P,nm),S=P.ms||1,O=-S,a=M.a,E=aftE(F,M,sw),rS={...aftRel(F,S,_afO)},rO={...aftRel(F,O,_afO)},hv=F.H.MIX,f=D.f*(hv?.85:1),b=-(D.b||.6)*(hv?nm==='tfHit'?.35:.8:1),fx=D.x||.1,bx=.14;
   const eS=[],eO=[],late=(t,z,x,yw)=>({t0:t,t1:t+.15,z,x,yw,h:.14,c:.34});let k=D.k;
   if(P.stride)k='pass';if(k==='cut')k=E>.75?'pass':rS.z>rO.z+.1?'step':'push';
   if(k==='step'){eS.push({t0:0,t1:a-.005,z:f,x:fx,yw:.08,h:.1});eO.push(late(a+.05,b,bx,.42))}
@@ -71,7 +71,7 @@ function aftFoot(F,s,u,dt){const P=F.P,A=aftOf(F),U=A.U,H=F.H,r=H.root,f=A.f[s],
     if(u>=e.t1||down){f.ev.shift();f.sw=null;if(down){at(e.land[1],e.land[0]);f.x=_afO.x;f.z=_afO.z;f.y=0;f.p=0;f.yw=yaw+s*e.land[2];f.fk=0;f.hit=1}else return aftFoot(F,s,u,dt)}
     return}
   f.fk=Math.max(0,f.fk-dt/.05);
-  if(e){const t=clamp((u-f.t0)/Math.max(.02,e.t1-f.t0),0,1),q=t-.75*Math.sin(2*PI*t)/(2*PI),left=Math.max(0,e.t1-u);at(e.x,e.z);const sb=e.st&&A.mv&&/^(stomp|hvPin)/.test(A.mv)&&P.stp,tx=sb?sb.T.P.pos.x+sb.x:_afO.x+P.vel.x*left,tz=sb?sb.T.P.pos.z+sb.z:_afO.z+P.vel.z*left,hy=sb?Math.max(0,sb.T.P.pos.y+sb.y-r.position.y-.16*U):0,D=Math.hypot(tx-f.x0,tz-f.z0)/U;
+  if(e){const t=clamp((u-f.t0)/Math.max(.02,e.t1-f.t0),0,1),q=t-.75*Math.sin(2*PI*t)/(2*PI),left=Math.max(0,e.t1-u),X=A.on?actX(F):null,go=X&&left>0?actGo(X,u,e.t1):0;at(e.x,e.z);const sb=e.st&&A.mv&&/^(stomp|hvPin)/.test(A.mv)&&P.stp,tx=sb?sb.T.P.pos.x+sb.x:_afO.x+(X?n*go:P.vel.x*left),tz=sb?sb.T.P.pos.z+sb.z:_afO.z+(X?c*go:P.vel.z*left),hy=sb?Math.max(0,sb.T.P.pos.y+sb.y-r.position.y-.16*U):0,D=Math.hypot(tx-f.x0,tz-f.z0)/U;
     f.x=f.x0+(tx-f.x0)*q;f.z=f.z0+(tz-f.z0)*q;f.y=f.y0*(1-ss(0,1,t))+hy*ss(0,.7,t)+(e.h+Math.min(.16,D*.05))*U*Math.sin(PI*Math.pow(t,e.h>.5?hv?1.9:1.25:.9));
     {const o=aftRel(F,s,_afO),z=Math.max(o.z,hv?e.z<-1?e.z:-1:-1.45);if(z!==o.z){at(o.x,z);f.x=_afO.x;f.z=_afO.z}}// never further behind than the leg is long
     let d=yaw+s*e.yw-f.yw0;d=Math.atan2(Math.sin(d),Math.cos(d));f.yw=f.yw0+d*ss(.1,.9,t);
@@ -80,7 +80,7 @@ function aftFoot(F,s,u,dt){const P=F.P,A=aftOf(F),U=A.U,H=F.H,r=H.root,f=A.f[s],
   else{if(f.hy&&!(P.stp&&A.on))f.hy=0;f.y=Math.max(f.hy||0,f.y-dt*8*U);if(P.state==='atkT'){f.x+=P.vel.x*dt;f.z+=P.vel.z*dt}/* skids on with the body */// planted: fixed to the ground; past what the leg can reach it is dragged along
     const o=aftRel(F,s,_afO),wd=A.on&&A.mv&&A.mv.startsWith('brace'),zl=hv?wd?-1.7:-.8:-1.35,zh=hv?wd?1.35:P.stp&&A.on?1.2:.9:1.15,z=clamp(o.z,zl,zh),x=clamp(o.x,-.06,wd?.95:.75);if(z!==o.z||x!==o.x){const sl=Math.abs(z-o.z);at(x,z);f.x=_afO.x;f.z=_afO.z;if(sl*U>dt*2.5&&Math.random()<.35)puff(f.x,r.position.y+.1,f.z,1,2.5,.45)}
     // turning on the ball of the foot, heel off the ground
-    let tp=0,ty=null;if(A.on&&A.D){if(s===A.S&&A.pv){const w=ss(A.a*.45,A.a,u)*(1-ss(A.a+.12,A.a+.26,u));tp=A.pv[1]*w;if(w>.01){if(f.pv0===null)f.pv0=f.yw;ty=f.pv0+angD(f.pv0,yaw+s*A.pv[0])*w}}
+    let tp=0,ty=null;if(A.on&&A.D){if(s===A.S&&A.pv){const X=actX(F),r=X?X.A.r:A.a+.12,w=ss(A.a*.45,A.a,u)*(1-ss(r,r+(X?.1:.14),u));tp=A.pv[1]*w;if(w>.01){if(f.pv0===null)f.pv0=f.yw;ty=f.pv0+angD(f.pv0,yaw+s*A.pv[0])*w}}
       else if(s===-A.S&&A.D.sy!==undefined){const w=ss(A.a*.5,A.a,u)*(1-ss(A.D.fk[1],A.D.fk[2],u));tp=A.D.sp*w;if(w>.01){if(f.pv0===null)f.pv0=f.yw;ty=f.pv0+angD(f.pv0,yaw+s*A.D.sy)*w}}}
     if(ty!==null)f.yw=ty;f.p+=(tp-f.p)*(1-Math.exp(-34*dt))}}
 // the body has slid past both feet: the one further behind comes through, as often as it takes until he stands over his feet again
@@ -94,11 +94,11 @@ function braceFeet(F,u){const A=F.aft,yaw=F.H.root.rotation.y;let b=0,m=.35;for(
 // per frame, after the pose: feet, then the legs onto them. returns how much of the legs is solved here
 function aftStep(F,dt){const P=F.P,H=F.H,A=F.aft,nm=P.mode==='robot'&&P.K>.95&&!P.legLost&&!F.wreck&&P.hp>0&&H.bn.ft[1]?aftN(F):null,atk=nm&&(P.ms||nm==='brace'||nm==='gun');
   if(!atk&&!(A&&A.w>0))return 0;const st=aftOf(F);aftU(F);const air=P.pos.y>(P.gy||0)+.05;
-  if(atk){const key=nm+P.step+P.state,br=nm==='brace'||nm==='gun';if(!st.on||st.mv!==key||!br&&P.st<st.u){if(br)P.ms=nm==='gun'?aftLead(F)||1:-1;/* the leg under the cannon is the rear one */st.bt=0;if(!(st.w>.5))aftGrab(F);st.mv=key;st.on=1;st.w=1;st.gt=0;aftPlan(F)}st.u=P.st;st.w=1;st.bt+=dt;const u=br?st.bt:P.st;if(!air&&nm!=='tfHit')aftCatch(F,u);if(nm==='gun'&&u>.4)gunFeet(F,u);else if(nm==='brace'&&H.MIX&&u>.4)braceFeet(F,u);for(const s of[1,-1])aftFoot(F,s,u,dt)}
+  if(atk){const X=actX(F),key=nm+P.step+P.state+(X?X.id:''),br=nm==='brace'||nm==='gun';if(!st.on||st.mv!==key||!br&&P.st<st.u){if(br)P.ms=nm==='gun'?aftLead(F)||1:-1;/* the leg under the cannon is the rear one */st.bt=0;if(!(st.w>.5))aftGrab(F);st.mv=key;st.on=1;st.w=1;st.gt=0;aftPlan(F)}st.u=P.st;st.w=1;st.bt+=dt;const u=br?st.bt:P.st;if(!air&&nm!=='tfHit'&&!X)aftCatch(F,u);if(nm==='gun'&&u>.4)gunFeet(F,u);else if(nm==='brace'&&H.MIX&&u>.4)braceFeet(F,u);for(const s of[1,-1])aftFoot(F,s,u,dt)}
   else{// over: standing still, the feet walk back under him one after the other; anything else takes the legs over quickly
     if(st.on){st.on=0;st.gt=0;st.mv=null;for(const s of[1,-1]){const f=st.f[s];f.ev=[];if(f.sw&&f.sw.fk)f.sw=null}if(P.state==='move'&&F.inp.mag>.1)P.cyc=aftRel(F,1,_afO).z>=aftRel(F,-1,_afO).z?0:.5;
-      if(P.state==='move'){const a=Math.abs(aftRel(F,1,_afO).z),b=Math.abs(aftRel(F,-1,_afO).z),q=a>b?1:-1;const i=x=>({z:0,x:H.MIX?.16:.12,yw:.17,h:.1,c:.05});st.f[q].ev=[{...i(),t0:.02,t1:.2}];st.f[-q].ev=[{...i(),t0:.2,t1:.38}]}}
-    const still=P.state==='move'&&P.K>.95&&F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<3&&!air&&!(P.landT>0)&&!(P.climbW>0)&&!P.legLost&&!F.wreck;st.gt+=dt;if(still&&st.gt<.4)aftCatch(F,st.gt);for(const s of[1,-1])aftFoot(F,s,st.gt,dt);
+      if(P.state==='move'&&!(P.act&&P.act.up)){const a=Math.abs(aftRel(F,1,_afO).z),b=Math.abs(aftRel(F,-1,_afO).z),q=a>b?1:-1;const i=x=>({z:0,x:H.MIX?.16:.12,yw:.17,h:.1,c:.05});st.f[q].ev=[{...i(),t0:.02,t1:.2}];st.f[-q].ev=[{...i(),t0:.2,t1:.38}]}}
+    const still=P.state==='move'&&P.K>.95&&F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<3&&!air&&!(P.landT>0)&&!(P.climbW>0)&&!P.legLost&&!F.wreck;st.gt+=dt;if(still&&st.gt<.4&&!(P.act&&P.act.up))aftCatch(F,st.gt);for(const s of[1,-1])aftFoot(F,s,st.gt,dt);
     if(!still||st.gt>.42)st.w=Math.max(0,st.w-dt/(P.state==='move'?.14:.07));if(!(st.w>0))return 0}
   for(const s of[1,-1]){const f=st.f[s];if(f.hit){const big=f.hit>=.5;if(!air||f.hit<1){puff(f.x,H.root.position.y+.15,f.z,big?9:2,big?6:3,big?1.1:.5);if(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<25)sfx.step(big||H.MIX);if(big)shake=Math.max(shake,H.MIX?.2:.12)}f.hit=0}}
   return st.w}
@@ -116,7 +116,7 @@ function aftLegs(F,dt){const P=F.P,H=F.H,bn=H.bn,A=F.aft,w0=ss(0,1,A.w),k=A.k,FT
     const e=clamp(Math.min(Math.max(0,lo),hi),-.3*A.L,.2*A.L);A.e+=(e-A.e)*(1-Math.exp(-(e>0?70:e<A.e?40:14)*dt));bn.hips.position.y+=A.e*w0/k;bn.hips.updateMatrixWorld(true)}
   _afI.copy(bn.hips.matrixWorld).invert();const hm=bn.hips.matrixWorld.elements,hp=Math.asin(clamp(-hm[9]/k,-1,1)),hy=Math.atan2(hm[8],hm[10]);
   // the legs never cross: seen from the pelvis (which turns into the blow) each foot stays on its own side, a little further out while they pass
-  {const z1=aftRel(F,1,_afO).z,z2=aftRel(F,-1,_afO).z,near=1-ss(.45,.95,Math.abs(z1-z2)),e=bn.hips.matrixWorld.elements;for(const s of[1,-1]){const f=A.f[s];if(f.fk>.5)continue;const th=bn.th[s],d=_afV.copy(ank(s,f.p)).applyMatrix4(_afI).sub(th.position),m=(hv?.02:-.05)+.1*near,q=m-s*d.x/Math.max(1,-d.y);
+  {const z1=aftRel(F,1,_afO).z,z2=aftRel(F,-1,_afO).z,near=1-ss(.45,.95,Math.abs(z1-z2)),e=bn.hips.matrixWorld.elements;for(const s of[1,-1]){const f=A.f[s];if(f.fk>.5)continue;const th=bn.th[s],d=_afV.copy(ank(s,f.p)).applyMatrix4(_afI).sub(th.position),m=(hv?.02:-.05)+.1*near-(A.on&&!f.sw&&actX(F)?.14:0)/* a foot that stands in one of the wide moves of 15e stays where it is */,q=m-s*d.x/Math.max(1,-d.y);
     if(q>0){const l=q*Math.max(1,-d.y)*s*w0;f.x+=e[0]*l;f.z+=e[2]*l}}}
   for(const s of[1,-1]){const f=A.f[s],w=w0*(1-ss(0,1,f.fk));if(w<=0)continue;const th=bn.th[s],kn=bn.kn[s],ft=bn.ft[s],a=kn.position,b=ft.position,la=a.lengthSq(),lb=b.lengthSq(),AA=a.y*b.y+a.z*b.z,B=a.z*b.y-a.y*b.z,R=Math.hypot(AA,B),rmax=Math.sqrt(la+lb+2*R*Math.cos(.06));let kk,al,g,p=f.p;const tM=slam?.84:hv&&A.on&&/^hv(Ram|Pow)/.test(A.mv||'')?.7/* the same lamp plates */:H.MIX?mx(STH.mixer,LUNGE.th):f.sw?f.sw.st>=.5?1.5:1.02:1.25;
     {const d=angD(hy,f.yw),q=clamp(d,-.75,.75);if(q!==d&&!f.sw)f.yw=hy+q}// the foot turns on its ball when the hips turn further than the ankle does

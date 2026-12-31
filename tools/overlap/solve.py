@@ -1,9 +1,10 @@
 # smallest joint changes that clear every clip frame: solve.py group i/n seconds [pass]  -> sol/<group>_<clip>.json (rows), resumable
 import time;from kit2 import *
 g=sys.argv[1];i0,n0=map(int,sys.argv[2].split('/'));TL=float(sys.argv[3]);t0=time.time();PS=int(sys.argv[4]) if len(sys.argv)>4 else 0
-BK={'g':['g1','g2','g3','g4','g5'] if PS else ['g1'],'speed':['speed'],'mixer':['mixer']}[g];B=[Bot(k) for k in BK];hv=g=='mixer';C=clips(BK[0]);D=S+'sol/';os.makedirs(D,exist_ok=True)
+BK={'g':['g1','g3','g5'] if PS else ['g1'],'speed':['speed'],'mixer':['mixer']}[g];B=[Bot(k) for k in BK];hv=g=='mixer';C=clips(BK[0]);D=S+'sol/';os.makedirs(D,exist_ok=True)
 names=[c for c in C if not(g!='g' and 0)];names.sort(key=lambda c:-C[c]['n'])
-order=names[i0::n0]
+ONLY=os.environ.get('ONLY','').split(',');names=[c for c in names if c in ONLY] if ONLY[0] else names;order=names[i0::n0]
+for b in B:b.mkbase()
 J=lambda b,a:IX[b]+'xyz'.index(a)
 def dofs():
     L=[]

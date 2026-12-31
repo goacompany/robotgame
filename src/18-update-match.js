@@ -11,8 +11,8 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   if(P.conc>0&&P.state!=='stun'&&P.K>.95)breakCrust(F);
   P.ca=appr(P.ca,F.kit==='mixer'&&P.state==='ult'?1:0,dt*2.6);
   if(P.state!=='down'&&P.state!=='getup')P.fall=appr(P.fall,0,dt*4);
-  if(P.state==='hurt'){P.st+=dt;P.vel.multiplyScalar(Math.pow(P.kb?.08:.01,dt));if(P.kb&&Math.random()<.4)puff(P.pos.x,P.pos.y+.2,P.pos.z,1,3,.7);if(P.skd)ploughFx(F,dt);if(P.st>P.hurtT||P.skd&&F.isPlayer&&P.st>.14&&(inp.a||inp.b||inp.j||inp.s||P.tfQ>time)){P.state='move';P.kb=0;P.skd=0}}
-  else if(P.state==='down'){P.st+=dt;if(P.faceTo!=null)P.face=lerpAng(P.face,P.faceTo,1-Math.exp(-14*dt));P.fall=P.fall>1.46?hldLie(F,dt):Math.min(P.thr&&P.thr.pin?.3:1.45,P.fall+dt*6);if(onG)P.vel.multiplyScalar(Math.pow(P.thr?THR.drag:.003,dt));
+  if(P.state==='hurt'){P.st+=dt;P.vel.multiplyScalar(Math.pow(P.kb?.08:.01,dt));actHurt(F,dt);if(P.kb&&Math.random()<.4)puff(P.pos.x,P.pos.y+.2,P.pos.z,1,3,.7);if(P.skd)ploughFx(F,dt);if(P.st>P.hurtT||P.skd&&F.isPlayer&&P.st>.14&&(inp.a||inp.b||inp.j||inp.s||P.tfQ>time)){P.state='move';P.kb=0;P.skd=0}}
+  else if(P.state==='down'){P.st+=dt;if(P.faceTo!=null)P.face=lerpAng(P.face,P.faceTo,1-Math.exp(-14*dt));P.fall=P.fall>1.46?hldLie(F,dt):Math.min(P.thr&&P.thr.pin?.3:1.45,P.fall+dt*(P.react==='ham'?P.st<.09?1.2:5.4:6));if(onG)P.vel.multiplyScalar(Math.pow(P.thr?THR.drag:.003,dt));
     if(P.st>.25&&onG&&P.st<.3){puff(P.pos.x,P.pos.y+.3,P.pos.z,10,7,1.2);sfx.land()}
     if(P.hp>0&&!helpless&&!P.thr&&P.st>(F.isPlayer?.4:1.25)&&G.state!=='ko'){P.state='getup';P.st=0}}
   else if(P.state==='getup'){P.st+=dt;P.fall=Math.max(0,P.fall-dt*(F.isPlayer?3.6:2.2));P.vel.set(0,0,0);if(P.fall<=0){P.state='move';P.inv=.7}}
@@ -232,6 +232,18 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(P.state==='held'){hldHeld(F,
   F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97&&!(F.H.BLD.c>0))?1:0,dt*(F.type==='speed'?P.gun?CGUN.open:4:P.state==='ult'?5:3.2));
   if(F.tfJ)TFCX.leap(F);if(P.mode==='robot'||F.H.CAN.c<.03)P.K=appr(P.K,P.mode==='robot'?1:0,dt/TFCX.dur(F)*TFCX.pace(F));
   P.comboT-=dt;P.lag=P.lag>P.hp?Math.max(P.hp,P.lag-dt*(P.comboT>0?60:420)):P.hp}
+// all active robots gently push one another apart
+function robotsApart(){
+  for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
+    const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr||A.P.held||B.P.held||A.P.emb||B.P.emb||A.P.rid===B||B.P.rid===A||stompOn(A,B))continue;
+    const a=A.P,b=B.P,dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=Math.max((a.mode==='car'?1.6:1.05)*A.H.HSC+(b.mode==='car'?1.6:1.05)*B.H.HSC,sgap(A,B),actGap(A,B),actGap(B,A));
+    if(d<m&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const nx=dx/d,nz=dz/d,ma=massOf(A),mb=massOf(B),o=m-d;let ia=mb/(ma+mb),ib=ma/(ma+mb);if(actGap(A,B)>=m){ia=0;ib=1}else if(actGap(B,A)>=m){ia=1;ib=0}
+      a.pos.x-=nx*o*ia;a.pos.z-=nz*o*ia;b.pos.x+=nx*o*ib;b.pos.z+=nz*o*ib;
+      const vn=(b.vel.x-a.vel.x)*nx+(b.vel.z-a.vel.z)*nz;if(vn<-5&&Math.random()<.6){const s2=A.H.HSC;sparks2(a.pos.x+nx*d/2,a.pos.y+2.4*s2,a.pos.z+nz*d/2,-nz,.3,nx,Math.min(30,-vn*1.5|0),6,1)}if(vn<0){const j=-(1+.2)*vn/(1/ma+1/mb);
+        a.vel.x-=nx*j/ma;a.vel.z-=nz*j/ma;b.vel.x+=nx*j/mb;b.vel.z+=nz*j/mb;
+        for(const[X,sg]of[[A,-1],[B,1]])if(X.P.mode==='car'){const f=fwd(X);X.P.carSpd=X.P.vel.x*f.x+X.P.vel.z*f.z}}}
+  }
+}
 function update(dt){
   const PL=FIGHTERS[0];
   if(started)readPlayer(PL);else{const i=PL.inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.boost=false}
@@ -241,16 +253,7 @@ function update(dt){
   for(const F of FIGHTERS)if(!(G.free&&!F.isPlayer))stepFighter(F,dt);
   trStand(dt);seaMove(dt);
   for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}cutTick(dt);corpseKeep(dt);
-  // all active robots gently push one another apart
-  for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
-    const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr||A.P.held||B.P.held||A.P.emb||B.P.emb||A.P.rid===B||B.P.rid===A||stompOn(A,B))continue;
-    const a=A.P,b=B.P,dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=Math.max((a.mode==='car'?1.6:1.05)*A.H.HSC+(b.mode==='car'?1.6:1.05)*B.H.HSC,sgap(A,B));
-    if(d<m&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const nx=dx/d,nz=dz/d,ma=massOf(A),mb=massOf(B),ia=mb/(ma+mb),ib=ma/(ma+mb),o=m-d;
-      a.pos.x-=nx*o*ia;a.pos.z-=nz*o*ia;b.pos.x+=nx*o*ib;b.pos.z+=nz*o*ib;
-      const vn=(b.vel.x-a.vel.x)*nx+(b.vel.z-a.vel.z)*nz;if(vn<-5&&Math.random()<.6){const s2=A.H.HSC;sparks2(a.pos.x+nx*d/2,a.pos.y+2.4*s2,a.pos.z+nz*d/2,-nz,.3,nx,Math.min(30,-vn*1.5|0),6,1)}if(vn<0){const j=-(1+.2)*vn/(1/ma+1/mb);
-        a.vel.x-=nx*j/ma;a.vel.z-=nz*j/ma;b.vel.x+=nx*j/mb;b.vel.z+=nz*j/mb;
-        for(const[X,sg]of[[A,-1],[B,1]])if(X.P.mode==='car'){const f=fwd(X);X.P.carSpd=X.P.vel.x*f.x+X.P.vel.z*f.z}}}
-  }
+  robotsApart();
   physStep(dt);
   // props (rigid bodies once Rapier is up; the simple motion below is the fallback)
   for(const p of props){if(PHYS.ok){if(!p.rb)(p.veh?physVeh:physProp)(p);if(p.rb)continue}if(p.veh){vehFree(p,dt);continue}p.vel.y-=30*dt;p.pos.addScaledVector(p.vel,dt);

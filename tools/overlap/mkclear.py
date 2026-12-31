@@ -10,8 +10,9 @@ FEET=[n for n in b.o.F if b.o.B[n] in('ftR','ftL')];ALLP=list(b.o.F);sub={n:b.o.
 def low(T,L,lim):
     if lim:T=limit(T,g)
     W=b.pose(T);return min(float((sub[n]@W[n][1,:3]).min()+W[n][1,3]) for n in L)
-_i=np.array(C['idle']['d'][0],float);GR=low(chain(_i,hv),FEET,False)+_i[46];R=D[g]={};st=[]
+_i=np.array(C['idle']['d'][0],float);GR=low(chain(_i,hv),FEET,False)+_i[46];R=D.setdefault(g,{});st=[]
 for c,cl in C.items():
+    if not os.path.exists(S+'sol/%s_%s.json'%(g,c)):continue   # not solved again: stays as it is
     s=json.load(open(S+'sol/%s_%s.json'%(g,c)));A=np.array(cl['d'],float);X=np.array(s['x']);L=ALLP if c.startswith(('down','getup')) else FEET;n=len(A);dy=np.zeros(n);N=np.array([limrow(q,g) for q in A])+X@AT
     for i in range(n):
         o=low(chain(A[i],hv),L,False);d=o-low(chain(N[i],hv),L,True);h=max(0,o+A[i,46]-GR);dy[i]=max(0,d-h) if d>0 else d*max(0,1-h/.3)   # on the ground: the lowest point stays; in the air: only never below the ground
@@ -20,6 +21,7 @@ for c,cl in C.items():
     for i in range(n):
         e={int(j):round(float(E[i,j]),3) for j in np.flatnonzero(abs(E[i])>.0008)}
         if e:f[i]=e
+    R.pop(c,None)
     if f:R[c]=f
     d2=np.abs(np.diff(X,axis=0)).max() if n>1 else 0;st.append((float(np.abs(X).max()),float(d2),c,float(np.abs(dy).max())))
 json.dump(D,open(OUT,'w'),separators=(',',':'))

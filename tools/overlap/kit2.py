@@ -41,9 +41,21 @@ class Bot:
                 elif x in ORD and y in ORD and adj(x,y):b.adj.append((x,y))
                 elif any((nm(k,x).startswith(p) and nm(k,y).startswith(q)) or (nm(k,y).startswith(p) and nm(k,x).startswith(q)) for p,q in c.get('okb',[])):pass
                 else:b.P.append((x,y))
-        R=b.pose({q:np.zeros(3) for q in MBN+['handR','handL']});b.rest={}
+        R=b.pose({q:np.zeros(3) for q in MBN+['handR','handL']});b.rest={};b.base={}
         for x,y in b.adj:
             b.rest[(x,y)]=b.outer(R,x,y)
+    def mkbase(b):
+        # what already meets in the moves the game has had all along (mounts set into the body): only more than that counts
+        import hashlib;fn=S+'base_%s.json'%b.k
+        if os.path.exists(fn):b.base={tuple(q.split('|')):v for q,v in json.load(open(fn)).items()};return
+        CL=json.load(open('/home/user/robotgame/tools/overlap/clear.json')).get(grp(b.k),{});C=clips(b.k);B={}
+        for c in('idle','fight','jab','cross','hook','hurt_head','hurt_side','run','smash'):
+            if c not in C:continue
+            for i in range(0,C[c]['n'],3):
+                a=np.array(C[c]['d'][i],float)
+                for j,v in CL.get(c,{}).get(str(i),{}).items():a[int(j)]+=v
+                for q,v in b.cost(b.pose(limit(chain(a,b.k=='mixer'),grp(b.k))),A=[]).items():B[q]=max(B.get(q,0),v)
+        b.base={q:v*1.35+15 for q,v in B.items()};json.dump({'|'.join(q):v for q,v in b.base.items()},open(fn,'w'))
     def name(b,p,s):
         k=b.k
         if k=='speed':m={'part%d'%i:'part%d'%j for i,j in CF['speed']['mir']};return p if s>0 or p not in m else m[p]
@@ -95,7 +107,7 @@ class Bot:
         for q in(b.P if P is None else P):
             k=(q,(rel(q[1],q[0])*2e4).round().astype(np.int32).tobytes());n=C.get(k)
             if n is None:n=C[k]=b.pair(W,*q)
-            if n:R[q]=n
+            if n>b.base.get(q,0):R[q]=n
         for q in(b.adj if A is None else A):
             k=(q,(rel(q[1],q[0])*2e4).round().astype(np.int32).tobytes());n=C.get(k)
             if n is None:n=C[k]=b.outer(W,*q)-b.rest[q]*1.15-(115 if q[0]=='chest' and b.k=='mixer' else 110 if q[0]=='hips' else 80)

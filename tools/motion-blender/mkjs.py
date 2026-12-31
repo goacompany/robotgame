@@ -39,7 +39,7 @@ for skel, cs in M.items():
         for k in ('loop', 'mirror', 'hold'):
             if c.get(k): m[k] = 1
         if 'stride' in c: m['stride'] = round(c['stride'], 4)
-        for x in ('v', 'wall', 'grab'):
+        for x in ('v', 'wall', 'grab', 'act', 'rt'):
             if x in c: m[x] = c[x]
         w = ROOM.get({'base': 'speed', 'base_g': 'g', 'mixer': 'mixer'}[skel], {}).get(name)     # room for the trunk's turn: two letters a frame (left, right), a = 0 ... w = 1.1
         if w: m['w'] = w

@@ -24,3 +24,10 @@ Moving: `fd.js page out.json type loco 0_.9_-.9` and `... type rstr 1_.5_-1` (al
 
 `fd.js` / `fdw.js` mode `atkf`, argument `distance_run[_part/parts]` (e.g. `3_0_0/4` near and standing, `9_1_0/4` far and out of a run): plays every chain through
 the game's own `stepFighter`. `gl.py` lists each touching frame, `ang.py` the joint angles in those frames, `grid.py` a pair over a grid of one joint's angles.
+
+## Blows that carry their own steps (V459)
+
+Clips from `tools/motion-blender/combat.py` (body, way over the ground, steps), played by `src/15e-own-steps.js`. `fd.js` / `fdw.js` mode `atkf` takes a chain as fourth part
+(`4.4_0_0/1_gF1+gF2+gF3`, `~` in front: from the stand turned round); `fd.js` mode `vic` (`4.4_gF1+gF2+gF3`) records the one who is hit.
+To solve only new clips: `ONLY=gF1,gF2 solve.py speed 0/1 60 0` (then passes 1, 2), `mkclear.py`, `room.py body 0/1 clips`, `mkroom.py`: the other clips stay as they are.
+What already meets in the old moves (mounts) is the base (`mkbase` in `kit2.py`), only more than that counts. Paths `S` are scratch folders.

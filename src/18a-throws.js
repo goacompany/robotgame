@@ -4,7 +4,7 @@
 const THR={pyT:-99,spd:{speed:36,mixer:41},vy:{speed:9,mixer:14},drag:.15,end:4,max:2.6,gap:3,seg:[-1.6,-3.3]};
 const thrHero=(A,T)=>CB.on&&!CB.tr&&A===FIGHTERS[0]&&T!==A&&T.P.mode==='robot'&&T.P.K>.95;
 // does this blow throw? every killing one (a cut in two excepted) and one that knocks back (react push: he is on the floor and out of the chain anyway), the latter not more often than every THR.gap s
-function thrWanted(A,T,kind,react){if(!thrHero(A,T)||react==='cleave'||react==='stomp')return false;const a=A.P;if(T.P.hp<=0)return kind!=='chip';
+function thrWanted(A,T,kind,react){if(!thrHero(A,T)||react==='ham'||react==='cleave'||react==='stomp')return false;const a=A.P;if(T.P.hp<=0)return kind!=='chip';
   return react==='push'&&time-(a.thrT??-99)>THR.gap}
 function thrStart(A,T,dir){const P=T.P,h=Math.hypot(dir.x,dir.z)||1,ty=A.type==='mixer'?'mixer':'speed',m=clamp(1.15-.1*massOf(T)/2,.85,1.1);let v=THR.spd[ty]*m*(A.P.mode==='car'?clamp((A.P.carSpd||0)/38,.8,1.2):1);
   let a=Math.atan2(dir.x/h,dir.z/h),best=null,bd=.35;const see=(x,z,far,w)=>{const dx=x-P.pos.x,dz=z-P.pos.z,d=Math.hypot(dx,dz);if(d<5||d>far)return;let q=Math.atan2(dx,dz)-a;q=Math.atan2(Math.sin(q),Math.cos(q));if(Math.abs(q)+w<bd){bd=Math.abs(q)+w;best=q}};

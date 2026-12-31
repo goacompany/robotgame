@@ -83,16 +83,25 @@ def bake_clip(ob, c, k):
         for b in GB: row += [r[b][0], r[b][1], r[b][2]]
         row += [hp[0], hp[1], hp[2]]
         data.append([round(v, 4) for v in row])
+    way = []
+    if 'rt' in c:     # the way of the body: keyed on the rig's root, sampled like the joints
+        for t, z, e in c['rt']: ob.pose.bones['root'].location.z = z; ob.pose.bones['root'].keyframe_insert('location', index=2, frame=t * FPK)
+        fc = [f for f in fcurves(ob) if '"root"' in f.data_path][0]
+        for kp, (_, _, e) in zip(fc.keyframe_points, c['rt']):
+            kp.interpolation = EASE[e][0]
+            if EASE[e][1]: kp.easing = EASE[e][1]
+        fc.update(); way = [round(fc.evaluate(t * FPK), 3) for t in ts]
     out = dict(dur=dur, loop=c['loop'], mirror=c['mirror'], hold=c['hold'], rate=c['rate'], n=n, d=data)
-    for x in ('stride', 'v', 'wall', 'grab'):
+    for x in ('stride', 'v', 'wall', 'grab', 'act'):
         if x in c: out[x] = c[x]
+    if way: out['rt'] = way
     return out
 
 
 def main():
     only = sys.argv[1:]  # optional clip names
     out = os.path.join(HERE, 'motion.json'); res = json.load(open(out)) if only else {}
-    for skel, ty in (('base', 'speed'), ('base_g', 'g'), ('mixer', 'mixer')):
+    for skel, ty in [s for s in (('base', 'speed'), ('base_g', 'g'), ('mixer', 'mixer')) if s[0] in os.environ.get('SKEL', 'base base_g mixer').split()]:     # SKEL=base: only this body
         ob, sk, W = rig.build('mixer' if skel == 'mixer' else 'base')
         C, k = clips.make('mixer' if skel == 'mixer' else 'base', ty)
         if skel == 'base_g': C = {n: c for n, c in C.items() if n in ('land', 'idle', 'fight', 'idleD', 'asm', 'stop', 'climb', 'mantle') or n.startswith('gun')}  # where the mass-production units differ from Chugo
