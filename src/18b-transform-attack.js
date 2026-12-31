@@ -39,7 +39,7 @@ const _tfP=new V3(),_tfH=new V3();
 function tfaTurn(F,root){const P=F.P,A=P.tfa;if(P.state!=='atkT'||!A||P.st>=A.D.a)return;const D=A.D,s=F.H.HSC,u=P.st,h=lerp(.75,2.5,ss(.3,1,P.K))*s;
   if(F.kit==='mixer')root.rotation.x-=.5*ss(D.go-.12,D.go+.2,u)*(1-ss(D.k1-.3,D.k1,u));else{const q=ss(D.go+.03,D.k1+.02,u);root.rotation.z+=2*PI*q;root.rotation.x-=.22*Math.sin(PI*clamp((u-D.go+.05)/(D.k1-D.go),0,1))}
   _tfH.set(0,h,0);_tfP.copy(_tfH).applyEuler(root.rotation);root.position.add(_tfH).sub(_tfP)}
-// the transform button is lit while it would strike
+// the transform button shines white while it would strike (style: page head, #bT.hit)
 let tfaLit=false,tfaNo=false,tfaT=0;
 function tfaButton(dt){tfaT-=dt;if(tfaT>0)return;tfaT=.1;const F=FIGHTERS[0],on=!!(F&&F.P.mode==='car'&&tfaPick(F,1));if(on!==tfaLit){tfaLit=on;$('bT').classList.toggle('hit',on)}const no=!!(F&&F.P.mode==='robot'&&(F.P.legLost||F.P.armLost));if(no!==tfaNo){tfaNo=no;$('bT').classList.toggle('no',no)}}/* without an arm or a leg there is no car: the button is dim */
-{const st=document.createElement('style');st.textContent='#bT.hit{background:#d9471ae6!important;box-shadow:0 0 0 4px #ffcf3f}#bT.no{opacity:.35}';document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent='#pad #bT.no{opacity:.3}';document.head.appendChild(st)}
