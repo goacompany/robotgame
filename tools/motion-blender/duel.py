@@ -176,6 +176,18 @@ def bake_body(name, K, st, T, air=None, dmin=1.89):
     return rows
 
 
+def bake_free(keys, T):
+    """a piece that has come off: keys (t, moved, turned, ease) -> per 1/60 s moved xyz and a quaternion xyzw, both against where it was"""
+    ob = bpy.data.objects.new('piece', None); bpy.context.collection.objects.link(ob); ob.rotation_mode = 'YXZ'; ease = {}
+    for t, p, r, e in keys: ob.location = p; ob.rotation_euler = r; ease[round(t * 100, 1)] = e; ob.keyframe_insert('location', frame=t * 100); ob.keyframe_insert('rotation_euler', frame=t * 100)
+    for fc in bake.fcurves(ob):
+        for kp in fc.keyframe_points: kp.interpolation = 'BEZIER'; kp.handle_left_type = kp.handle_right_type = 'VECTOR' if ease[round(kp.co[0], 1)] == 'I' and fc.data_path == 'location' and fc.array_index == 1 else 'AUTO_CLAMPED'
+        fc.update()
+    out = []
+    for i in range(int(T * FPS) + 1): f = i / FPS * 100; bpy.context.scene.frame_set(int(f), subframe=f - int(f)); q = ob.matrix_world.to_quaternion(); out.append([round(float(v), 4) for v in (*ob.matrix_world.translation, q.x, q.y, q.z, q.w)])
+    return out
+
+
 if __name__ == '__main__':
     import importlib
     m = importlib.import_module(sys.argv[2] if len(sys.argv) > 2 else 'duel_blade'); A, E, FA, FE, T, EV = m.scene(); DM = getattr(m, 'DMIN', (1.89, 1.70)); late = getattr(m, 'DOWN', 99)
@@ -183,4 +195,5 @@ if __name__ == '__main__':
     for K, n, S in m.ORDER(KA, KE): arms(K, n, S)
     o = dict(fps=FPS, T=T, ev=EV(KA, KE), A=bake_body('A', KA, FA, T, getattr(m, 'air', None), DM[0]), E=bake_body('E', KE, FE, T, getattr(m, 'air', None), DM[1]))
     o['stepA'], o['stepE'] = [[[v[1], v[2], v[3], int(v[5] > .3)] for S in 'RL' for v in F[S][1:]] for F in (FA, FE)]
+    if hasattr(m, 'SPLIT'): sp = m.SPLIT; o['split'] = dict(who=sp[0], bone=sp[1], t=sp[2], tr=bake_free(sp[3], T - sp[2]))
     json.dump(o, open(sys.argv[1], 'w'), separators=(',', ':')); print('baked', len(o['A']))
