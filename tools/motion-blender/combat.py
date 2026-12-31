@@ -143,7 +143,7 @@ def victim(hv):
     m = lambda v: v - .10 if hv else v
     z = lambda v: v * (.4 if hv else 1)
     def A(keys):     # his arms stay clear of the chute behind the shoulders
-        f = lambda ov: {b: (min(v[0], -.22), v[1], v[2] + .08) if b[:2] == 'sh' and ov is not S else v for b, v in ov.items()}
+        f = lambda ov: {b: (min(v[0], -.22), v[1], min(v[2], .20)) if b[:2] == 'sh' else v for b, v in ov.items()}
         return [(t, f(ov), e) for t, ov, e in keys] if hv else keys
     # the straight: the shoulder of the struck side is thrown back, head and arms come after it, one step behind him catches the weight
     C['vF1'] = act(.95, A([
@@ -181,7 +181,7 @@ def victim(hv):
         (.07, dict(hp=(-.04, -.16, -.30), hips=(m(-.08), y(.12), .04), waist=(-.16, y(.08), .04), chest=(.10 if hv else -.40, y(.30), z(.12)), neck=(-.40, y(.10), 0), shR=(-.6, 0, 1.05), elR=-.6, shL=(-.2, 0, 1.0), elL=-.6), 'O'),
         (.22, dict(hp=(-.02, -.26, -.42), chest=(.08 if hv else -.44, y(.36), z(.12)), neck=(-.24, y(.10), 0), shR=(-.35, 0, 1.15), elR=-.35, shL=(.05, 0, 1.1), elL=-.35), 'B'),
         (.52, dict(hp=(0, -.42, -.36), hips=(m(-.04), y(.10), 0), waist=(-.08, y(.05), 0), chest=(.13 if hv else -.26, y(.24), .05), neck=(-.05, 0, 0), shR=(-.3, 0, .85), elR=-.6, shL=(-.1, 0, .85), elL=-.6), 'IO'),
-        (.76, dict(hp=(0, -.40, -.2), chest=(.17 if hv else -.06, y(.14), 0), waist=(0, 0, 0), **(dict(shR=(-.5, 0, .36), shL=(-.5, 0, .36)) if hv else {})), 'B'),
+        (.76, dict(hp=(0, -.40, -.2), chest=(.17 if hv else -.06, y(.14), 0), waist=(0, 0, 0)), 'B'),
         (1.15, S, 'B')]),
         [(0, 0, 'O'), (.26, -.42, 'B'), (.5, -.44, 'L')],
         [('B', .03, .26, -.64, .36, .38, .10)], lag={'el': .03, 'neck': .025, 'sh': .015}, gaze=False, r=.8)
