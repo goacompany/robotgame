@@ -304,7 +304,7 @@ function hud(dt=.016){const PL=FIGHTERS[0];tfaButton(dt);
   }else{for(let i=0;i<2;i++){const P=FIGHTERS[i].P;const mh=FIGHTERS[i].S.hp;$('cur'+i).style.width=(P.hp/mh*100)+'%';$('lag'+i).style.width=(P.lag/mh*100)+'%'}$('timer').textContent=Math.ceil(G.timer)}
   const c=PL.P.comboT>0&&PL.P.combo>1?PL.P.combo+' HIT':'';if($('combo').textContent!==c)$('combo').textContent=c;
   // the button on the left: Chugo's guns (lit while they are out), Slabshot's concrete cannon; the mass-production units have neither
-  const bS=$('bS'),cg=PL.type==='speed',L=cg?'총':'대포';bS.style.display=PL.S.noUlt?'none':'';if(bS.textContent!==L||bS.classList.contains('gun')!==cg){bS.textContent=L;bS.setAttribute('aria-label',L);bS.classList.toggle('gun',cg)}
+  const bS=$('bS'),cg=PL.type==='speed',pd=$('pad').dataset;if(pd.h!==PL.type)pd.h=PL.type;const L=cg?'총':'대포';bS.style.display=PL.S.noUlt?'none':'';if(bS.textContent!==L||bS.classList.contains('gun')!==cg){bS.textContent=L;bS.setAttribute('aria-label',L);bS.classList.toggle('gun',cg)}
   if(bS.classList.contains('on2')!==(cg&&!!PL.P.gun))bS.classList.toggle('on2',cg&&!!PL.P.gun)}
 var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.87,d3:.965,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};
 
