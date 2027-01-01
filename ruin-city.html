@@ -222,14 +222,14 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
     <button data-enemies="3" class="sel">3대</button>
   </div>
   <div class="sg">상대 고르기 <small>누르면 선택, 다시 누르면 취소 · 남는 자리는 랜덤</small></div>
-  <div class="opick" id="oppPick"><button data-o="random">모두 랜덤</button><button data-o="speed">글래디온</button><button data-o="mixer">슬래브샷</button><button data-o="g1">리무진</button><button data-o="g2">미니</button><button data-o="g3">미드</button><button data-o="g4">컴팩트</button><button data-o="g5">그랜드</button></div>
+  <div class="opick" id="oppPick"><button data-o="random">모두 랜덤</button><button data-o="mixer">슬래브샷</button><button data-o="g1">리무진</button><button data-o="g2">미니</button><button data-o="g3">미드</button><button data-o="g4">컴팩트</button><button data-o="g5">그랜드</button></div>
   <div class="battleInfo" id="battleInfo">글래디온 1대 vs 적 로봇 3대</div>
   <div class="sg">전투 장소</div><div id="cbPlace"><button data-p="city" class="sel">금탑 대로</button><button data-p="train">공중열차 위</button><button data-p="arena">경기장</button></div>
   <button class="go battleStart" id="battleStart">전투 시작</button><button class="go alt" id="cbMovie">액션씬 보기 (자동 카메라)</button>
 </div>
 <div class="mm side hide" id="mRobot">
   <div class="mhead"><button class="back">‹ 뒤로</button><h2>로봇</h2></div>
-  <div class="pgl">주역기</div><div class="pick"><button data-h="speed">글래디온</button><button data-h="mixer">슬래브샷</button><button data-h="tow">견인차</button></div><div class="pgl">포스</div><div class="pick p5"><button data-h="g1">리무진</button><button data-h="g2">미니</button><button data-h="g3">미드</button><button data-h="g4">컴팩트</button><button data-h="g5">그랜드</button></div>
+  <div class="pgl">내 로봇</div><div class="pick"><button data-h="speed">글래디온</button><button data-h="tow">견인차</button></div><div class="pgl">적 (보기만)</div><div class="pick"><button data-h="mixer">슬래브샷</button></div><div class="pick p5"><button data-h="g1">리무진</button><button data-h="g2">미니</button><button data-h="g3">미드</button><button data-h="g4">컴팩트</button><button data-h="g5">그랜드</button></div>
   <button class="mb wide tfp" id="tfPrev">변신 보기</button>
   <div id="rStats"></div>
 </div>
@@ -279,12 +279,12 @@ const VS={q:[],on:true,t:0,el:i=>document.getElementById(i),name:k=>{const b=doc
   cut(){if(!VS.t){VS.t=performance.now();VS.el('ld').className='cut'}},
   hide(){if(!VS.t)return;const L=VS.el('ld'),t=VS.t=0;L.classList.add('out');setTimeout(()=>{if(!VS.t)L.className='hide'},300)},
   page(id){for(const k of['mMain','mBattle','mRobot','mSet'])VS.el(k).classList.toggle('hide',k!==id);VS.el('start').classList.toggle('prev',id==='mRobot')},
-  bot(k){VS.el('rPic').src=VSL[k]||'';if(k!=='tow'){/* looked at only (towPrev, 21) */VS.pick=k;VS.el('curBot').textContent=VS.name(k)}document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===k))},
+  bot(k){VS.el('rPic').src=VSL[k]||'';/* he is Gladion; the tow truck and the enemies are looked at only (21) */VS.el('curBot').textContent=VS.name(VS.pick);document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===k))},
   full(){const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;try{const r=f&&!document.fullscreenElement&&f.call(e);if(r&&r.then)r.then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(_){}},
   press(b){const d=b.dataset,one=(r,x)=>document.querySelectorAll(r+' button').forEach(c=>c.classList.toggle('sel',c===x));
     if(d.play==='fight'||b.id==='oppBtn')VS.page('mBattle');else if(b.id==='toRobot')VS.page('mRobot');else if(b.id==='toSet')VS.page('mSet');else if(b.classList.contains('back'))VS.page('mMain');
     else if(d.h)VS.bot(d.h);else if(d.enemies)one('#battleCount',b);else if(d.p)one('#cbPlace',b);else if(d.play){VS.full();VS.show(VS.pick,null,b.textContent)}else if(b.id==='battleStart'||b.id==='cbMovie'){VS.full();VS.show(VS.pick)}}};
-try{const k=localStorage.getItem('ruinBot');if(VSP[k])VS.pick=k}catch(e){}VS.bot(VS.pick);
+VS.bot(VS.pick);
 document.addEventListener('click',e=>{if(!VS.on)return;const b=e.target.closest&&e.target.closest('#start button');if(e.target.id==='fs')VS.full();e.stopImmediatePropagation();if(b){VS.q.push([b]);VS.press(b)}},true);
 document.addEventListener('input',e=>{if(VS.on&&e.target.dataset.k){VS.q.push([e.target,e.target.value]);const m=e.target.nextElementSibling;if(m)m.textContent=e.target.value+'%'}},true);
 // three.js comes from one of three places: whichever answers. The first to arrive stays
@@ -294,6 +294,6 @@ const T3=new Promise(ok=>{let n=0;const t0=performance.now(),more=['https://cdn.
 </script>
 <script>
 // the code of the game and its big data lie beside the page (data/, see build.py); fetched all at once as soon as the menu is on the screen, and again when the line breaks off
-const RD={},RDP={},first=new Promise(r=>{try{new PerformanceObserver(()=>r()).observe({type:'paint',buffered:true})}catch(e){setTimeout(r,100)}setTimeout(r,600)});for(const [k,u] of [["game","data/game-35047c3a.js"],["04a-far-car-data","data/04a-far-car-data-43398cf6.js"],["08b3-mech-mesh","data/08b3-mech-mesh-7c5ea3a4.js"],["08b3b-chugo-cannon-mesh","data/08b3b-chugo-cannon-mesh-5aac0f17.js"],["08b3c-shell-mesh","data/08b3c-shell-mesh-5cedda8c.js"],["08b3d-tow-mesh","data/08b3d-tow-mesh-0cf90a16.js"],["08b5-car-mesh","data/08b5-car-mesh-1e5328a0.js"],["08b8-car2-mesh","data/08b8-car2-mesh-80caf6c7.js"],["08b9-mixer-mesh","data/08b9-mixer-mesh-d0c2c5ec.js"],["08i-motion-clips","data/08i-motion-clips-8761ba6a.js"],["08i2-duel-data","data/08i2-duel-data-55d2d5c4.js"],["09aa-sh-data","data/09aa-sh-data-0f7204ee.js"],["09ab-sh-cols","data/09ab-sh-cols-ea9779fb.js"],["09d6a-city-data","data/09d6a-city-data-adb4e978.js"],["12a-fx-data","data/12a-fx-data-3c7abdc6.js"],["12a2-wake-data","data/12a2-wake-data-e0623cb5.js"],["12a3-stump-data","data/12a3-stump-data-7e2a6d32.js"],["12a4-spark-data","data/12a4-spark-data-06b9eabe.js"],["19a2-transform-data","data/19a2-transform-data-23df5850.js"],["19a2b-transform-inner","data/19a2b-transform-inner-926e5d2b.js"]])RDP[k]=new Promise(ok=>{let n=0;const go=()=>{const s=document.createElement('script'),no=()=>{s.remove();setTimeout(go,Math.min(5000,400*++n))};s.src=u+(n?'?'+n:'');s.onerror=no;s.onload=()=>{s.remove();RD[k]?ok():no()};document.head.appendChild(s)};first.then(go)});
+const RD={},RDP={},first=new Promise(r=>{try{new PerformanceObserver(()=>r()).observe({type:'paint',buffered:true})}catch(e){setTimeout(r,100)}setTimeout(r,600)});for(const [k,u] of [["game","data/game-607b2d71.js"],["04a-far-car-data","data/04a-far-car-data-43398cf6.js"],["08b3-mech-mesh","data/08b3-mech-mesh-7c5ea3a4.js"],["08b3b-chugo-cannon-mesh","data/08b3b-chugo-cannon-mesh-5aac0f17.js"],["08b3c-shell-mesh","data/08b3c-shell-mesh-5cedda8c.js"],["08b3d-tow-mesh","data/08b3d-tow-mesh-0cf90a16.js"],["08b5-car-mesh","data/08b5-car-mesh-1e5328a0.js"],["08b8-car2-mesh","data/08b8-car2-mesh-80caf6c7.js"],["08b9-mixer-mesh","data/08b9-mixer-mesh-d0c2c5ec.js"],["08i-motion-clips","data/08i-motion-clips-8761ba6a.js"],["08i2-duel-data","data/08i2-duel-data-55d2d5c4.js"],["09aa-sh-data","data/09aa-sh-data-0f7204ee.js"],["09ab-sh-cols","data/09ab-sh-cols-ea9779fb.js"],["09d6a-city-data","data/09d6a-city-data-adb4e978.js"],["12a-fx-data","data/12a-fx-data-3c7abdc6.js"],["12a2-wake-data","data/12a2-wake-data-e0623cb5.js"],["12a3-stump-data","data/12a3-stump-data-7e2a6d32.js"],["12a4-spark-data","data/12a4-spark-data-06b9eabe.js"],["19a2-transform-data","data/19a2-transform-data-23df5850.js"],["19a2b-transform-inner","data/19a2b-transform-inner-926e5d2b.js"]])RDP[k]=new Promise(ok=>{let n=0;const go=()=>{const s=document.createElement('script'),no=()=>{s.remove();setTimeout(go,Math.min(5000,400*++n))};s.src=u+(n?'?'+n:'');s.onerror=no;s.onload=()=>{s.remove();RD[k]?ok():no()};document.head.appendChild(s)};first.then(go)});
 </script>
 </body></html>

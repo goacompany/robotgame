@@ -3,14 +3,17 @@
 // while a foot is in the air; the legs are solved onto the feet as they stand (19d). One step for one blow at most, nothing in between: he stands or he strides.
 // Gladion: three with the fists (gF1-3), three with the blades (gB1-3), always in this order. Whoever is hit plays the other half (vF1 ...), back over his own feet.
 // gap: from body to body when the blow lands, max: the longest way of one stride, ht: how long the one who is hit reels (he answers with the clip v)
-const ACT={gF1:{gap:4.45,max:5.6,v:'vF1'},gF2:{gap:3.85,max:3.4,v:'vF2'},gF3:{gap:3.95,max:3.8,v:'ham'},gB1:{gap:4.1,max:5.8,v:'vB1'},gB2:{gap:4.0,max:3.4,v:'vB2'},gB3:{gap:3.7,max:3.8,v:'ham'}};
+const ACT={gF1:{gap:4.45,max:5.6,v:'vF1'},gF2:{gap:4.2,max:3.4,v:'vF2'},gF3:{gap:4.8,max:3.8,v:'ham'},gB1:{gap:4.1,max:5.8,v:'vB1'},gB2:{gap:4.0,max:3.4,v:'vB2'},gB3:{gap:3.7,max:3.8,v:'ham'}};
 ACT.gB3x=ACT.gB3;
 {const c=n=>MCLIP.base[n].act,M=(n,o)=>({w:.025/* the joints follow the clip that much later */,d:MCLIP.base[n].dur,a:c(n).a,b:c(n).b,s:1,lunge:0,...o});
- Object.assign(HMV,{gF1:M('gF1',{reach:2.4,hy:3.1,r:1.9,pow:8,dmg:78,kind:'heavy',react:'head',arm:1}),gF2:M('gF2',{reach:2.0,hy:2.5,r:2.0,pow:8,dmg:86,kind:'heavy',react:'body',arm:1}),gF3:M('gF3',{reach:2.2,hy:2.6,r:2.3,pow:38,dmg:142,kind:'down',react:'ham',arm:1})});
+ Object.assign(HMV,{gF1:M('gF1',{reach:2.4,hy:3.1,r:1.9,pow:8,dmg:62,kind:'heavy',react:'head',arm:1}),gF2:M('gF2',{reach:2.0,hy:2.5,r:2.0,pow:8,dmg:69,kind:'heavy',react:'body',arm:1}),gF3:M('gF3',{reach:2.2,hy:2.6,r:2.3,pow:38,dmg:114,kind:'down',react:'ham',arm:1})});
  const B={s:-1,blk:1};Object.assign(SMV,{gB1:M('gB1',{...B,reach:3.0,hy:2.8,r:2.4,pow:8,dmg:64,kind:'heavy',react:'side'}),gB2:M('gB2',{...B,reach:3.0,hy:2.8,r:2.4,pow:8,dmg:70,kind:'heavy',react:'side'}),
   gB3:M('gB3',{...B,reach:2.9,hy:2.6,r:2.6,pow:40,dmg:126,kind:'down',react:'ham',chop:1}),gB3x:M('gB3',{...B,reach:2.9,hy:2.6,r:2.6,pow:42,dmg:126,kind:'down',react:'cleave',chop:1,exec:1})})}
 const actN=n=>n==='gB3x'?'gB3':n,actFist=['gF1','gF2','gF3'],actBlade=['gB1','gB2','gB3'];
-const actOk=F=>F.type==='speed'&&!F.P.armLost&&!F.P.legLost&&!!F.H.bn.ft[1]&&!!mclip(F,'gF1');
+// the Forces have his fists now (V473), each his own one or two of them, never the whole row
+const FCH={g1:[['gF2'],['gF1','gF3']],g2:[['gF1'],['gF1','gF2']],g3:[['gF1'],['gF2']],g4:[['gF2'],['gF2','gF1']],g5:[['gF3'],['gF2','gF3']]};
+const actRow=F=>{const L=FCH[F.type];if(!L)return actFist.slice();return L[Math.random()<.5?0:1].slice()};
+const actOk=F=>(F.type==='speed'||!!FCH[F.type])&&!F.P.armLost&&!F.P.legLost&&!!F.H.bn.ft[1]&&!!mclip(F,'gF1');
 const actOne=n=>/^(gF1|gB1|c[ABM])$/.test(n);// the first of a row, or one by itself: it may take its big step
 // X = P.act: c clip, A its marks, D: way still to go before the blow lands, R: way of the straightening up, U: one unit, on: which move it belongs to
 const actX=F=>{const P=F.P,X=P.act;return X&&(X.v?P.state==='hurt':(P.state==='atkH'||P.state==='atkS')&&X.mv===P.mv)?X:null};
@@ -20,15 +23,15 @@ function actGo(X,u0,u1){const A=X.A;let g=0;if(!X.v&&u0<A.a){const r0=actRt(X,u0
   const s=X.v?0:A.a;if(u1>s)g+=(actRt(X,Math.min(u1,A.r))-actRt(X,Math.max(Math.min(u0,A.r),s)))*X.U;
   if(u1>A.r)g+=X.R*(ss(A.r,A.r+ACR,u1)-ss(A.r,A.r+ACR,u0));return g}
 // a blow begins: which side strikes, how far it is, whether it takes a step
-function actSide(F){const P=F.P,M=ACT[P.mv],c=mclip(F,actN(P.mv)),A=c.act,O=opp(F),s=F.H.HSC,U=aftU(F),l=aftLead(F)||1,one=actOne(P.mv);P.stride=false;P.cutS=0;P.ms=one?-l:-(P.ms||1);
-  const X=P.act={c,A,mv:P.mv,D:0,R:0,U,l,T:null,go:0,id:(F.actId=(F.actId|0)+1)};
+function actSide(F){const P=F.P,M=ACT[P.mv],c=mclip(F,actN(P.mv)),A=c.act,O=opp(F),s=F.H.HSC,U=aftU(F),l=aftLead(F)||1,one=actOne(P.mv)||!P.step;P.stride=false;P.cutS=0;P.ms=one?-l:-(P.ms||1);
+  const X=P.act={one,c,A,mv:P.mv,D:0,R:0,U,l,T:null,go:0,id:(F.actId=(F.actId|0)+1)};
   const d=O&&O.P.hp>0?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z):99,g=M.gap*s*(O&&O.H.MIX?1.12:1),sp=Math.hypot(P.vel.x,P.vel.z),fr=ang=>Math.abs(ang)<.6;
   if(d-g<M.max*s*1.35&&O&&fr(angD(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)))){X.T=O;X.g=g;X.D=clamp(d-g,-.25*U,M.max*s)}
   else X.D=sp>F.S.walk*1.1&&one?2.6*U:A.go*U;
   X.k=X.D>A.far*U?1:0;if(!X.k&&!one)X.D=Math.min(X.D,.3*U);X.D0=X.D;return P.ms}
 // per frame while the blow lasts: the body goes exactly as far as its clip says, so the feet that stand keep standing
 function actMove(F,dt){const P=F.P,X=P.act,A=X.A,u=P.st,f=fwd(F);if(P.bnc>time){P.vel.multiplyScalar(Math.pow(.02,dt));X.D=0;return}
-  if(X.T&&u<A.a){const O=X.T.P,dx=O.pos.x-P.pos.x,dz=O.pos.z-P.pos.z;if(O.hp>0){X.D=clamp(Math.hypot(dx,dz)-X.g,-.1*X.U,Math.max(0,ACT[P.mv].max*F.H.HSC-X.go));if(!X.k&&!actOne(P.mv))X.D=Math.min(X.D,.3*X.U);P.face=lerpAng(P.face,Math.atan2(dx,dz),1-Math.exp(-10*dt))}}
+  if(X.T&&u<A.a){const O=X.T.P,dx=O.pos.x-P.pos.x,dz=O.pos.z-P.pos.z;if(O.hp>0){X.D=clamp(Math.hypot(dx,dz)-X.g,-.1*X.U,Math.max(0,ACT[P.mv].max*F.H.HSC-X.go));if(!X.k&&!X.one)X.D=Math.min(X.D,.3*X.U);P.face=lerpAng(P.face,Math.atan2(dx,dz),1-Math.exp(-10*dt))}}
   if(u-dt<A.r&&u>=A.r)actUp(F,X);
   const g=actGo(X,Math.max(0,u-dt),u);if(u<=A.a)X.D-=g;X.go+=g;const v=dt>0?g/dt:0;P.vel.x=f.x*v;P.vel.z=f.z*v}
 // too near for the reach of this blow: while it is drawn back the other one is driven off to where it lands (only he gives way, the feet of the one who strikes stand)

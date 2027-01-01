@@ -9145,7 +9145,7 @@ const HVCH=['hvSwat','hvBack','hvSlam'];
 // worth ripping an arm off? (an arm already beaten up, or the robot is nearly finished)
 function canRip(O){return false;if(!O||!canSever(O))return false;const LB=limbState(O);return (!LB.arm1.cut&&LB.arm1.d>90)||(!LB['arm-1'].cut&&LB['arm-1'].d>90)||(O.P.hp<O.S.hp*.3&&!(LB.arm1.cut&&LB['arm-1'].cut))}
 function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade&&!kickOnly(F))return startSword(F);if(!enUse(F,1))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
-  let ch;if(air)ch=[F.H.MIX&&!P.legLost?'hvDrop':'air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=pinOk(F,O)?['hvPin']:['stomp','stomp'];else if(ramOk(F,d,sp))ch=['hvRam'];else if(actOk(F))ch=actFist.slice();else if(!F.H.MIX&&sp>F.S.walk*1.15&&d>3)ch=['front','hook','drive'];else if(O&&O.P.state==='guard')ch=['lowkick',F.H.MIX?'hvSlam':'smash'];
+  let ch;if(air)ch=[F.H.MIX&&!P.legLost?'hvDrop':'air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=pinOk(F,O)?['hvPin']:['stomp','stomp'];else if(ramOk(F,d,sp))ch=['hvRam'];else if(actOk(F))ch=actRow(F);else if(!F.H.MIX&&sp>F.S.walk*1.15&&d>3)ch=['front','hook','drive'];else if(O&&O.P.state==='guard')ch=['lowkick',F.H.MIX?'hvSlam':'smash'];
   else if(F.H.MIX)ch=HVCH.slice();
   else{const set=d<2.7?HCHAIN.close:d<4.4?HCHAIN.mid:HCHAIN.far;ch=set[(P.combo|0)%2===0?0:Math.random()<.5?0:1].slice()}
   if(ch[ch.length-1]!=='drive'&&ch.length>2&&canRip(O)&&Math.random()<.65)ch[ch.length-1]='rip';
@@ -9686,14 +9686,17 @@ await ldStep();
 // while a foot is in the air; the legs are solved onto the feet as they stand (19d). One step for one blow at most, nothing in between: he stands or he strides.
 // Gladion: three with the fists (gF1-3), three with the blades (gB1-3), always in this order. Whoever is hit plays the other half (vF1 ...), back over his own feet.
 // gap: from body to body when the blow lands, max: the longest way of one stride, ht: how long the one who is hit reels (he answers with the clip v)
-const ACT={gF1:{gap:4.45,max:5.6,v:'vF1'},gF2:{gap:3.85,max:3.4,v:'vF2'},gF3:{gap:3.95,max:3.8,v:'ham'},gB1:{gap:4.1,max:5.8,v:'vB1'},gB2:{gap:4.0,max:3.4,v:'vB2'},gB3:{gap:3.7,max:3.8,v:'ham'}};
+const ACT={gF1:{gap:4.45,max:5.6,v:'vF1'},gF2:{gap:4.2,max:3.4,v:'vF2'},gF3:{gap:4.8,max:3.8,v:'ham'},gB1:{gap:4.1,max:5.8,v:'vB1'},gB2:{gap:4.0,max:3.4,v:'vB2'},gB3:{gap:3.7,max:3.8,v:'ham'}};
 ACT.gB3x=ACT.gB3;
 {const c=n=>MCLIP.base[n].act,M=(n,o)=>({w:.025/* the joints follow the clip that much later */,d:MCLIP.base[n].dur,a:c(n).a,b:c(n).b,s:1,lunge:0,...o});
- Object.assign(HMV,{gF1:M('gF1',{reach:2.4,hy:3.1,r:1.9,pow:8,dmg:78,kind:'heavy',react:'head',arm:1}),gF2:M('gF2',{reach:2.0,hy:2.5,r:2.0,pow:8,dmg:86,kind:'heavy',react:'body',arm:1}),gF3:M('gF3',{reach:2.2,hy:2.6,r:2.3,pow:38,dmg:142,kind:'down',react:'ham',arm:1})});
+ Object.assign(HMV,{gF1:M('gF1',{reach:2.4,hy:3.1,r:1.9,pow:8,dmg:62,kind:'heavy',react:'head',arm:1}),gF2:M('gF2',{reach:2.0,hy:2.5,r:2.0,pow:8,dmg:69,kind:'heavy',react:'body',arm:1}),gF3:M('gF3',{reach:2.2,hy:2.6,r:2.3,pow:38,dmg:114,kind:'down',react:'ham',arm:1})});
  const B={s:-1,blk:1};Object.assign(SMV,{gB1:M('gB1',{...B,reach:3.0,hy:2.8,r:2.4,pow:8,dmg:64,kind:'heavy',react:'side'}),gB2:M('gB2',{...B,reach:3.0,hy:2.8,r:2.4,pow:8,dmg:70,kind:'heavy',react:'side'}),
   gB3:M('gB3',{...B,reach:2.9,hy:2.6,r:2.6,pow:40,dmg:126,kind:'down',react:'ham',chop:1}),gB3x:M('gB3',{...B,reach:2.9,hy:2.6,r:2.6,pow:42,dmg:126,kind:'down',react:'cleave',chop:1,exec:1})})}
 const actN=n=>n==='gB3x'?'gB3':n,actFist=['gF1','gF2','gF3'],actBlade=['gB1','gB2','gB3'];
-const actOk=F=>F.type==='speed'&&!F.P.armLost&&!F.P.legLost&&!!F.H.bn.ft[1]&&!!mclip(F,'gF1');
+// the Forces have his fists now (V473), each his own one or two of them, never the whole row
+const FCH={g1:[['gF2'],['gF1','gF3']],g2:[['gF1'],['gF1','gF2']],g3:[['gF1'],['gF2']],g4:[['gF2'],['gF2','gF1']],g5:[['gF3'],['gF2','gF3']]};
+const actRow=F=>{const L=FCH[F.type];if(!L)return actFist.slice();return L[Math.random()<.5?0:1].slice()};
+const actOk=F=>(F.type==='speed'||!!FCH[F.type])&&!F.P.armLost&&!F.P.legLost&&!!F.H.bn.ft[1]&&!!mclip(F,'gF1');
 const actOne=n=>/^(gF1|gB1|c[ABM])$/.test(n);// the first of a row, or one by itself: it may take its big step
 // X = P.act: c clip, A its marks, D: way still to go before the blow lands, R: way of the straightening up, U: one unit, on: which move it belongs to
 const actX=F=>{const P=F.P,X=P.act;return X&&(X.v?P.state==='hurt':(P.state==='atkH'||P.state==='atkS')&&X.mv===P.mv)?X:null};
@@ -9703,15 +9706,15 @@ function actGo(X,u0,u1){const A=X.A;let g=0;if(!X.v&&u0<A.a){const r0=actRt(X,u0
   const s=X.v?0:A.a;if(u1>s)g+=(actRt(X,Math.min(u1,A.r))-actRt(X,Math.max(Math.min(u0,A.r),s)))*X.U;
   if(u1>A.r)g+=X.R*(ss(A.r,A.r+ACR,u1)-ss(A.r,A.r+ACR,u0));return g}
 // a blow begins: which side strikes, how far it is, whether it takes a step
-function actSide(F){const P=F.P,M=ACT[P.mv],c=mclip(F,actN(P.mv)),A=c.act,O=opp(F),s=F.H.HSC,U=aftU(F),l=aftLead(F)||1,one=actOne(P.mv);P.stride=false;P.cutS=0;P.ms=one?-l:-(P.ms||1);
-  const X=P.act={c,A,mv:P.mv,D:0,R:0,U,l,T:null,go:0,id:(F.actId=(F.actId|0)+1)};
+function actSide(F){const P=F.P,M=ACT[P.mv],c=mclip(F,actN(P.mv)),A=c.act,O=opp(F),s=F.H.HSC,U=aftU(F),l=aftLead(F)||1,one=actOne(P.mv)||!P.step;P.stride=false;P.cutS=0;P.ms=one?-l:-(P.ms||1);
+  const X=P.act={one,c,A,mv:P.mv,D:0,R:0,U,l,T:null,go:0,id:(F.actId=(F.actId|0)+1)};
   const d=O&&O.P.hp>0?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z):99,g=M.gap*s*(O&&O.H.MIX?1.12:1),sp=Math.hypot(P.vel.x,P.vel.z),fr=ang=>Math.abs(ang)<.6;
   if(d-g<M.max*s*1.35&&O&&fr(angD(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)))){X.T=O;X.g=g;X.D=clamp(d-g,-.25*U,M.max*s)}
   else X.D=sp>F.S.walk*1.1&&one?2.6*U:A.go*U;
   X.k=X.D>A.far*U?1:0;if(!X.k&&!one)X.D=Math.min(X.D,.3*U);X.D0=X.D;return P.ms}
 // per frame while the blow lasts: the body goes exactly as far as its clip says, so the feet that stand keep standing
 function actMove(F,dt){const P=F.P,X=P.act,A=X.A,u=P.st,f=fwd(F);if(P.bnc>time){P.vel.multiplyScalar(Math.pow(.02,dt));X.D=0;return}
-  if(X.T&&u<A.a){const O=X.T.P,dx=O.pos.x-P.pos.x,dz=O.pos.z-P.pos.z;if(O.hp>0){X.D=clamp(Math.hypot(dx,dz)-X.g,-.1*X.U,Math.max(0,ACT[P.mv].max*F.H.HSC-X.go));if(!X.k&&!actOne(P.mv))X.D=Math.min(X.D,.3*X.U);P.face=lerpAng(P.face,Math.atan2(dx,dz),1-Math.exp(-10*dt))}}
+  if(X.T&&u<A.a){const O=X.T.P,dx=O.pos.x-P.pos.x,dz=O.pos.z-P.pos.z;if(O.hp>0){X.D=clamp(Math.hypot(dx,dz)-X.g,-.1*X.U,Math.max(0,ACT[P.mv].max*F.H.HSC-X.go));if(!X.k&&!X.one)X.D=Math.min(X.D,.3*X.U);P.face=lerpAng(P.face,Math.atan2(dx,dz),1-Math.exp(-10*dt))}}
   if(u-dt<A.r&&u>=A.r)actUp(F,X);
   const g=actGo(X,Math.max(0,u-dt),u);if(u<=A.a)X.D-=g;X.go+=g;const v=dt>0?g/dt:0;P.vel.x=f.x*v;P.vel.z=f.z*v}
 // too near for the reach of this blow: while it is drawn back the other one is driven off to where it lands (only he gives way, the feet of the one who strikes stand)
@@ -12408,7 +12411,7 @@ for(const k of['g1','g2','g3','g4','g5']){await ldStep();const F=ALL[k];if(!F)co
   area.set(o.material,(area.get(o.material)||0)+sm)});
  [...area].sort((x,y)=>y[1]-x[1]).forEach(([m],r)=>{m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=-.5*r})}
 function assign(reroll){const A=ALL[pick];let o=OPP;if(o==='random'||o===pick||!ALL[o]){if(!reroll&&oppNow&&oppNow!==pick&&ALL[oppNow])o=oppNow;else{const ks=Object.keys(ALL).filter(k=>k!==pick);o=ks[Math.random()*ks.length|0]}}oppNow=o;const B=ALL[o];
-  for(const k in ALL){const F=ALL[k];if(F!==A&&F!==B){F.H.root.visible=false;resetFighter(F,90000,90000,0)}}FIGHTERS.length=0;FIGHTERS.push(A,B);A.isPlayer=true;B.isPlayer=false;G.squadBattle=false;
+  for(const k in ALL){const F=ALL[k];F.isPlayer=false;if(F!==A&&F!==B){F.H.root.visible=false;resetFighter(F,90000,90000,0)}}FIGHTERS.length=0;FIGHTERS.push(A,B);A.isPlayer=true;B.isPlayer=false;G.squadBattle=false;
   $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=B.S.name+' (CPU)';document.body.dataset.hero=pick}
 let battleEnemyCount=3;
 const foeWant=()=>FOEP.filter(k=>k!==pick&&ALL[k]);
@@ -12457,15 +12460,16 @@ $('resetSet').addEventListener('click',()=>{Object.assign(SET,SET_DEF);syncSet()
 syncSet();applyGfx();
 
 const RINFO={speed:{car:'스포츠카',a1:'쌍검 베기 (검은 늘 꺼내져 있음) · 뛰면 내려찍기',a2N:'궁극기',a2:'불타는 두 칼로 적에게 빠르게 돌진해 연속으로 베고, 두 팔을 쭉 뻗어 회전한 뒤 마지막에 적을 꿰뚫고 지나가며 베기',ultN:'대시',ult:'미는 방향으로 빠르게 뛰어나감 · 공격 도중에도 가능'},
-  g:{car:'자동차',a1:'3연타 (어깨 실은 스트레이트·몸통 훅·양손 내려찍기) · 뛰면 날아차기 · 캐논을 꺼냈을 때는 사격',a2:'캐논 꺼내기 / 넣기'},
+  g:{car:'자동차',a1:'어깨 실은 스트레이트 · 몸통 훅 · 양손 내려찍기 (로봇마다 쓰는 주먹이 다름)',a2:'캐논 사격'},
   mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ultN:'대포',ult:'등 캐논 콘크리트 발사 · 게이지 없이 언제든, 버튼을 다시 누르면 이어서 발사 (맞으면 3초 굳음, 풀린 뒤 4초 동안은 다시 굳지 않음)'}};
 let PREV=null;
 function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b style="width:${Math.max(4,Math.min(100,v/max*100))}%"></b></i><em>${txt}</em></div>`}
-function renderStats(){$('rPic').src=VSL[pick]||'';
-  const S=ALL[pick].S,R=RINFO[pick]||RINFO.g,kmh=v=>Math.round(v*4.2)+' km/h';
+let seen=pick;// the robot in view on the robot page: an enemy is looked at only, the player's own stays (pick)
+function renderStats(){const k0=seen;$('rPic').src=VSL[k0]||'';
+  const S=ALL[k0].S,R=RINFO[k0]||RINFO.g,kmh=v=>Math.round(v*4.2)+' km/h';
   $('rStats').innerHTML='<div class="sk">'+S.role+'</div><div class="st">스탯</div>'+bar('체력',S.hp,2000,S.hp)+bar('공격력',S.atk,1.2,Math.round(S.atk*100))+bar('로봇 속도',S.run,29,kmh(S.run))+bar('차 속도',S.carMax,60,kmh(S.carMax))
    +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div>'+(R.a2?'<div class="sk"><b>'+(R.a2N||'공격2')+'</b>'+R.a2+'</div>':'')+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (포스)</div>':'<div class="sk"><b>'+R.ultN+'</b>'+R.ult+'</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
-  $('curBot').textContent=S.name;syncBattleCount();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===pick))}
+  $('curBot').textContent=ALL[pick].S.name;syncBattleCount();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===k0))}
 // robot preview: a plain studio (grey floor disc, flat backdrop) far from the city, instead of the old city plaza
 const STU={x:45000,z:0,g:null,on:false,old:null};
 function studioSet(on){if(STU.on===on)return;STU.on=on;
@@ -12479,10 +12483,10 @@ const TOWP={P:null,H:null};
 function towPrev(){assign();menuPos();for(const F of FIGHTERS){resetFighter(F,90000,90000,0);F.H.root.visible=false}const g=towShow();g.position.set(STU.x,.012,STU.z);g.rotation.y=-.8;g.visible=true;TOWP.P={pos:{x:STU.x,y:-1.15,z:STU.z},K:1,mode:'car'};TOWP.H={root:g};TOWP._h=5;TOWP._hn=1;/* the whole length of the truck in view */PREV=TOWP;studioSet(true);
   $('rPic').src=VSL.tow||'';$('rStats').innerHTML='<div class="sk">견인차 · 로봇은 아직 만드는 중이라 자동차만 볼 수 있습니다.</div>';$('tfPrev').textContent='로봇 준비 중';$('tfPrev').disabled=true;document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h==='tow'))}
 function menuPos(){if(TOW_V)TOW_V.visible=false;$('tfPrev').disabled=false;studioSet(false);setArena(false);const [A,B]=FIGHTERS;A.H.root.visible=B.H.root.visible=true;resetFighter(A,ARENA.x+5,ARENA.z,-PI/2);resetFighter(B,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('car')}
-function setPrev(keep){assign();menuPos();const o=FIGHTERS[1];resetFighter(ALL[pick],STU.x,STU.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];studioSet(true);if(!keep){camYaw=camYawV=.35;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기'}
+function setPrev(keep){assign();menuPos();const me=ALL[seen],o=seen===pick?FIGHTERS[1]:ALL[pick];for(const F of FIGHTERS)if(F!==me){resetFighter(F,90000,90000,0);F.H.root.visible=false}FIGHTERS.length=0;FIGHTERS.push(me,o);me.isPlayer=true;o.isPlayer=false;resetFighter(me,STU.x,STU.z,0);me.H.root.visible=true;PREV=me;studioSet(true);if(!keep){camYaw=camYawV=.35;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기'}
 function showM(id){['mMain','mBattle','mRobot','mSet'].forEach(k=>{const e=$(k);if(e)e.classList.toggle('hide',k!==id)});$('start').classList.toggle('prev',id==='mRobot');
-  if(id==='mRobot'){boot3d(false);renderStats();setPrev();G.snapCam=true;/* the camera is there at once, instead of swinging over from the arena */GOV.prev=true;applyGfx()}else if(PREV){PREV=null;menuPos();GOV.prev=false;applyGfx()}}// one robot on an empty floor: drawn at full resolution, so its edges are smooth
-document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.h==='tow'){towPrev();return}pick=b.dataset.h;try{localStorage.setItem('ruinBot',pick)}catch(e){}renderStats();setPrev(true)}));
+  if(id==='mRobot'){seen=pick;boot3d(false);renderStats();setPrev();G.snapCam=true;/* the camera is there at once, instead of swinging over from the arena */GOV.prev=true;applyGfx()}else if(PREV){PREV=null;menuPos();GOV.prev=false;applyGfx()}}// one robot on an empty floor: drawn at full resolution, so its edges are smooth
+document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.h==='tow'){towPrev();return}seen=b.dataset.h;renderStats();setPrev(true)}));
 $('tfPrev').addEventListener('click',()=>{initAudio();if(!PREV||PREV===TOWP||Math.abs(PREV.P.K-(PREV.P.mode==='robot'?1:0))>.02)return;toggleTf(PREV);$('tfPrev').textContent=PREV.P.mode==='car'?'로봇으로 변신':'변신 보기'});
 $('toRobot').addEventListener('click',()=>{initAudio();showM('mRobot')});$('toSet').addEventListener('click',()=>{initAudio();showM('mSet')});
 document.querySelectorAll('#battleCount button').forEach(b=>b.addEventListener('click',()=>foeCount(+b.dataset.enemies)));
@@ -12496,7 +12500,7 @@ st.addEventListener('pointermove',e=>{const q=PT.get(e.pointerId);if(q&&PT.size=
   if(!pd||e.pointerId!==pd.id)return;camYaw-=(e.clientX-pd.x)*.0065*SET.sens*.016;camPitch=clamp(camPitch+(e.clientY-pd.y)*.0045*SET.sens*.016,-.05,1.05);pd.x=e.clientX;pd.y=e.clientY;dragT=1.6});
 const pu=e=>{PT.delete(e.pointerId);if(pd&&e.pointerId===pd.id)pd=null};st.addEventListener('pointerup',pu);st.addEventListener('pointercancel',pu)}
 document.querySelectorAll('#start .back').forEach(b=>b.addEventListener('click',()=>showM('mMain')));
-try{const s=localStorage.getItem('ruinBot');if(ALL[s])pick=s;const q=JSON.parse(localStorage.getItem('ruinFoes')||'null');if(q){battleEnemyCount=clamp(q[0]|0,1,3);FOEP=q[1].filter(k=>ALL[k]).slice(0,battleEnemyCount)}}catch(e){}
+try{const q=JSON.parse(localStorage.getItem('ruinFoes')||'null');if(q){battleEnemyCount=clamp(q[0]|0,1,3);FOEP=q[1].filter(k=>ALL[k]&&k!==pick).slice(0,battleEnemyCount)}}catch(e){}
 $('oppBtn').addEventListener('click',()=>{syncBattleCount();showM('mBattle')});
 document.querySelectorAll('#oppPick button').forEach(b=>b.addEventListener('click',()=>{if(!b.disabled)foePick(b.dataset.o)}));
 renderStats();
