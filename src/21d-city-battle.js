@@ -100,7 +100,7 @@ function cbIntro(){const A=FIGHTERS[0],E=FIGHTERS.slice(1),t=G.t;if(CB.skip&&CB.
   else if(CB.ev===1){A.P.carSpd=30;if(t>3.4){CB.ev=2;step(1)}}
   else if(CB.ev===2){if(t>5.3){CB.ev=3;step(2)}}
   else if(CB.ev===3){for(const F of E)if(F.P.mode==='car')F.P.carSpd=Math.max(F.P.carSpd,14);if(t>5.8){CB.ev=4;for(const F of E)if(F.P.mode==='car')toggleTf(F);banner('FIGHT!','go');sfx.go()}}
-  if(G.t>7.2){CB.ev=4;G.state='fight';G.snapCam=true;CB.S=null;CB.bt=0;banner('');const P=A.P;camYaw=camYawV=GAV.a;camPitch=camPitchV=.2;P.inv=.5}}
+  if(G.t>7.2){CB.ev=4;G.state='fight';G.snapCam=true;CB.S=null;CB.bt=0;banner('');const P=A.P;camYaw=camYawV=GAV.a;camPitch=camPitchV=.2;P.inv=.5;if(A.type==='speed'&&!P.blade&&!P.gun)setWeapon(A,'blade')/* the sword is what he begins with */}}
 // extra steering for the CPU: round fallen slabs, pylons and wrecks instead of against them; called after aiThink
 function cbThink(dt){if(CB.mov&&G.state==='fight')aiThink(FIGHTERS[0],dt);if(CB.mov)FIGHTERS[0].inp.carCtl=false;if(G.state!=='fight'){if(CB.mov||G.state!=='end'){const i=FIGHTERS[0].inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0}return}if(CB.tr)return tbThink();
   for(const F of FIGHTERS){if((F.isPlayer&&!CB.mov)||F.P.hp<=0)continue;const i=F.inp,P=F.P;if(!(i.mag>.1))continue;P.avT=(P.avT||0)-dt;if(P.avT<=0){P.avT=.15;const o=_cbV.set(P.pos.x,P.pos.y+3,P.pos.z),a0=Math.atan2(i.x,i.z),R=P.mode==='car'?26:13,fr=a=>rayDist(o,_cbW.set(Math.sin(a),0,Math.cos(a)),R);

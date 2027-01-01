@@ -10243,7 +10243,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){F.P.kb=0;F.P.faceTo=null;F.P.cbs=F.P.stp=null;F.P.bnc=0;wreckEnd(F);F.tn=null;F.edg=null;for(let i=HITQ.length-1;i>=0;i--)if(HITQ[i].A===F||HITQ[i].T===F)HITQ.splice(i,1);if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,thr:null,rm:null,rid:null,emb:null,aiRam:0,brk:null,pn:null,sat:null,chT:0,slamT:0,pwH:false,pwK:0,hvT:0,tfa:null,hold:null,held:null,due:null,hldT:-99,tfW:0,tfQ:0,skd:0,plw:0,psT:0,dz:0,opT:0,dsp:null,cnN:0,cnT:-9,cnL:-99,thrT:-99,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,mant:0,cph:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
+  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,thr:null,rm:null,rid:null,emb:null,aiRam:0,brk:null,pn:null,sat:null,chT:0,slamT:0,pwH:false,pwK:0,hvT:0,tfa:null,hold:null,held:null,due:null,hldT:-99,tfW:0,tfQ:0,skd:0,plw:0,psT:0,dz:0,opT:0,duN:0,dsp:null,cnN:0,cnT:-9,cnL:-99,thrT:-99,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,mant:0,cph:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
 function clearFx(){fwClear();for(const d of DROPS)dropFree(d);DROPS.length=0;CUTS.length=0;for(const B of BITS)for(const q of B.L)q.t=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;fxClear();for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0}
@@ -10511,10 +10511,12 @@ const DUP={
   blows:{a:175,e:156,d:[3.4,8.2],g:[{w:175,hit:192,k:'a',dmg:90,r:'head'},{w:206,hit:219,k:'a',dmg:120,r:'body'}],ea:256,fa:284,ee:284,so:228},
   slam:{a:305,e:284,d:[5.4,12],g:[{w:305,hit:332,k:'j',dmg:170,r:'body'},{w:339,c:1,e:353,k:'a'}],ea:376,fa:405,ee:408,so:350},
   shots:{a:418,e:410,d:[5.2,14],g:[{w:418,hit:432,k:'a',dmg:70,r:'body'},{w:461,c:1,e:480,k:'a'}],ea:517,fa:538,ee:540,so:474},
+  rise:{g:[],ea:517,fa:538,ee:540},
   daze:{e:546,g:[]},
   groggy:{g:[],ea:690,fa:712,ee:716},
   last:{g:[],ea:834,fa:909,ee:1e9}};
-const DUE={near:3.2,far:13,daze:2.5,T:4.2};
+// foe: the Forces begin pieces too, with the flash, the parry and the sway (daze). Off: the user wants to strike with the button alone, as before; the Forces fight by their own rules (17a)
+const DUE={foe:false,near:3.2,far:13,daze:2.5,T:4.2};
 const _duQ=new Q4(),_duR=new Q4(),_duE=new THREE.Euler(),_duM=new THREE.Matrix4(),_duN=new THREE.Matrix4(),_duI=new THREE.Matrix4(),_duA=new V3(),_duB=new V3(),_duC=new V3(),_duU=new Q4();
 // a point of the scene in the world: x to Gladion's right, z ahead of him (units of his size)
 function dueW(X,x,y,z,o){const c=Math.cos(X.f0),n=Math.sin(X.f0),s=X.s;return(o||new V3()).set(X.o.x+(x*c+z*n)*s,X.o.y+y*s,X.o.z+(z*c-x*n)*s)}
@@ -10532,20 +10534,21 @@ function dueLay(X,a,p){const q=dueW(X,dueAt(DUEL.A,a,0),0,dueAt(DUEL.A,a,1),_duA
 const dueWay=(X,a,b)=>{for(let f=a;f<=b;f+=12)for(const R of[DUEL.A,DUEL.E])if(!dueFree(X,dueAt(R,f,0),dueAt(R,f,1),1.1))return false;return true};
 function dueTake(X){const t=X.T.P;t.state='held';t.held=null;t.hold=null;t.due=X;t.psT=0;t.st=0;t.vel.set(0,0,0);t.vy=0;t.kb=0;t.queued=false;t.landT=0;t.fireT=0;t.can=t.blade=t.gun=false;t.act=null;dueSnap(X.T)}
 function dueJoin(X){const F=X.A,P=F.P;P.state='atkG';P.st=0;P.due=X;P.queued=false;P.hitDone=false;P.step=0;P.pin=P.grab=P.act=P.hold=null;P.vel.set(0,0,0);P.kb=0;if(!P.blade)bladeSfx(1);P.blade=true;P.gun=P.can=false;P.bladeT=3.2;P.ms=1;dueSnap(F);X.pa=P.pos.clone();X.j=0}
-// Gladion begins (attack button): at one who sways the finish, else the run with the slash
+// Gladion begins (attack button): his sword attacks follow one another (DUN) and differ: the run with the slash, the cut from below at one who leaps at him, the low sweep and the heel. At a weak one it is the cut through the waist
+const DUN=['open','rise','open','groggy'],DUS={open:[24,50,57,126],rise:[464,481,496,517],groggy:[556,594,615,690],last:[742,770,780,806]};
 function dueTry(F){const P=F.P,s=F.H.HSC;if(!dueAble(F))return false;
   const f=fwd(F);let T=null,bs=1e9;for(const E of opponentsOf(F)){const X=E.P.due,dz=X&&X.A===F&&!dueOn(X)&&(X.k==='daze'||X.g>=X.D.g.length||X.solo);if(!dz&&!dueFoeOk(E,P.pos.y)||dz&&E.P.hp<=0||!dz&&E.P.inv>0)continue;
     const dx=E.P.pos.x-P.pos.x,dz_=E.P.pos.z-P.pos.z,d=Math.hypot(dx,dz_)/s,c=(dx*f.x+dz_*f.z)/(d*s||1);if(d>DUE.far||d<.6)continue;const q=d+(1-c)*5-(dz&&X.k==='daze'?8:0);if(q<bs){bs=q;T=E}}
-  if(!T)return false;const t=T.P,d=Math.hypot(t.pos.x-P.pos.x,t.pos.z-P.pos.z)/s,dazed=t.due&&t.due.k==='daze',weak=dazed&&t.hp<=Math.max(8,balExec(T));
-  // the same opening again and again: the Force has seen it and strikes first, till he is answered
-  if(!dazed&&time<(t.opT||0)&&!t.due&&dueFoe(T,F,d*s,0,true,true))return true;
+  if(!T)return false;const t=T.P,d=Math.hypot(t.pos.x-P.pos.x,t.pos.z-P.pos.z)/s,dazed=t.due&&t.due.k==='daze',weak=(dazed||!DUE.foe)&&dueWeak(T);
+  if(DUE.foe&&!dazed&&time<(t.opT||0)&&!t.due&&dueFoe(T,F,d*s,0,true,true))return true;
   // he comes in at the frame at which the two are as far from each other as they are now
-  for(const k of dazed?weak?['last','groggy']:['groggy']:['open']){const[a,b,h]=k==='open'?[24,50,57]:k==='last'?[742,770,780]:[556,594,615];let f0=a,bd=1e9;for(let q=a;q<=b;q++){const D=Math.hypot(dueAt(DUEL.A,q,0)-dueAt(DUEL.E,q,0),dueAt(DUEL.A,q,1)-dueAt(DUEL.E,q,1)),e=Math.abs(D-d);if(e<bd-.02){bd=e;f0=q}}
-    const X=dueNew(k,F,T,f0,f0);/* the Force stays where he is, Gladion's way is as long as it has to be */X.o.x+=0;const c=dueL(X,t.pos),m=[dueAt(DUEL.E,f0,0),dueAt(DUEL.E,f0,1)],dx=c[0]-m[0],dz=c[1]-m[1],near=Math.max(0,DUE.near-d),p=dueW(X,dx,0,dz,_duB);
+  const n=P.duN|0,far=k=>d>({rise:8.2,groggy:7.6}[k]||99)||k==='rise'&&d<4.2,nx=DUN[n%4],L=weak?['last','open']:dazed?['groggy']:DUE.foe||far(nx)?['open']:[nx,'open'];
+  for(const k of L){const[a,b,h,z]=DUS[k];let f0=a,bd=1e9;for(let q=a;q<=b;q++){const D=Math.hypot(dueAt(DUEL.A,q,0)-dueAt(DUEL.E,q,0),dueAt(DUEL.A,q,1)-dueAt(DUEL.E,q,1)),e=Math.abs(D-d);if(e<bd-.02){bd=e;f0=q}}
+    const X=dueNew(k,F,T,f0,f0);/* the Force stays where he is, Gladion's way is as long as it has to be */X.o.x+=0;const c=dueL(X,t.pos),m=[dueAt(DUEL.E,f0,0),dueAt(DUEL.E,f0,1)],dx=c[0]-m[0],dz=c[1]-m[1],near=k==='groggy'?0:Math.max(0,DUE.near-d),p=dueW(X,dx,0,dz,_duB);
     X.o.x=p.x;X.o.z=p.z;const l=dueL(X,P.pos);X.cE=[0,0];X.cA=[l[0]-dueAt(DUEL.A,f0,0),l[1]-dueAt(DUEL.A,f0,1)];X.wA=h;X.wE=h;
     if(near>0){/* too near for the swing: he is pushed back as he comes */const w=dueW(X,0,0,near,_duB);X.o.x=w.x;X.o.z=w.z;X.cE=[0,-near];X.cA[1]-=near}
-    if(!dueWay(X,f0,k==='open'?126:k==='last'?806:690))continue;
-    X.fatal=k==='last';if(t.due)dueOff(T,'move');dueTake(X);dueJoin(X);if(k==='open')t.opT=time+7;return true}
+    if(!dueWay(X,f0,z))continue;
+    X.fatal=k==='last';if(t.due)dueOff(T,'move');dueTake(X);dueJoin(X);if(k==='open')t.opT=time+7;P.duN=n+1;X.m=k==='groggy'&&!dazed?.6:1;return true}
   return false}
 // where a body is before the scene has it
 const dueJ=H=>H._duj||(H._duj=[...mbones(H),H.bn.hand[1],H.bn.hand[-1]]),DUJ=[...Array(15)].map((_,j)=>6+j*3).concat([51,55]);
@@ -10559,15 +10562,15 @@ function duePose(F,dt){const X=F.P.due,E=F!==X.A,H=F.H,R=E?DUEL.E:DUEL.A,t=clamp
   for(let j=0;j<17;j++){const o=H.AN.get(O[j]),k=DUJ[j];if(!o)continue;_duQ.setFromEuler(_duE.set(R[a+k],R[a+k+1],R[a+k+2],'XYZ')).slerp(_duR.setFromEuler(_duE.set(R[b+k],R[b+k+1],R[b+k+2],'XYZ')),u);if(j>14&&g)_duQ.slerp(_duR.set(0,0,0,1),Math.min(1,g*3));if(w<1)_duQ.copy(_duR.copy(F.duS[j]).slerp(_duQ,w));
     _duE.setFromQuaternion(_duQ,'XYZ');o.x=_duE.x;o.y=_duE.y;o.z=_duE.z;o.vx=o.vy=o.vz=0}}
 function duePut(F,X){const P=F.P,E=F!==X.A,t=E?X.te:X.ta,R=E?DUEL.E:DUEL.A,c=E?X.cE:X.cA,k=E?1-ss(X.e0,X.wE,t):1-ss(X.a0,X.wA,t),y=P.pos.y;
-  dueW(X,dueAt(R,t,0)+c[0]*k,0,dueAt(R,t,1)+c[1]*k,P.pos);P.pos.y=E?groundAt(P.pos.x,P.pos.z,X.o.y+1):y;const a=X.f0+dueAt(R,t,2);P.face=F.duT<.15?lerpAng(F.duH[3],a,ss(0,.15,F.duT)):a}
+  dueW(X,dueAt(R,t,0)+c[0]*k,0,dueAt(R,t,1)+c[1]*k,P.pos);if(!E&&X.k==='groggy'){/* his right arm goes by the other's hip as he turns in: a little wider there */const b=.8*ss(592,601,t)*(1-ss(604,614,t)),q=X.T.P.pos,x=P.pos.x-q.x,z=P.pos.z-q.z,l=Math.hypot(x,z)||1;P.pos.x+=x/l*b*X.s;P.pos.z+=z/l*b*X.s}P.pos.y=E?groundAt(P.pos.x,P.pos.z,X.o.y+1):y;const a=X.f0+dueAt(R,t,2);P.face=F.duT<.15?lerpAng(F.duH[3],a,ss(0,.15,F.duT)):a}
 const dueBl=(X,q,k)=>X.A.H.bn.el[q].localToWorld(new V3(.25*q,-k,0)),dueBn=(F,a,q,x=0,y=0,z=0)=>(q?F.H.bn[a][q]:F.H.bn[a]).localToWorld(new V3(x,y,z)),dueMix=(a,b,u=.5)=>a.lerp(b,u);
 const dueD=(X,x,y,z)=>{const c=Math.cos(X.f0),n=Math.sin(X.f0);return[x*c+z*n,y,z*c-x*n]};
 function dueSpk(X,p,x,y,z,n,sp){const d=dueD(X,x,y,z);if(sp)sparks2(p.x,p.y,p.z,d[0],d[1],d[2],n,sp,.6);else{meleeSparks(p.x,p.y,p.z,d[0],d[1],d[2],n,true,null);sparks2(p.x,p.y,p.z,d[0]*.6,d[1]*.6,d[2]*.6,n/7|0,13,.8)}}
 function dueSnd(k,b){try{if(k==='clash'){clank(b,0,.22);clank(b*1.51,.02,.12);clank(b*.5,0,.16);sfx.hit()}else if(k==='cut'){bladeSfx(2);clank(b,0,.16);sfx.hit();sfx.slam()}else if(k==='kick'){clank(b,0,.14);sfx.hit();sfx.slam()}else if(k==='wh')sfx.swing();else if(k==='sig'){tone(b,.22,'sine',.16,b*1.02);tone(b*1.5,.3,'sine',.1,b*1.5,.03)}}catch(e){}}
 const dueHit=(X,p,x,y,z,n,snd,b,st,sh)=>{dueSpk(X,p,x,y,z,n);fxFlash(p.x,p.y,p.z,n/130,1,.1);dueSnd(snd,b);hitstop=Math.max(hitstop,st);shake=Math.max(shake,sh)};
-function dueHurt(X,n,p){hldHurt(X.A,X.T,n,p.x,p.y,p.z,fwd(X.A))}
+function dueHurt(X,n,p){hldHurt(X.A,X.T,n*(X.m||1),p.x,p.y,p.z,fwd(X.A))}
 const dueWeak=T=>T.P.hp<=Math.max(8,balExec(T));
-const dueDz=(X,n)=>{const P=X.T.P;P.dz=(P.dz||0)+n;if(n>=1){P.opT=0;if(dueWeak(X.T))P.dz=Math.max(P.dz,DUE.daze)}};
+const dueDz=(X,n)=>{if(!DUE.foe)return;const P=X.T.P;P.dz=(P.dz||0)+n;if(n>=1){P.opT=0;if(dueWeak(X.T))P.dz=Math.max(P.dz,DUE.daze)}};
 const dueDust=(X,p,r,n,v)=>{fxDust(p.x,X.o.y+.05,p.z,r,.9);if(n){fxStones(p.x,X.o.y,p.z,n,v,.16);puff(p.x,X.o.y+.3,p.z,n/2|0,8,1.2)}};
 // ---- what is seen: the flash before a blow, the bow of light behind the blades, the shots ----
 const dueFxG=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.globalCompositeOperation='lighter';let r=g.createRadialGradient(128,128,0,128,128,60);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.45)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,256,256);
@@ -10589,7 +10592,7 @@ function dueShow(dt){const u=dueFxG;if(u.t<u.L){u.t+=dt;const k=Math.min(1,u.t/u
 const DUV=(()=>{const V=[],on=(f,g)=>V.push([f,g,1]),any=(f,g)=>V.push([f,g,0]),wh=f=>on(f,()=>dueSnd('wh')),sig=(f,red,at)=>any(f,X=>dueSig(X.T,red,()=>at(X.T))),J=dueBn;
   wh(46);on(57,X=>{const p=dueMix(dueBl(X,1,2.35),J(X.T,'chest',0,0,.3,.6));dueHit(X,p,.6,.35,.5,120,'cut',330,.05,.35);dueHurt(X,45,p);dueDz(X,.25)});
   wh(84);on(94,X=>{const p=dueMix(dueBl(X,-1,2.35),J(X.T,'chest',0,0,.5,.5));dueHit(X,p,-.5,.5,.6,110,'cut',390,.05,.35);dueHurt(X,30,p)});
-  on(107,X=>{const p=dueMix(J(X.A,'ft',1),J(X.T,'sh',-1));dueHit(X,p,-.5,.5,.9,150,'kick',120,.09,.6);dueHurt(X,40,p);dueDz(X,.35);if(dueWeak(X.T))X.T.P.dz=Math.max(X.T.P.dz,DUE.daze)});
+  on(107,X=>{const p=dueMix(J(X.A,'ft',1),J(X.T,'sh',-1));dueHit(X,p,-.5,.5,.9,150,'kick',120,.09,.6);dueHurt(X,40,p);dueDz(X,.35);if(dueWeak(X.T))dueDz(X,DUE.daze)});
   sig(174,0,T=>J(T,'hand',1));on(192,X=>{const p=dueMix(dueBl(X,1,1.5),J(X.T,'hand',1));dueHit(X,p,.2,.7,.2,210,'clash',310,.08,.45);fxFlash(p.x,p.y,p.z,4,1,.16)});
   sig(205,0,T=>J(T,'kn',-1,0,-.6));on(219,X=>{const p=dueMix(dueBl(X,1,1.7),J(X.T,'kn',-1,0,-1));dueHit(X,p,.6,.7,.1,200,'clash',360,.08,.45)});
   on(240,X=>{const p=J(X.A,'ft',-1,0,0,.4);dueHit(X,p,0,.4,1,130,'kick',100,.1,.7);dueHurt(X,80,p);dueDz(X,1);dueDust(X,J(X.T,'hips'),4)});
@@ -10613,7 +10616,7 @@ function dueRest(X){const T=X.T,y=X.o.y,s=X.s;X.rest=true;T.halves=[[T.H.bn.hips
 // each has his own order of attacks, his own pace and his own way of holding the leap back
 const dueMan=F=>F.duP||(F.duP=(()=>{const i=Object.keys(ALL).filter(k=>k[0]==='g').indexOf(F.type),O=[['blows','slam','blows','shots'],['slam','blows','shots','slam'],['shots','blows','slam','blows'],['shots','slam','shots','blows'],['slam','shots','slam','blows']][Math.max(0,i)%5];return{O,n:Math.random()*4|0,tp:[1,1.14,1.02,1.08,.9][Math.max(0,i)%5],w:[1,.75,1.1,.9,1.25][Math.max(0,i)%5],hang:[0,.1,.05,.16,.22][Math.max(0,i)%5]}})());
 const dueBusy=A=>!!A.P.due||FIGHTERS.some(E=>E.P.due&&E.P.due.A===A&&E.P.hp>0&&E.P.due.k!=='daze');
-function dueFoe(F,O,d,see,turn,now){const a=F.ai;if(O!==FIGHTERS[0]||!turn||see||!dueAble(O)||!now&&(time<(a.dqT||0)||F.P.state!=='move')||!dueFoeOk(F,O.P.pos.y)||dueBusy(O)||O.P.inv>.05||!now&&O.P.state==='hurt')return false;
+function dueFoe(F,O,d,see,turn,now){const a=F.ai;if(!DUE.foe||O!==FIGHTERS[0]||!turn||see||!dueAble(O)||!now&&(time<(a.dqT||0)||F.P.state!=='move')||!dueFoeOk(F,O.P.pos.y)||dueBusy(O)||O.P.inv>.05||!now&&O.P.state==='hurt')return false;
   const M=dueMan(F),e=d/O.H.HSC;if(a.dqT===undefined&&!now){a.dqT=time+aiR(.6,1.6);return false}
   for(let i=0;i<4;i++){const k=M.O[(M.n+i)%4],D=DUP[k];if(e<D.d[0]||e>D.d[1])continue;const X=dueNew(k,O,F,D.a,D.e);X.tp=M.tp*(.94+Math.random()*.12);X.hang=k==='slam'?M.hang+Math.random()*.2:0;X.wE=k==='shots'?490:D.g[0].hit-3;if(!dueWay(X,D.a,D.ea)){continue}
     M.n=(M.n+i+1)%4;dueTake(X);X.pq=-9;return true}
@@ -10629,7 +10632,7 @@ function dueAnswer(X,g){const P=X.A.P;dueLay(X,g.w,P.pos);/* the Force stays whe
 function dueUpd(F,dt){const P=F.P,X=P.due,i=F.inp,t=X.T.P;P.vel.set(0,0,0);P.bladeT=3.2;P.blade=true;P.st=X.ta/60;X.j+=dt;
   // shoved by a wall or by somebody else: the scene goes along
   X.o.x+=P.pos.x-X.pa.x;X.o.z+=P.pos.z-X.pa.z;if(t.due!==X){dueOff(F,'move');return}
-  const g=X.D.g[X.g];if(g&&!X.ok&&X.j>.1){if(!F.isPlayer||CB.mov){if(X.te>=g.w+(g.hit?4:2)&&X.au!==X.g){X.au=X.g;if(Math.random()<.8)X.ok=true}}else if(i[g.k]&&X.te>=g.w-(g.hit?10:16))X.ok=true}
+  const g=X.D.g[X.g];if(g&&!X.ok&&X.j>.1){if(!F.isPlayer||CB.mov){if(X.te>=g.w+(g.hit?4:2)&&X.au!==X.g){X.au=X.g;if(Math.random()<.8)X.ok=true}}else if(i[g.k]&&(!DUE.foe||X.te>=g.w-(g.hit?10:16)))X.ok=true}
   if(X.te>=X.D.ea&&(X.te>=X.D.fa||i.mag>.2||i.a||i.b||i.j||i.t||i.s)){dueOff(F,'move');X.solo=X.won=true;return}
   duePut(F,X);X.pa.copy(P.pos)}
 // the Force, and with him the clock of the piece
@@ -10650,7 +10653,7 @@ function dueRun(X,dt){const T=X.T,P=T.P,D=X.D,on=dueOn(X),f=dt*60,g=D.g[X.g],t0=
       if(X.ta+ra*f>=g.hit-.01){X.ta=X.te=g.hit;X.g++;X.ok=false;if(g.k==='j'&&X.late)X.slow=.55;dueFx(X,t0,X.te+.01,dt,true);X.te+=.01;X.ta=X.te;return}}
     else if(g.hit){if(X.te>=g.w){ra=X.ta<g.w+2?.2:0;re=.66*X.tp;if(X.te+re*f>=g.hit){X.te=g.hit;X.g++;dueFx(X,t0,X.te,dt,false);dueStrike(X,g);return}}}
     else if(X.ok){X.g++;X.ok=false;X.slow=0}
-    else if(X.te>=g.w){ra=re=.34;if(X.te>=g.e){const A=X.A;dueOff(A,'move');X.solo=true;dueOff(T,'move');if(X.k==='open'){if(dueWeak(T))dueDaze(A,T);else dueReel(X)}return}}}
+    else if(X.te>=g.w){ra=re=.34;if(X.te>=g.e){const A=X.A;dueOff(A,'move');X.solo=true;dueOff(T,'move');if(X.k==='open'){if(DUE.foe&&dueWeak(T))dueDaze(A,T);else dueReel(X)}return}}}
   if(X.slow>0){ra*=.4;re*=.4}
   X.te+=re*f;X.ta=on?X.ta+ra*f:X.te;if(on&&!(g&&g.hit))X.ta=X.te;dueFx(X,t0,X.te,dt,on);if(P.due!==X)return;
   if(!on&&X.te>=(X.won?D.ee:D.so||D.ee)||X.te>=D.ee){if(on)dueOff(X.A,'move');dueClear(X.A,T,X.k==='groggy'?4.6:4.4);const op=X.k==='open',c=(P.dz||0)>=DUE.daze&&P.hp>0;
@@ -12810,7 +12813,7 @@ function cbIntro(){const A=FIGHTERS[0],E=FIGHTERS.slice(1),t=G.t;if(CB.skip&&CB.
   else if(CB.ev===1){A.P.carSpd=30;if(t>3.4){CB.ev=2;step(1)}}
   else if(CB.ev===2){if(t>5.3){CB.ev=3;step(2)}}
   else if(CB.ev===3){for(const F of E)if(F.P.mode==='car')F.P.carSpd=Math.max(F.P.carSpd,14);if(t>5.8){CB.ev=4;for(const F of E)if(F.P.mode==='car')toggleTf(F);banner('FIGHT!','go');sfx.go()}}
-  if(G.t>7.2){CB.ev=4;G.state='fight';G.snapCam=true;CB.S=null;CB.bt=0;banner('');const P=A.P;camYaw=camYawV=GAV.a;camPitch=camPitchV=.2;P.inv=.5}}
+  if(G.t>7.2){CB.ev=4;G.state='fight';G.snapCam=true;CB.S=null;CB.bt=0;banner('');const P=A.P;camYaw=camYawV=GAV.a;camPitch=camPitchV=.2;P.inv=.5;if(A.type==='speed'&&!P.blade&&!P.gun)setWeapon(A,'blade')/* the sword is what he begins with */}}
 // extra steering for the CPU: round fallen slabs, pylons and wrecks instead of against them; called after aiThink
 function cbThink(dt){if(CB.mov&&G.state==='fight')aiThink(FIGHTERS[0],dt);if(CB.mov)FIGHTERS[0].inp.carCtl=false;if(G.state!=='fight'){if(CB.mov||G.state!=='end'){const i=FIGHTERS[0].inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0}return}if(CB.tr)return tbThink();
   for(const F of FIGHTERS){if((F.isPlayer&&!CB.mov)||F.P.hp<=0)continue;const i=F.inp,P=F.P;if(!(i.mag>.1))continue;P.avT=(P.avT||0)-dt;if(P.avT<=0){P.avT=.15;const o=_cbV.set(P.pos.x,P.pos.y+3,P.pos.z),a0=Math.atan2(i.x,i.z),R=P.mode==='car'?26:13,fr=a=>rayDist(o,_cbW.set(Math.sin(a),0,Math.cos(a)),R);
@@ -12926,7 +12929,7 @@ function tbStart(mov){const A=FIGHTERS[0],E=FIGHTERS.slice(1);dmgWarm(FIGHTERS);
   document.body.classList.remove('free','car');document.body.classList.add('squadBattle','playing','cityb','ow2w');document.body.classList.toggle('cbmov',CB.mov);$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
   $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=E[0].S.name;tbCamBack();banner('')}
 function tbCamBack(){const C=FIGHTERS[0].tn||TB.q.K[3];camYaw=camYawV=Math.atan2(-C.fx,-C.fz);camPitch=camPitchV=.24}
-function tbIntro(){const t=G.t;if(CB.skip&&t<4.4)G.t=4.4;if(CB.ev===0&&t>3.6){CB.ev=1;banner('FIGHT!','go');sfx.go()}if(G.t>4.4){G.state='fight';G.snapCam=true;CB.S=null;banner('');tbCamBack();FIGHTERS[0].P.inv=.5}}
+function tbIntro(){const t=G.t;if(CB.skip&&t<4.4)G.t=4.4;if(CB.ev===0&&t>3.6){CB.ev=1;banner('FIGHT!','go');sfx.go()}if(G.t>4.4){G.state='fight';G.snapCam=true;CB.S=null;banner('');tbCamBack();const A=FIGHTERS[0],P=A.P;P.inv=.5;if(A.type==='speed'&&!P.blade&&!P.gun)setWeapon(A,'blade')}}
 // the CPU keeps to the middle of the roof
 function tbThink(){for(const F of FIGHTERS){if((F.isPlayer&&!CB.mov)||F.P.hp<=0)continue;const i=F.inp,L=tbT(F);i.t=0;if(!L)continue;const [t,u,C]=L;if(!(i.mag>.05))continue;let a=i.x*C.fx+i.z*C.fz,b=-i.x*C.fz+i.z*C.fx;
     b-=u*.35;if(Math.abs(u)>1.8&&b*u>0)b=0;if(t>60&&a>0||t<-60&&a<0)a=0;const m=Math.hypot(a,b)||1;a/=m;b/=m;i.x=C.fx*a-C.fz*b;i.z=C.fz*a+C.fx*b}}
