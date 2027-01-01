@@ -37,4 +37,4 @@ function ansHold(T,X){const P=T.P,D=X.by.P.due;/* he waits for it */if(!X.met&&P
   const ch=T.H.MIX?'cM':Math.random()<(d>5?.6:.35)?'cB':'cA';P.act=null;P.state='atkH';P.chain=[ch];P.step=0;P.mv=ch;P.st=0;P.hitDone=P.queued=P.hvHit=false;P.grab=P.rm=null;P.hvQ=P.pwK=0;P.pwH=false;P.face=X.to;if(T.H.MIX)P.dfE=time+.75;
   atkSide(T);aimBlow(T);heroWhoosh(ch);if(T.ai){aiPlan(T.ai,'in',1);SQT.e=T}}
 // the one the player steers may leave it early
-const ansFree=F=>{const P=F.P,X=P.act,i=F.inp;return!!(X&&X.free&&F.isPlayer&&P.st>X.free&&(i.b||i.j||i.s||P.tfQ>time||i.a&&P.st>.36))};
+const ansFree=F=>{const P=F.P,X=P.act,i=F.inp;return!!(X&&X.free&&F.isPlayer&&P.st>X.free&&(i.b&&(F.type!=='speed'||P.ucd<=0)||i.j||i.s||P.tfQ>time||i.a&&P.st>.36))};

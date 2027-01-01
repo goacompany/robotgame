@@ -106,7 +106,7 @@ document.querySelectorAll('#mSet [data-q]').forEach(b=>b.addEventListener('click
 $('resetSet').addEventListener('click',()=>{Object.assign(SET,SET_DEF);syncSet();applyVol();applyGfx();saveSet()});
 syncSet();applyGfx();
 
-const RINFO={speed:{car:'스포츠카',a1:'쌍검 베기 (검은 늘 꺼내져 있음) · 뛰면 내려찍기',ultN:'대시',ult:'미는 방향으로 빠르게 뛰어나감 · 공격 도중에도 가능'},
+const RINFO={speed:{car:'스포츠카',a1:'쌍검 베기 (검은 늘 꺼내져 있음) · 뛰면 내려찍기',a2N:'궁극기',a2:'강하게 회전하며 둘레의 적을 모두 베고 내려찍기',ultN:'대시',ult:'미는 방향으로 빠르게 뛰어나감 · 공격 도중에도 가능'},
   g:{car:'자동차',a1:'3연타 (어깨 실은 스트레이트·몸통 훅·양손 내려찍기) · 뛰면 날아차기 · 캐논을 꺼냈을 때는 사격',a2:'캐논 꺼내기 / 넣기'},
   mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ultN:'대포',ult:'등 캐논 콘크리트 발사 · 게이지 없이 언제든, 버튼을 다시 누르면 이어서 발사 (맞으면 3초 굳음, 풀린 뒤 4초 동안은 다시 굳지 않음)'}};
 let PREV=null;
@@ -114,7 +114,7 @@ function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b sty
 function renderStats(){$('rPic').src=VSL[pick]||'';
   const S=ALL[pick].S,R=RINFO[pick]||RINFO.g,kmh=v=>Math.round(v*4.2)+' km/h';
   $('rStats').innerHTML='<div class="sk">'+S.role+'</div><div class="st">스탯</div>'+bar('체력',S.hp,2000,S.hp)+bar('공격력',S.atk,1.2,Math.round(S.atk*100))+bar('로봇 속도',S.run,29,kmh(S.run))+bar('차 속도',S.carMax,60,kmh(S.carMax))
-   +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div>'+(R.a2?'<div class="sk"><b>공격2</b>'+R.a2+'</div>':'')+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (포스)</div>':'<div class="sk"><b>'+R.ultN+'</b>'+R.ult+'</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
+   +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div>'+(R.a2?'<div class="sk"><b>'+(R.a2N||'공격2')+'</b>'+R.a2+'</div>':'')+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (포스)</div>':'<div class="sk"><b>'+R.ultN+'</b>'+R.ult+'</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
   $('curBot').textContent=S.name;syncBattleCount();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===pick))}
 // robot preview: a plain studio (grey floor disc, flat backdrop) far from the city, instead of the old city plaza
 const STU={x:45000,z:0,g:null,on:false,old:null};

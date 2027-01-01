@@ -93,6 +93,6 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   if(a.pl==='in'&&(armed&&d<reach||kick&&(kd==='mixer'?d<9*s&&d>4*s&&i.mag>.9:d<3.6*s))&&mv&&!down&&(a.cd<=0||P.psT>time||SQT.F===F))i.a=1;
   if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:G.squadBattle?BAL.comb[BAL.n]:2.6))i.a=1;
   if((P.state==='atkS'||dueSolo(P))&&Math.random()<dt*7)i.a=1;
-  hvAI(F,d,dt);
+  hvAI(F,d,dt);if(kd==='hero'&&P.ucd<=0&&d<4*s&&(mv||dueSolo(P))&&!down&&Math.random()<dt*.5)i.b=1;/* Gladion's great blow */
   // he has one of them in his hands: the others hold their blows and fire until he lets go
   if(hold){i.a=i.s=0;i.ah=false}}

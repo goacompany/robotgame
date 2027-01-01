@@ -6,7 +6,7 @@ function massOf(F){const s=F.H.HSC0??F.H.HSC;return(MASS[F.type]??1)*s*s*(F.P.mo
 // One set of figures for each robot, the same for the player and for an enemy and whatever the number of robots in the fight:
 // hp = strength, atk = damage dealt (1 = 100). def (damage received) is 1 for everybody.
 const STATS={
-  speed:{name:'글래디온',role:'주인공 · 균형형',run:25.5,walk:12.75,jump:34,tf:1.25,carMax:54,boost:84,def:1,ucd:9,hp:1000,atk:1},
+  speed:{name:'글래디온',role:'주인공 · 균형형',run:25.5,walk:12.75,jump:34,tf:1.25,carMax:54,boost:84,def:1,ucd:12,hp:1000,atk:1},
   mixer:{name:'슬래브샷',role:'중간보스 · 중량 제압형',run:19.5,walk:9.75,jump:27,tf:1.65,carMax:35,boost:54,def:1,ucd:6,hp:2000,atk:1.2},
   g1:{noUlt:true,fight:'melee',name:'포스 리무진',role:'근접 특화 · 방어형',run:21,walk:10.5,jump:28.5,tf:1.45,carMax:46,boost:65,def:1,ucd:10,hp:950,atk:.7},
   g2:{noUlt:true,fight:'melee',name:'포스 미니',role:'근접 특화 · 돌격형',run:27,walk:13.5,jump:36,tf:1.05,carMax:43,boost:63,def:1,ucd:10,hp:780,atk:.6},
@@ -120,7 +120,7 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P,soft=T.H.MIX&&A.isP
   const toPl=T.isPlayer&&!A.isPlayer,_nw=performance.now()/1000;if(A.isPlayer&&!T.isPlayer){const Q=T.P,a=_nw-(Q.hitByPlT||-9);Q.hitByPl=(a<3?(Q.hitByPl||0)*(1-a/3):0)+1;Q.hitByPlT=_nw}if(toPl){A.P.atkPlT=_nw;dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.08?"down":"heavy"}
   if(P.psT>time)dmg*=.5;dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);
   // super charges from damage dealt (not from the super itself)
-  const mel=HITFX===null&&A.P.mode==='robot'&&/^atk[HSAT]$/.test(A.P.state)&&P.mode==='robot';
+  const mel=HITFX===null&&A.P.mode==='robot'&&/^atk[HSATW]$/.test(A.P.state)&&P.mode==='robot';
   if(kind!=='chip')try{const c=mel&&limbTouch(A,T);if(c)panelHit(T,dmg,dir,c.x,c.y,c.z);else panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!HITFX&&cutArm(A),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot'&&!mel)chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
   try{const amt=blk?45:kind==='chip'?14:dmg;const s=T.H.HSC;let x=hx??P.pos.x,y=hy??P.pos.y+2*s,z=hz??P.pos.z;
     if(!blk&&HITFX!=='fire'&&P.mode==='robot'&&!(P.fall>.6)){/* the sparks come off the body that is hit: its near side, not the air before it */const l=clamp((x-P.pos.x)*dir.z-(z-P.pos.z)*dir.x,-.6*s,.6*s),h=Math.hypot(dir.x,dir.z)||1;x=P.pos.x+(-dir.x*.6*s+dir.z*l)/h;z=P.pos.z+(-dir.z*.6*s-dir.x*l)/h}
@@ -129,7 +129,7 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P,soft=T.H.MIX&&A.isP
   if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);balStomp(A,T);return true}
   if(kind==='conc'&&P.state!=='stun'&&!(P.conc>0)){if(time<(P.concT||0))kind='heavy';else P.concT=time+(toPl?3:7)}// just freed from the concrete: the next rounds only stagger, nobody is frozen for good
   balHit(A,T,kind);
-  const armor=(P.state==='atkH'&&HMV[P.mv]&&HMV[P.mv].hold&&P.st<HMV[P.mv].b&&(kind==='light'||kind==='heavy'&&!soft)||P.psT>time&&kind!=='conc'||P.state==='atkT'||P.state==='atkG'&&(toPl||!dueSolo(P))||P.state==='ult'||P.state==='ultAtk'||(toPl&&(P.state==='atkH'||P.state==='atkS'||P.state==='atkA'||P.state==='dash')))&&P.hp>0;
+  const armor=(P.state==='atkH'&&HMV[P.mv]&&HMV[P.mv].hold&&P.st<HMV[P.mv].b&&(kind==='light'||kind==='heavy'&&!soft)||P.psT>time&&kind!=='conc'||P.state==='atkT'||P.state==='atkW'||P.state==='atkG'&&(toPl||!dueSolo(P))||P.state==='ult'||P.state==='ultAtk'||(toPl&&(P.state==='atkH'||P.state==='atkS'||P.state==='atkA'||P.state==='dash')))&&P.hp>0;
   if(P.conc>0&&P.mode==='robot'&&kind!=='conc'&&kind!=='chip')breakCrust(T);
   if(P.mode==='car'&&kind==='conc'){P.conc=toPl?.9:3;P.carSpd=0;P.vel.set(0,0,0)}
   else if(P.mode==='car'){P.carSpd*=.3;P.vel.addScaledVector(dir,6)}

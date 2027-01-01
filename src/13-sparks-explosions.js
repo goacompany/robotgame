@@ -6,7 +6,7 @@ let HITFX=null;
 function hitFx(k,fn){const o=HITFX;HITFX=k;try{return fn()}finally{HITFX=o}}
 function sparkHit(x,y,z,dir,amt,A,T){if(HITFX==='none')return;
   if(HITFX==='fire'){const n=Math.min(80,12+amt*.6|0);sparks2(x,y,z,-dir.x*.7,.35,-dir.z*.7,n,8+amt*.07,.9);fxHit(x,y,z,.8+Math.min(1.8,amt*.018));if(amt>30){fxEmbers(x,y,z,.6,6,1.5);fxWhite(x,y,z,.7+amt*.008,1.2,{a:.28,v:[-dir.x*2,.8,-dir.z*2]});fxThreads(x,y,z,3,7,-dir.x*3,-dir.z*3);fxLight(x,y,z,2.2,.14,26)}return}
-  if(A&&T&&!HITFX&&A.P.mode==='robot'&&/^atk[HSAT]$/.test(A.P.state)&&T.P.mode==='robot'){hitAdd(A,T,dir,amt,x,y,z);return}
+  if(A&&T&&!HITFX&&A.P.mode==='robot'&&/^atk[HSATW]$/.test(A.P.state)&&T.P.mode==='robot'){hitAdd(A,T,dir,amt,x,y,z);return}
   meleeSparks(x,y,z,-dir.x*.5,.35,-dir.z*.5,amt,false,T)}
 // (dx,dy,dz): the way the stream goes
 // T: whose armour it comes off; the flash goes along with it

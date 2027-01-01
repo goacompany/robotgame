@@ -37,6 +37,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     else if(u>=A.d){P.state='move';P.step=0}
     P.vel.multiplyScalar(Math.pow(.02,dt))}
   else if(P.state==='dash')dashUpd(F,dt);
+  else if(P.state==='atkW')whirlUpd(F,dt);
   else if(P.state==='ult'){P.st+=dt;P.vel.multiplyScalar(Math.pow(.002,dt));faceOpp(F,.2);
     // the cannon stays on the shoulder as long as the button is pressed again: one round about every second
     if(P.shots&&inp.s)P.more=true;if(P.ca>.95&&P.shots<1&&P.st>.7){P.shots++;P.more=false;fireConcrete(F)}
@@ -65,7 +66,8 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
           else if(P.can){if(P.trig>0&&P.fcd<=0&&gunReady(F)){P.trig=0;if(!gunFoe(F))faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
           else if(inp.a&&(!(P.armLost>1)||kickOnly(F)))startA(F)}
         else{
-        if(P.dsQ>time&&P.bCd<=0&&P.K>.9&&onG&&!P.legLost&&!(P.climbW>0))startDash(F);
+        if(P.ulQ>time&&whlOk(F))startWhirl(F);
+        else if(P.dsQ>time&&P.bCd<=0&&P.K>.9&&onG&&!P.legLost&&!(P.climbW>0))startDash(F);
         else if(inp.a&&(!(P.armLost>1)||kickOnly(F)))startA(F)}}
       else{
         if(inp.b&&P.K>.9&&onG){P.state='guard';P.st=0;sfx.cannon()}
@@ -154,7 +156,7 @@ function carLevel(F,dt){const P=F.P,H=F.H;let tp=0,tr=0,tl=0;
     const at=(a,b)=>{const y=P.pos.y+Math.max(0,b*Math.tan(pk)+a*Math.tan(rl)),h=carGround(x+f.z*a+f.x*b,z-f.x*a+f.z*b,y),m=.75*Math.hypot(a,b);return h<P.pos.y-m?P.pos.y:Math.min(h,P.pos.y+m)};
     const a=at(hx,zb),b=at(-hx,zb),c=at(hx,za),d=at(-hx,za),L=zb-za,sl=(a+b-c-d)/2/L;tp=Math.atan(sl);tr=Math.atan((a+c-b-d)/4/hx*Math.cos(tp));tl=Math.max((a+b)/2-sl*zb,carGround(x,z,P.pos.y)-.1*s)-P.pos.y}
   const k=1-Math.exp(-20*dt);P.pitch=lerp(P.pitch||0,tp,k);P.roll=lerp(P.roll||0,tr,k);P.lift=lerp(P.lift||0,tl,k)}
-function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(F.type==='speed'&&F.inp.s)P.dsQ=time+DSH.q;/* his dash */dueOut(F);if(P.state==='held'){P.due?dueHeld(F,dt):hldHeld(F,dt);return}if(P.sat&&P.state!=='down')P.sat=null;if(P.rid&&rideTick(F,dt)||P.emb&&embTick(F,dt))return;if(P.rm&&P.state!=='atkH')P.rm=null;
+function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(F.type==='speed'){if(F.inp.s)P.dsQ=time+DSH.q;if(F.inp.b&&P.ucd<=WHL.q)P.ulQ=time+WHL.q}/* his dash, his great blow: that one also gets him out of a beating */dueOut(F);if(P.state==='hurt'&&P.ulQ>time&&P.st>.06&&whlOk(F))startWhirl(F);if(P.state==='held'){P.due?dueHeld(F,dt):hldHeld(F,dt);return}if(P.sat&&P.state!=='down')P.sat=null;if(P.rid&&rideTick(F,dt)||P.emb&&embTick(F,dt))return;if(P.rm&&P.state!=='atkH')P.rm=null;
   // the player's button is never lost (V409): pressed in the middle of a blow, a hit or the cannon stance it is kept and done as soon as he is free
   if(F.isPlayer&&F.inp.t&&G.state==='fight'&&P.hp>0){P.tfQ=time+2.5;if(P.state==='ult'&&F.kit==='mixer'&&!(P.legLost||P.armLost))P.state='move'}
   if((F.isPlayer?P.tfQ>time:F.inp.t)&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3)){P.tfQ=0;if(F.isPlayer&&P.mode==='car'){if(P.K>.05&&tfaPick(F,1))P.tfW=1;else if(!tfaTry(F))toggleTf(F)}else toggleTf(F)}
@@ -225,7 +227,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(F.type==='speed'&&F.inp.s)P.
 function robotsApart(){
   for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
     const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr||A.P.held||B.P.held||A.P.emb||B.P.emb||A.P.rid===B||B.P.rid===A||A.P.due&&(A.P.due===B.P.due||A.P.due.A===B)||B.P.due&&B.P.due.A===A||stompOn(A,B))continue;
-    const a=A.P,b=B.P,dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=Math.max((a.mode==='car'?1.6:1.05)*A.H.HSC+(b.mode==='car'?1.6:1.05)*B.H.HSC,sgap(A,B),actGap(A,B),actGap(B,A),dueGap(A,B));
+    const a=A.P,b=B.P,dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=Math.max((a.mode==='car'?1.6:1.05)*A.H.HSC+(b.mode==='car'?1.6:1.05)*B.H.HSC,sgap(A,B),actGap(A,B),actGap(B,A),dueGap(A,B),whlGap(A,B),whlGap(B,A));
     if(d<m&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const nx=dx/d,nz=dz/d,ma=massOf(A),mb=massOf(B),o=m-d;let ia=mb/(ma+mb),ib=ma/(ma+mb);if(actGap(A,B)>=m){ia=0;ib=1}else if(actGap(B,A)>=m){ia=1;ib=0}else if(!B.H.MIX&&dueGap(A,B)>=m){ia=.15;ib=.85}/* he drives him back */
       a.pos.x-=nx*o*ia;a.pos.z-=nz*o*ia;b.pos.x+=nx*o*ib;b.pos.z+=nz*o*ib;
       const vn=(b.vel.x-a.vel.x)*nx+(b.vel.z-a.vel.z)*nz;if(vn<-5&&Math.random()<.6){const s2=A.H.HSC;sparks2(a.pos.x+nx*d/2,a.pos.y+2.4*s2,a.pos.z+nz*d/2,-nz,.3,nx,Math.min(30,-vn*1.5|0),6,1)}if(vn<0){const j=-(1+.2)*vn/(1/ma+1/mb);
@@ -296,7 +298,8 @@ function hud(dt=.016){const PL=FIGHTERS[0];tfaButton(dt);
   }else{for(let i=0;i<2;i++){const P=FIGHTERS[i].P;const mh=FIGHTERS[i].S.hp;$('cur'+i).style.width=(P.hp/mh*100)+'%';$('lag'+i).style.width=(P.lag/mh*100)+'%'}$('timer').textContent=Math.ceil(G.timer)}
   const c=PL.P.comboT>0&&PL.P.combo>1?PL.P.combo+' HIT':'';if($('combo').textContent!==c)$('combo').textContent=c;
   // the button on the left: Gladion's dash, Slabshot's concrete cannon; the mass-production units have neither. Gladion has no button for a weapon (00-page-head: #pad[data-h=speed])
-  const bS=$('bS'),cg=PL.type==='speed',pd=$('pad').dataset;if(pd.h!==PL.type)pd.h=PL.type;const L=cg?'대시':'대포';bS.style.display=PL.S.noUlt?'none':'';if(bS.textContent!==L||bS.classList.contains('dsh')!==cg){bS.textContent=L;bS.setAttribute('aria-label',L);bS.classList.toggle('dsh',cg)}}
+  const bS=$('bS'),cg=PL.type==='speed',pd=$('pad').dataset;if(pd.h!==PL.type)pd.h=PL.type;const L=cg?'대시':'대포';bS.style.display=PL.S.noUlt?'none':'';if(bS.textContent!==L||bS.classList.contains('dsh')!==cg){bS.textContent=L;bS.setAttribute('aria-label',L);bS.classList.toggle('dsh',cg)}
+  if(cg){const bB=$('bB'),P=PL.P,u=Math.ceil(clamp(P.ucd/PL.S.ucd,0,1)*30)/30;if(bB._u!==u){bB._u=u;bB.style.setProperty('--u',u);bB.classList.toggle('cd',u>0)}if(bB.textContent!=='궁극기'){bB.textContent='궁극기';bB.setAttribute('aria-label','궁극기')}}}
 var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.87,d3:.965,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};
 
 // ---------- energy (open world): transforming, attacking and driving use it; slowly recovers on foot, a charging station fills it ----------

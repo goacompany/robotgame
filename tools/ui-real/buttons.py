@@ -148,6 +148,18 @@ def sword():# one broad blade, slanted point, guard and grip; the shape of Gladi
     part([(-2.3,-2.35),(2.3,-2.35),(2.6,-1.1),(1.2,-1.45),(-1.2,-1.45),(-2.6,-1.1)],-.6,1.2,LT,.15);part(box(-.55,-5,.55,-2.3),-.42,.85,.05,.1)
     for y in(-4.55,-3.85,-3.15):part(box(-.62,y,.62,y+.3),-.5,1,.3,.05,.06)
     part([(-.85,-5.9),(.85,-5.9),(.95,-4.95),(-.95,-4.95)],-.55,1.1,LT,.2);look('sword',(0,.5,0),(.3,-.2,1),12.2,40)
+def whirl():# Gladion's great blow: two curved blades chasing each other round his sword
+    reset()
+    for h in(0,180):
+        P=[];n=26;A=lambda r,a:(r*math.cos(math.radians(a+h)),r*math.sin(math.radians(a+h)))
+        for i in range(n+1):u=i/n;P.append(A(5.3,-8+u*150))
+        for i in range(n,-1,-1):u=i/n;P.append(A(5.3-2.5*min(1,(1-u)*1.35)**.75-.02,-8+u*150*(.97)))
+        part(P,-.45,.9,LT,.03,.3)
+        Q=[A(4.35,8+i/12*62) for i in range(13)]+[A(4.35-.42*(1-i/12)-.06,8+i/12*62) for i in range(12,-1,-1)];part(Q,.42,.2,DK,.02,.03)
+    R=lambda L:[((x*.8-y*.6)*.62,(x*.6+y*.8)*.62) for x,y in L]# his sword in the middle, aslant
+    part(R([(-1.0,-1.7),(1.0,-1.7),(1.0,3.3),(-1.0,5.4)]),-.3,.6,LT,.02,.16);part(R([(-.25,-1.2),(.2,-1.2),(.2,3.2),(-.25,3.8)]),.28,.12,DK,.02,.02)
+    part(R([(-2.1,-2.6),(2.1,-2.6),(2.3,-1.5),(-2.3,-1.5)]),-.5,1.0,LT,.1);part(R(box(-.5,-5.2,.5,-2.6)),-.35,.7,.3,.08,.08)
+    look('i_whirl',(0,0,0),(-.22,-.3,1),12.2)
 def rifle():# the mass-production units: a stubby two-barrel gun, all boxes
     reset();part([(-4.9,-.6),(1.6,-.6),(1.6,1.9),(-3.0,1.9),(-3.3,1.45),(-4.9,1.45)],-.7,1.4,LT,.15,.16)
     for y in(.85,-.35):part(box(1.5,y,5.4,y+.85),-.42,.85,LT,.12,.14);part(box(4.55,y-.12,5.1,y+.97),-.55,1.1,.12,.08,.08)
@@ -168,7 +180,7 @@ def carpic(k):# the whole car, three quarters from the front, filling the disc
     reset();a,B=load(WHO[k][0],glass=True);d=a.max(0)-a.min(0);f=Vector((-.62,-1,.3));shoot(OUT+f'car_{k}.png',mid(a,B)+Vector((0,-.07*d[1],0)),f,(.8 if k=='mixer' else .77)*d[1],200,200)
 def botpic(k):# head and chest
     reset();a,B=load(WHO[k][1]);h=B['head'] if 'head' in B else B['chest']+Vector((0,0,1));c=B['chest'];shoot(OUT+f'bot_{k}.png',c.lerp(h,.55),(-.35,-1,.02),2.25 if k!='mixer' else 3,200,200)
-LIFT=('fist_speed','fist_mixer','fist_force','sword','pistol','rifle','shield')# dull ones are brought up to the same white
+LIFT=('i_whirl','fist_speed','fist_mixer','fist_force','rifle','shield')# dull ones are brought up to the same white
 def pack():# black and white, more contrast, a little see-through; the round ones are cut to their disc
     import base64,io,re
     from PIL import Image,ImageDraw,ImageFilter
@@ -182,8 +194,8 @@ def pack():# black and white, more contrast, a little see-through; the round one
             im=im.resize((186,186),Image.LANCZOS);m=Image.new('L',(744,744));ImageDraw.Draw(m).ellipse((12,12,731,731),fill=255);m=m.resize(im.size,Image.LANCZOS);al=np.asarray(im.getchannel('A')).astype(float)*np.asarray(m)/255;im.putalpha(Image.fromarray(al.astype('uint8')))
         im=im.filter(ImageFilter.UnsharpMask(1.2,70,2));b=io.BytesIO();im.save(b,'WEBP',quality=72,alpha_quality=70,method=6);css+=f"--p-{k}:url(data:image/webp;base64,{base64.b64encode(b.getvalue()).decode()});"
     p=HERE+'../../src/00-page-head.html';s=open(p,encoding='utf8').read();a,b='/*ui-plates*/','/*ui-plates end*/';i=s.index(a)+len(a);s=s[:i]+':root{'+css+'}'+s[s.index(b):];open(p,'w',encoding='utf8').write(s);print(len(css))
-JOBS=dict(fist_mixer=lambda:fist('mixer'),fist_force=lambda:fist('force'),sword=sword,rifle=rifle,cannon=cannon,shield=shield,
- i_jump=jump,i_dash=dash,
+JOBS=dict(fist_speed=lambda:fist('speed'),fist_mixer=lambda:fist('mixer'),fist_force=lambda:fist('force'),rifle=rifle,cannon=cannon,shield=shield,
+ i_jump=jump,i_dash=dash,i_whirl=whirl,
  **{'car_'+k:(lambda k=k:carpic(k)) for k in WHO},**{'bot_'+k:(lambda k=k:botpic(k)) for k in WHO},
  i_nitro=nitro,i_left=lambda:arrow('i_left'),i_right=lambda:arrow('i_right'),gas=gas,brk=brk,knob=knob)
 if __name__=='__main__':
