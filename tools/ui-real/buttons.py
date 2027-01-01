@@ -103,6 +103,13 @@ def dash():# Gladion's dash: the boot's way, two broad wedges one behind the oth
         A=[(x-1.5*k,3.7*k),(x+.55*k,3.7*k),(x+3.3*k,0),(x+.55*k,-3.7*k),(x-1.5*k,-3.7*k),(x+1.1*k,0)][::-1];slab(rnd(A,.35),0,1.3,.42,.22)
         I=[(x-.3*k,2.95*k),(x+.25*k,2.95*k),(x+2.45*k,0),(x+.25*k,-2.95*k),(x-.3*k,-2.95*k),(x+1.85*k,0)][::-1];slab(rnd(I,.15),1.2,.2,.05,.06,0,.6)
     shoot(OUT+'i_dash.png',(-.2,0,0),(0,-.34,1),10.6,200,200)
+def dodge():# the way past: an arrow that swings round a post
+    reset();import math as m
+    c=(-.9,-1.0);a=[m.radians(200-i*9) for i in range(22)]
+    O=[(c[0]+4.1*m.cos(t),c[1]+4.1*m.sin(t)) for t in a];N=[(c[0]+2.25*m.cos(t),c[1]+2.25*m.sin(t)) for t in a]
+    Q=O+[(4.55,-1.3),(2.3,-4.5),(.05,-1.3)]+N[::-1];slab(rnd(Q,.12)[::-1] if 0 else Q[::-1],0,1.3,.42,.2)
+    O=[(c[0]+3.6*m.cos(t),c[1]+3.6*m.sin(t)) for t in a];N=[(c[0]+2.75*m.cos(t),c[1]+2.75*m.sin(t)) for t in a];Q=O+[(3.5,-1.75),(2.3,-3.45),(1.1,-1.75)]+N[::-1];slab(Q[::-1],1.2,.2,.05,.06,0,.6)
+    slab(rnd(box(-1.75,-4.4,-.05,.0),.35),0,1.5,.42,.22);shoot(OUT+'i_dodge.png',(0,-.1,0),(0,-.34,1),10.6,200,200)
 def nitro():# the bottle
     reset();lathe([(0,-4.6),(1.5,-4.6),(1.9,-4.2),(1.9,1.3),(1.75,2),(1.3,2.55),(.8,2.8),(.62,3.1),(.62,3.5)],.45)
     for z in(-3.1,.1):lathe([(1.9,z),(2.04,z+.08),(2.04,z+.75),(1.9,z+.83)],.07,metal=.3,rough=.5)
@@ -198,7 +205,7 @@ def pack():# black and white, more contrast, a little see-through; the round one
         im=im.filter(ImageFilter.UnsharpMask(1.2,70,2));b=io.BytesIO();im.save(b,'WEBP',quality=72,alpha_quality=70,method=6);css+=f"--p-{k}:url(data:image/webp;base64,{base64.b64encode(b.getvalue()).decode()});"
     p=HERE+'../../src/00-page-head.html';s=open(p,encoding='utf8').read();a,b='/*ui-plates*/','/*ui-plates end*/';i=s.index(a)+len(a);s=s[:i]+':root{'+css+'}'+s[s.index(b):];open(p,'w',encoding='utf8').write(s);print(len(css))
 JOBS=dict(fist_speed=lambda:fist('speed'),fist_mixer=lambda:fist('mixer'),fist_force=lambda:fist('force'),rifle=rifle,cannon=cannon,shield=shield,
- i_jump=jump,i_dash=dash,i_whirl=whirl,
+ i_jump=jump,i_dodge=dodge,i_dash=dash,i_whirl=whirl,
  **{'car_'+k:(lambda k=k:carpic(k)) for k in WHO},**{'bot_'+k:(lambda k=k:botpic(k)) for k in WHO},
  i_nitro=nitro,i_left=lambda:arrow('i_left'),i_right=lambda:arrow('i_right'),gas=gas,brk=brk,knob=knob)
 if __name__=='__main__':

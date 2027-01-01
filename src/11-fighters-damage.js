@@ -8,11 +8,11 @@ function massOf(F){const s=F.H.HSC0??F.H.HSC;return(MASS[F.type]??1)*s*s*(F.P.mo
 const STATS={
   speed:{name:'글래디온',role:'주인공 · 균형형',run:25.5,walk:12.75,jump:34,tf:1.25,carMax:54,boost:84,def:1,ucd:12,hp:1000,atk:1},
   mixer:{name:'슬래브샷',role:'중간보스 · 중량 제압형',run:19.5,walk:9.75,jump:27,tf:1.65,carMax:35,boost:54,def:1,ucd:6,hp:2000,atk:1.2},
-  g1:{noUlt:true,fight:'melee',name:'포스 리무진',role:'근접 특화 · 방어형',run:21,walk:10.5,jump:28.5,tf:1.45,carMax:46,boost:65,def:1,ucd:10,hp:950,atk:.7},
-  g2:{noUlt:true,fight:'melee',name:'포스 미니',role:'근접 특화 · 돌격형',run:27,walk:13.5,jump:36,tf:1.05,carMax:43,boost:63,def:1,ucd:10,hp:780,atk:.6},
-  g3:{noUlt:true,fight:'ranged',name:'포스 미드',role:'원거리 특화 · 사격형',run:22.5,walk:11.25,jump:30.5,tf:1.3,carMax:46,boost:68,def:1,ucd:10,hp:880,atk:.7},
-  g4:{noUlt:true,fight:'ranged',name:'포스 컴팩트',role:'원거리 특화 · 견제형',run:24,walk:12,jump:32.5,tf:1.15,carMax:51,boost:75,def:1,ucd:10,hp:830,atk:.65},
-  g5:{noUlt:true,fight:'melee',name:'포스 그랜드',role:'근접 특화 · 중장갑형',run:19.5,walk:9.75,jump:27,tf:1.6,carMax:44,boost:63,def:1,ucd:10,hp:1050,atk:.8}
+  g1:{noUlt:true,fight:'melee',name:'포스 리무진',role:'주먹 · 캐논 겸용',run:21,walk:10.5,jump:28.5,tf:1.45,carMax:46,boost:65,def:1,ucd:10,hp:950,atk:.7},
+  g2:{noUlt:true,fight:'melee',name:'포스 미니',role:'주먹 · 캐논 겸용',run:27,walk:13.5,jump:36,tf:1.05,carMax:43,boost:63,def:1,ucd:10,hp:780,atk:.6},
+  g3:{noUlt:true,fight:'melee',name:'포스 미드',role:'주먹 · 캐논 겸용',run:22.5,walk:11.25,jump:30.5,tf:1.3,carMax:46,boost:68,def:1,ucd:10,hp:880,atk:.7},
+  g4:{noUlt:true,fight:'melee',name:'포스 컴팩트',role:'주먹 · 캐논 겸용',run:24,walk:12,jump:32.5,tf:1.15,carMax:51,boost:75,def:1,ucd:10,hp:830,atk:.65},
+  g5:{noUlt:true,fight:'melee',name:'포스 그랜드',role:'주먹 · 캐논 겸용',run:19.5,walk:9.75,jump:27,tf:1.6,carMax:44,boost:63,def:1,ucd:10,hp:1050,atk:.8}
 };
 const ATK_S=[{d:.36,a:.1,b:.2,arm:-1,r:1.8,pow:15,dmg:42},{d:.36,a:.1,b:.2,arm:1,r:1.8,pow:15,dmg:42},{d:.56,a:.2,b:.32,arm:-1,r:2.3,pow:26,dmg:78,down:1}];
 const ATK_M=[{d:.46,a:.15,b:.28,arm:-1,r:2.0,pow:18,dmg:48},{d:.46,a:.15,b:.28,arm:1,r:2.0,pow:18,dmg:48},{d:.7,a:.28,b:.42,arm:-1,r:2.6,pow:30,dmg:88,down:1}];
@@ -114,7 +114,7 @@ function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.
   else{q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}}}
 // the enemy Slabshot is heavy but not steady (V409): a hard blow always moves him, farther and longer than the others, also out of his own blows
 const HVK={v:1.4,t:1.35,far:1.25};
-function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P,soft=T.H.MIX&&A.isPlayer&&!T.isPlayer;if(G.free||P.hp<=0||P.inv>0||G.state!=='fight'||((P.state==='down'||P.state==='getup')&&react!=='stomp'&&!(P.armLost>1&&P.legLost>1)))return false;
+function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P,soft=T.H.MIX&&A.isPlayer&&!T.isPlayer;if(P.inv>0&&P.state==='dodge'&&A!==T&&(!HITFX||HITFX==='none')&&/^(atk|ult)/.test(A.P.state))ddgPast(A,T);if(G.free||P.hp<=0||P.inv>0||G.state!=='fight'||((P.state==='down'||P.state==='getup')&&react!=='stomp'&&!(P.armLost>1&&P.legLost>1)))return false;
   const blk=kind==='block';if(blk){dmg*=.1;kind='chip';clank(260,0,.12);clank(180,.05,.08);burst(hx,hy,hz,10,9,.9)}
   // the player is the wrecking ball: enemy hits hurt less and rarely floor or stun you
   const toPl=T.isPlayer&&!A.isPlayer,_nw=performance.now()/1000;if(A.isPlayer&&!T.isPlayer){const Q=T.P,a=_nw-(Q.hitByPlT||-9);Q.hitByPl=(a<3?(Q.hitByPl||0)*(1-a/3):0)+1;Q.hitByPlT=_nw}if(toPl){A.P.atkPlT=_nw;dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.08?"down":"heavy"}
@@ -129,7 +129,7 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P,soft=T.H.MIX&&A.isP
   if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);balStomp(A,T);return true}
   if(kind==='conc'&&P.state!=='stun'&&!(P.conc>0)){if(time<(P.concT||0))kind='heavy';else P.concT=time+(toPl?3:7)}// just freed from the concrete: the next rounds only stagger, nobody is frozen for good
   balHit(A,T,kind);
-  const armor=(P.state==='atkH'&&HMV[P.mv]&&HMV[P.mv].hold&&P.st<HMV[P.mv].b&&(kind==='light'||kind==='heavy'&&!soft)||P.psT>time&&kind!=='conc'||P.state==='atkT'||P.state==='atkW'||P.state==='atkG'&&(toPl||!dueSolo(P))||P.state==='ult'||P.state==='ultAtk'||(toPl&&(P.state==='atkH'||P.state==='atkS'||P.state==='atkA'||P.state==='dash')))&&P.hp>0;
+  const armor=(P.state==='atkH'&&HMV[P.mv]&&HMV[P.mv].hold&&P.st<HMV[P.mv].b&&(kind==='light'||kind==='heavy'&&!soft)||P.psT>time&&kind!=='conc'||P.state==='atkT'||P.state==='atkW'||P.state==='atkG'&&(toPl&&!isBig(A.P)||!dueSolo(P))||P.state==='ult'||P.state==='ultAtk'||(toPl&&!isBig(A.P)&&(P.state==='atkH'||P.state==='atkS'||P.state==='atkA'||P.state==='dash')))&&P.hp>0;
   if(P.conc>0&&P.mode==='robot'&&kind!=='conc'&&kind!=='chip')breakCrust(T);
   if(P.mode==='car'&&kind==='conc'){P.conc=toPl?.9:3;P.carSpd=0;P.vel.set(0,0,0)}
   else if(P.mode==='car'){P.carSpd*=.3;P.vel.addScaledVector(dir,6)}

@@ -31,7 +31,7 @@ const HVCH=['hvSwat','hvBack','hvSlam'];
 // worth ripping an arm off? (an arm already beaten up, or the robot is nearly finished)
 function canRip(O){return false;if(!O||!canSever(O))return false;const LB=limbState(O);return (!LB.arm1.cut&&LB.arm1.d>90)||(!LB['arm-1'].cut&&LB['arm-1'].d>90)||(O.P.hp<O.S.hp*.3&&!(LB.arm1.cut&&LB['arm-1'].cut))}
 function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade&&!kickOnly(F))return startSword(F);if(!enUse(F,1))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
-  let ch;if(air)ch=[F.H.MIX&&!P.legLost?'hvDrop':'air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=pinOk(F,O)?['hvPin']:['stomp','stomp'];else if(ramOk(F,d,sp))ch=['hvRam'];else if(actOk(F))ch=actRow(F);else if(!F.H.MIX&&sp>F.S.walk*1.15&&d>3)ch=['front','hook','drive'];else if(O&&O.P.state==='guard')ch=['lowkick',F.H.MIX?'hvSlam':'smash'];
+  let ch;if(air)ch=[F.H.MIX&&!P.legLost?'hvDrop':'air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=pinOk(F,O)?['hvPin']:['stomp','stomp'];else if(ramOk(F,d,sp))ch=['hvRam'];else if(ddgStrong(P)&&actOk(F)&&d<9){ch=['gF3'];P.evW=0}else if(actOk(F))ch=actRow(F);else if(!F.H.MIX&&sp>F.S.walk*1.15&&d>3)ch=['front','hook','drive'];else if(O&&O.P.state==='guard')ch=['lowkick',F.H.MIX?'hvSlam':'smash'];
   else if(F.H.MIX)ch=HVCH.slice();
   else{const set=d<2.7?HCHAIN.close:d<4.4?HCHAIN.mid:HCHAIN.far;ch=set[(P.combo|0)%2===0?0:Math.random()<.5?0:1].slice()}
   if(ch[ch.length-1]!=='drive'&&ch.length>2&&canRip(O)&&Math.random()<.65)ch[ch.length-1]='rip';
@@ -54,12 +54,12 @@ function updHero(F,dt){if(F.P.mv==='hvRam'){if(F.P.rm)ramUpd(F,dt);else F.P.stat
   if(uw>=M.a&&uw<M.a+(M.air?.4:.08)&&!P.hitDone){const bld=M.arm&&F.H.BLD&&F.H.BLD.c>.8,rch=(M.reach+(bld?.8:0))*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch,r=M.r*s*(bld?1.3:1);
     let hit=false;const tg=P.grab?[P.grab]:opponentsOf(F);if(tg.length>1&&M.arm)tg.sort((a,b)=>a.P.pos.distanceToSquared(P.pos)-b.P.pos.distanceToSquared(P.pos));for(const T of tg)if(P.grab||!(hit&&M.arm&&P.mv!=='smash'&&!M.wide)/* one fist, one enemy */&&(P.stp?P.stp.T===T:hitTest(T,cx,cy,cz,r*.85)||M.arm&&guardMeets(F,T,rch))){if(P.mv==='hvSlam')T.P.psT=0;/* nobody stands through that */const bl=!P.grab&&!M.low&&(M.arm?blowBlocked(F,T,cy):segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:T.P.pos.x,y:cy,z:T.P.pos.z}));
       if(P.grab){T.P.state='move';limbHit(F,T,new V3(T.P.pos.x,T.P.pos.y+2.8*T.H.HSC,T.P.pos.z),f,999,{arm:1,force:1})}
-      if(damage(F,T,M.dmg*(P.mv==='hvPow'?P.pwK:bld?1.3:1),f,bl?'block':M.kind,cx,cy,cz,M.react)){hit=true;if(bl)backLater(F,T,f,2.5*s);else actReact(F,T,M)}}
+      if(damage(F,T,M.dmg*(P.mv==='hvPow'?P.pwK:bld?1.3:1),f,bl?'block':M.kind,cx,cy,cz,M.react)){hit=true;if(bl)backLater(F,T,f,2.5*s);else{actReact(F,T,M);if(M.big)bigLand(F,T,M)}}}
     P.grab=null;
-    if(hit||(M.air?u>M.a+.38:uw>=M.a+.05)){P.hitDone=true;if(P.mv==='hvSlam'){P.hvHit=hit;P.hvQ=1}const n=strike(cx,cy,cz,r,f.x,f.z,M.pow,M.kind==='down'?9:4);if(bld)bladeSfx(2);
+    if(hit||(M.air?u>M.a+.38:uw>=M.a+.05)){P.hitDone=true;if(!hit)ddgMiss(F);if(P.mv==='hvSlam'){P.hvHit=hit;P.hvQ=1}const n=strike(cx,cy,cz,r,f.x,f.z,M.pow,M.kind==='down'?9:4);if(bld)bladeSfx(2);
       if(hit){if(M.kind==='down'){hitstop=Math.max(hitstop,.08);shake=Math.max(shake,.45)}else{hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.18)}try{M.arm?sfx.hit():sfx.slam()}catch(e){}}
       else if(n){sfx.hit();hitstop=.04;shake=Math.max(shake,.12)}
-      if(P.mv==='smash'||P.mv==='stomp'||P.mv==='gF3'){puff(cx,P.pos.y+.3,cz,14,7,1.4);fxStones(cx,P.pos.y,cz,8,8,.11)}}}
+      if(P.mv==='smash'||P.mv==='stomp'||P.mv==='gF3'||P.mv==='kS'||P.mv==='kC'){puff(cx,P.pos.y+.3,cz,14,7,1.4);fxStones(cx,P.pos.y,cz,8,8,.11)}}}
   if(P.hvQ&&P.mv==='hvSlam'&&u>M.a+.07){P.hvQ=0;hvQuake(F,P.pos.x+f.x*M.reach*s,P.pos.z+f.z*M.reach*s)}
   if(M.air&&u>.15&&P.pos.y<=(P.gy||0)+.05){puff(P.pos.x,P.pos.y+.3,P.pos.z,10,6,1.2);P.state='move';P.step=0;return}
   if(inp.a&&u>.06)P.queued=true;P.ahT=inp.ah?(P.ahT||0)+dt:0;

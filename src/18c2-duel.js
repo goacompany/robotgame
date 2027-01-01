@@ -39,15 +39,15 @@ const dueWay=(X,a,b)=>{for(let f=a;f<=b;f+=12)for(const R of[DUEL.A,DUEL.E])if(!
 function dueTake(X){const t=X.T.P;t.state='held';t.held=null;t.hold=null;t.due=X;t.psT=0;t.st=0;t.vel.set(0,0,0);t.vy=0;t.kb=0;t.queued=false;t.landT=0;t.fireT=0;t.can=t.blade=t.gun=false;t.act=null;dueSnap(X.T)}
 function dueJoin(X){const F=X.A,P=F.P;P.state='atkG';P.st=0;P.due=X;P.queued=false;P.hitDone=false;P.step=0;P.pin=P.grab=P.act=P.hold=null;P.vel.set(0,0,0);P.kb=0;if(!P.blade)bladeSfx(1);P.blade=true;P.gun=P.can=false;P.bladeT=3.2;P.ms=1;dueSnap(F);X.pa=P.pos.clone();X.j=0}
 // the attack button (15, startSword): at a weak Force the cut through the waist, else the next stroke
-function dueTry(F){if(!dueAble(F))return false;if(dueFin(F))return true;const P=F.P;dueStroke(F,time-(P.duT??-9)<1?(P.duN|0)%DUN:0);return true}
+function dueTry(F){if(!dueAble(F))return false;if(dueFin(F))return true;const P=F.P;if(ddgStrong(P)&&P.evE.P.pos.distanceTo(P.pos)<9.5*F.H.HSC){P.evW=0;dueStroke(F,9,P.evE);return true}dueStroke(F,time-(P.duT??-9)<1?(P.duN|0)%DUN:0);return true}
 // whom he goes for: the nearest one, those ahead of him (or where the stick points) first
 const dueAim=F=>{const i=F.inp;return i.mag>.3?Math.atan2(i.x,i.z):dueSolo(F.P)?F.P.due.dir:F.P.face};
 function dueFind(F){const P=F.P,s=F.H.HSC,a=dueAim(F);let T=null,bs=1e9;if(G.free)return null;for(const E of opponentsOf(F)){const e=E.P;if(e.hp<=0||E.wreck||E.split||!E.H.root.visible||Math.abs(e.pos.y-P.pos.y)>3*s)continue;
     const x=e.pos.x-P.pos.x,z=e.pos.z-P.pos.z,d=Math.hypot(x,z)/s,c=Math.abs(angD(a,Math.atan2(x,z)));if(d>DUE.far||F.inp.mag>.3&&c>2.4&&d>4)continue;const q=d+c*2.5+(e.state==='down'||e.state==='getup'?5:0);if(q<bs&&(d<5||!(P.duB===E&&time<P.duBt)&&[.9,2.5].every(y=>rayDist(_duA.copy(P.pos).setY(P.pos.y+y*s),_duB.set(x/d/s,0,z/d/s),d*s)>=d*s-1.5*s))){bs=q;T=E}}return T}/* not through a wall, nor again at one he has just failed to get to */
-function dueStroke(F,n){const P=F.P,s=F.H.HSC,T=dueFind(F);const dT=T?Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)/s:99,lie=T&&(T.P.state==='down'||T.P.state==='getup');n%=DUN;
+function dueStroke(F,n,E){const P=F.P,s=F.H.HSC,T=E||dueFind(F);const dT=T?Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)/s:99,lie=T&&(T.P.state==='down'||T.P.state==='getup');n%=DUN;
   // who lies there is trodden on once, then cut from low down; the heel drop else only with somebody near
   if(lie&&dT<12)n=P.step!==7&&T.P.state==='down'&&T.P.st<.85?7:8;else if(DUM[n].foe&&!(dT<8))n=(n+1)%DUN;
-  const next=n+1;let go=n;if(T&&!(lie&&n===7)&&dT>(DUM[n].D||4.2)+Math.max(1.5,.3*(DUM[n].h-DUM[n].a)))go=DUN;const M=DUM[go],at=(R,t)=>[dueAt(R,t,0),dueAt(R,t,1)],a=at(DUEL.A,M.a),h=at(DUEL.A,M.h),e=at(DUEL.E,M.v||M.h),v=at(DUEL.A,M.v||M.h),ex=M.f===0?0:e[0]-v[0],ez=M.f===0?1:e[1]-v[1],B=ansSee(F,T,M),D=(M.D||clamp(Math.hypot(ex,ez),3.6,4.7))+(B?M.gb??ANG.gap:0);
+  const next=n+1;let go=n;if(T&&!E&&!(lie&&n===7)&&dT>(DUM[n].D||4.2)+Math.max(1.5,.3*(DUM[n].h-DUM[n].a)))go=DUN;const M=DUM[go],at=(R,t)=>[dueAt(R,t,0),dueAt(R,t,1)],a=at(DUEL.A,M.a),h=at(DUEL.A,M.h),e=at(DUEL.E,M.v||M.h),v=at(DUEL.A,M.v||M.h),ex=M.f===0?0:e[0]-v[0],ez=M.f===0?1:e[1]-v[1],B=ansSee(F,T,M),D=(M.D||clamp(Math.hypot(ex,ez),3.6,4.7))+(B?M.gb??ANG.gap:0);
   let dir=dueAim(F);if(T){const x=T.P.pos.x-P.pos.x,z=T.P.pos.z-P.pos.z;if(Math.hypot(x,z)>.3*s)dir=Math.atan2(x,z)}
   const X={k:'solo',A:F,T,M,n:go===DUN?n-1:n,s,lie,dir,B,f0:dir-Math.atan2(ex,ez),fa:Math.atan2(ex,ez),o:new V3(0,P.gy??P.pos.y,0),ta:M.a,te:M.a,j:0,ev:new Set(),q:false,hit:false};
   // always forward: what the film lacks to the place where the blade meets him, or to a good step ahead where nobody stands. Spread from the first frame to X.w

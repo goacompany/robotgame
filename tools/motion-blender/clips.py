@@ -926,6 +926,8 @@ def make(skel, ty='speed'):
     C.update({} if hv else co.attack()); C.update(co.victim(hv))
     import answers as an   # what any robot does about a blow (V467)
     C.update(an.answers(hv))
+    import big as bg         # the great blows of the Forces and the dodge of every robot (V475)
+    C.update({} if hv else bg.great()); C.update(bg.dodge(hv))
     import legless as ll     # one leg lost (V378)
     C.update(ll.clips(hv, _s.modules[__name__]))
     return C, k

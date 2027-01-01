@@ -1,5 +1,5 @@
 // ---------- update ----------
-function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy||0)+.001,O=opp(F);
+function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy||0)+.001,O=opp(F);ddgAsk(F);
   if(P.due&&P.state!=='atkG')dueOff(F);if(P.hold&&P.state!=='atkG')P.hold=null;if(P.pin&&P.state!=='atkS'){P.pin=null}// interrupted while impaling: drop the enemy
   if(F.type==='speed')swordTick(F);legTick(F,dt);if(P.can&&P.legLost===1&&legArm(F))P.can=false;// the arm cannons need both arms (19a2)
   if(P.swT>0){P.swT=Math.max(0,P.swT-dt);if(P.armLost>1||P.hp<=0)P.swT=0}
@@ -38,6 +38,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     else if(u>=A.d){P.state='move';P.step=0}
     P.vel.multiplyScalar(Math.pow(.02,dt))}
   else if(P.state==='dash')dashUpd(F,dt);
+  else if(P.state==='dodge')ddgUpd(F,dt);
   else if(P.state==='atkW')whirlUpd(F,dt);
   else if(P.state==='ult'){P.st+=dt;P.vel.multiplyScalar(Math.pow(.002,dt));faceOpp(F,.2);
     // the cannon stays on the shoulder as long as the button is pressed again: one round about every second
@@ -204,7 +205,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(F.type==='speed'){if(F.inp.s
     if(!okc)P.climbW=P.mant=0;if(!okc||!P.wasAir){P.arm=false;P.wc=0}else if(inp.j)P.arm=true;let blk=false;
     if(okc&&m>.3&&!pushed){const hx=inp.x/m,hz=inp.z/m,g0=P.gy||0,cs=P.wasAir&&!(P.climbW>0)?CLH.start:P.climbW>0?.35:CLH.start,C=FP?climbFP(P,FP,hx,hz,sk,cs,g0+CLH.hop):climbCol(P.pos,1.1*s,hx,hz,sk,cs,g0+CLH.hop);
       if(C){const up=C.h-P.pos.y,hold=P.pos.y>55&&TR.A.some(q=>q.B.includes(C.c)),arm=P.wasAir&&(P.arm&&!(cpu&&C.h-g0>CLH.cpu)||hold);
-        if(!P.wasAir){if(C.low!==null&&!(P.hopN>0&&Math.hypot(P.pos.x-P.hopX,P.pos.z-P.hopZ)<1.5)){const u=C.low-P.pos.y;if(u>LDG+.03){P.hopX=P.pos.x;P.hopZ=P.pos.z;P.hopN=1;P.vy=Math.max(P.vy,Math.sqrt(2*-GRAV*(u+.6)));P.hop=.6;P.climb=P.wasAir=true;P.airTop=P.pos.y}}else blk=up>LDG+.03}
+        if(!P.wasAir){if(C.low!==null&&!(P.hopN>0&&Math.hypot(P.pos.x-P.hopX,P.pos.z-P.hopZ)<1.5)){const u=C.low-P.pos.y;if(u>LDG+.03){P.hopX=P.pos.x;P.hopZ=P.pos.z;P.hopN=1;P.vy=Math.max(P.vy,Math.sqrt(2*-GRAV*(u+.6)));P.hop=.6;P.climb=P.wasAir=true;P.airTop=P.pos.y}}else{blk=up>LDG+.03;if(blk)P.blkT=time}}
         else if(arm&&up>0){P.wc=(P.wc||0)+dt;
           climbGo(F,dt,up,C.h,P.wc>CLH.touch||hold)}
         // a CPU robot held up by something low enough jumps it; round higher things it looks for a way on the other side

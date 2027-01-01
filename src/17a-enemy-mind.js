@@ -17,7 +17,7 @@ const _amO=new V3(),_amD=new V3(),aiR=(a,b)=>a+Math.random()*(b-a);
 function aiPlan(a,k,t){if(k==='in'&&a.pl!=='in')a.jw=time>(a.jwT||0)&&Math.random()<MIND.leap;a.pl=k;a.plT=t;a.near=false;if(k==='off'&&time>(a.runT||0)){a.runT=time+aiR(4,7);a.run=time+t+.25;a.plT=t+.25}else if(k!=='off')a.run=0}
 // he has shaken off a chain of blows (balUp, nothing staggers him for a moment): either straight back at the hero, or out of it to where his guns tell
 function aiUp(F){const a=F.ai;a.esc=F.kit!=='mixer'&&!(F.P.armLost>1)&&!F.P.legLost&&Math.random()<(BAL.n<2?.6:.4);if(a.esc){a.runT=0;aiPlan(a,'off',1);if(SQT.e===F)SQT.e=null}else aiPlan(a,'in',2)}
-const aiKind=F=>F.kit==='mixer'?'mixer':F.type==='speed'?'hero':F.S.fight==='ranged'?'ranged':'melee';
+const aiKind=F=>F.kit==='mixer'?'mixer':F.type==='speed'?'hero':'melee';
 // can he see the hero: 0 yes, 1 a comrade is in the line, 2 a wall is (looked up five times a second)
 function aiSight(F,O,d,ux,uz,foes){const a=F.ai,P=F.P;if(time<a.seeT&&time>a.seeT-1)return a.see;a.seeT=time+.17+Math.random()*.06;a.see=0;const h=3*F.H.HSC;
   _amO.set(P.pos.x,P.pos.y+h,P.pos.z);_amD.set(ux*d,O.P.pos.y+2.6*O.H.HSC-P.pos.y-h,uz*d);const l=_amD.length()||1;_amD.multiplyScalar(1/l);if(d<60&&rayDist(_amO,_amD,l)<l-2.2)return a.see=2;
@@ -45,6 +45,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   const reach=(kd==='mixer'?4.4:3.9)*s+(guardFront(F,O)?2*O.H.HSC:0),armed=!(P.armLost>1),kick=kickOnly(F),guns=kd!=='mixer'&&kd!=='hero'&&armed&&!legArm(F),see=aiSight(F,O,d,ux,uz,foes),
     down=/^down|^getup|^held/.test(Q.state),weak=/^hurt|^stun/.test(Q.state)||Q.conc>0,qAtk=/^atk|^dash|^ultAtk/.test(Q.state),
     turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,hold=O.isPlayer&&Q.state==='atkG'&&!dueSolo(Q);
+  if(bigOut(F,O,d,ux,uz))return;
   // off the ground for a leap at the hero: towards him, and the blow on the way down (Slabshot: hvAI)
   if(a.leap>0){a.leap-=dt;const up=P.wasAir||P.pos.y>(P.gy||0)+.3;if(!mv||P.hp<=0||a.leap<1.1&&!up)a.leap=0;else{i.x=ux;i.z=uz;i.mag=d>2.4*s?1:0;if(P.pos.y>(P.gy||0)+1.8*s&&(P.vy<F.S.jump*.3||d<4*s)){i.a=1;a.leap=0}return}}
   // ---- what now ----
@@ -90,7 +91,8 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
     if(Q.conc>0&&turn)a.hvT=Math.min(a.hvT??4,.25)}
   if(a.jw&&a.pl==='in'&&kd!=='mixer'&&mv&&!CB.tr&&!P.legLost&&!P.can&&!P.gun&&!P.wasAir&&!see&&!P.av&&!down&&!hold&&!a.dg&&Q.mode==='robot'&&d>4.6*s&&d<8*s&&Math.abs(Q.pos.y-P.pos.y)<2){
     a.jw=false;a.jwT=time+aiR(5,9);a.leap=1.4;i.j=1;i.a=0;return}
-  if(a.pl==='in'&&(armed&&d<reach||kick&&(kd==='mixer'?d<9*s&&d>4*s&&i.mag>.9:d<3.6*s))&&mv&&!down&&(a.cd<=0||P.psT>time||SQT.F===F))i.a=1;
+  if(a.pl==='in'&&(armed&&d<reach||kick&&(kd==='mixer'?d<9*s&&d>4*s&&i.mag>.9:d<3.6*s))&&mv&&!down&&(a.cd<=0||P.psT>time||SQT.F===F)){if(bigTry(F,O,d,ux,uz,see,1,dt))return;i.a=1}
+  else if(mv&&turn&&!down&&!hold&&bigTry(F,O,d,ux,uz,see,0,dt))return;
   if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:G.squadBattle?BAL.comb[BAL.n]:2.6))i.a=1;
   if((P.state==='atkS'||dueSolo(P))&&Math.random()<dt*7)i.a=1;
   hvAI(F,d,dt);if(kd==='hero'&&P.ucd<=0&&d<4*s&&(mv||dueSolo(P))&&!down&&Math.random()<dt*.5)i.b=1;/* Gladion's great blow */

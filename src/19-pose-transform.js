@@ -86,6 +86,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   else if(P.state==='stun'){// cast in concrete: held fast, then the strain, then out of it (16a)
     if(P.conc>CBR.t)use('concA',P.st,false);else if(P.conc>0)use('concB',CBR.t-P.conc,false);else{use('concC',P.brk||0,false);rate=40}}
   else if(P.state==='dash'){use('dash',P.st,P.dsM)}
+  else if(P.state==='dodge'){rate=60;use(P.dgN,P.st,P.dgM)}
   else if(P.state==='atkW')use('fight',time,false);// whlPose has the joints (15, below)
   else if(P.state==='ult'&&heavy){use('canFire',P.st);rate=16+44*ss(.25,.6,P.st)}// the shoulder cannon: brace, shot, recoil (Blender clip)
   else if(P.state==='win'){use('win',P.st,false)}
