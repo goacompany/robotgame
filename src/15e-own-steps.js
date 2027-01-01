@@ -11,6 +11,7 @@ ACT.gB3x=ACT.gB3;
   gB3:M('gB3',{...B,reach:2.9,hy:2.6,r:2.6,pow:40,dmg:126,kind:'down',react:'ham',chop:1}),gB3x:M('gB3',{...B,reach:2.9,hy:2.6,r:2.6,pow:42,dmg:126,kind:'down',react:'cleave',chop:1,exec:1})})}
 const actN=n=>n==='gB3x'?'gB3':n,actFist=['gF1','gF2','gF3'],actBlade=['gB1','gB2','gB3'];
 const actOk=F=>F.type==='speed'&&!F.P.armLost&&!F.P.legLost&&!!F.H.bn.ft[1]&&!!mclip(F,'gF1');
+const actOne=n=>/^(gF1|gB1|c[ABM])$/.test(n);// the first of a row, or one by itself: it may take its big step
 // X = P.act: c clip, A its marks, D: way still to go before the blow lands, R: way of the straightening up, U: one unit, on: which move it belongs to
 const actX=F=>{const P=F.P,X=P.act;return X&&(X.v?P.state==='hurt':(P.state==='atkH'||P.state==='atkS')&&X.mv===P.mv)?X:null};
 const actRt=(X,t)=>{const r=X.c.rt,x=clamp(t*30,0,r.length-1),i=Math.min(r.length-2,x|0);return r[i]+(r[i+1]-r[i])*(x-i)};
@@ -19,7 +20,7 @@ function actGo(X,u0,u1){const A=X.A;let g=0;if(!X.v&&u0<A.a){const r0=actRt(X,u0
   const s=X.v?0:A.a;if(u1>s)g+=(actRt(X,Math.min(u1,A.r))-actRt(X,Math.max(Math.min(u0,A.r),s)))*X.U;
   if(u1>A.r)g+=X.R*(ss(A.r,A.r+ACR,u1)-ss(A.r,A.r+ACR,u0));return g}
 // a blow begins: which side strikes, how far it is, whether it takes a step
-function actSide(F){const P=F.P,M=ACT[P.mv],c=mclip(F,actN(P.mv)),A=c.act,O=opp(F),s=F.H.HSC,U=aftU(F),l=aftLead(F)||1,one=P.mv==='gF1'||P.mv==='gB1';P.stride=false;P.cutS=0;P.ms=one?-l:-(P.ms||1);
+function actSide(F){const P=F.P,M=ACT[P.mv],c=mclip(F,actN(P.mv)),A=c.act,O=opp(F),s=F.H.HSC,U=aftU(F),l=aftLead(F)||1,one=actOne(P.mv);P.stride=false;P.cutS=0;P.ms=one?-l:-(P.ms||1);
   const X=P.act={c,A,mv:P.mv,D:0,R:0,U,l,T:null,go:0,id:(F.actId=(F.actId|0)+1)};
   const d=O&&O.P.hp>0?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z):99,g=M.gap*s*(O&&O.H.MIX?1.12:1),sp=Math.hypot(P.vel.x,P.vel.z),fr=ang=>Math.abs(ang)<.6;
   if(d-g<M.max*s*1.35&&O&&fr(angD(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)))){X.T=O;X.g=g;X.D=clamp(d-g,-.25*U,M.max*s)}
@@ -27,7 +28,7 @@ function actSide(F){const P=F.P,M=ACT[P.mv],c=mclip(F,actN(P.mv)),A=c.act,O=opp(
   X.k=X.D>A.far*U?1:0;if(!X.k&&!one)X.D=Math.min(X.D,.3*U);X.D0=X.D;return P.ms}
 // per frame while the blow lasts: the body goes exactly as far as its clip says, so the feet that stand keep standing
 function actMove(F,dt){const P=F.P,X=P.act,A=X.A,u=P.st,f=fwd(F);if(P.bnc>time){P.vel.multiplyScalar(Math.pow(.02,dt));X.D=0;return}
-  if(X.T&&u<A.a){const O=X.T.P,dx=O.pos.x-P.pos.x,dz=O.pos.z-P.pos.z;if(O.hp>0){X.D=clamp(Math.hypot(dx,dz)-X.g,-.1*X.U,Math.max(0,ACT[P.mv].max*F.H.HSC-X.go));if(!X.k&&P.mv!=='gF1'&&P.mv!=='gB1')X.D=Math.min(X.D,.3*X.U);P.face=lerpAng(P.face,Math.atan2(dx,dz),1-Math.exp(-10*dt))}}
+  if(X.T&&u<A.a){const O=X.T.P,dx=O.pos.x-P.pos.x,dz=O.pos.z-P.pos.z;if(O.hp>0){X.D=clamp(Math.hypot(dx,dz)-X.g,-.1*X.U,Math.max(0,ACT[P.mv].max*F.H.HSC-X.go));if(!X.k&&!actOne(P.mv))X.D=Math.min(X.D,.3*X.U);P.face=lerpAng(P.face,Math.atan2(dx,dz),1-Math.exp(-10*dt))}}
   if(u-dt<A.r&&u>=A.r)actUp(F,X);
   const g=actGo(X,Math.max(0,u-dt),u);if(u<=A.a)X.D-=g;X.go+=g;const v=dt>0?g/dt:0;P.vel.x=f.x*v;P.vel.z=f.z*v}
 // too near for the reach of this blow: while it is drawn back the other one is driven off to where it lands (only he gives way, the feet of the one who strikes stand)
@@ -41,12 +42,12 @@ function actUp(F,X){const L=aftOf(F),z1=aftRel(F,1,{}).z,z2=aftRel(F,-1,{}).z,l=
 const standR=F=>{const m=IDM.has(F.type);return F.H.MIX?m:F.type==='speed'?m:!m};
 const stM=F=>IDM.has(F.type)!==!!F.stm;
 // the one who is hit: the other half of the pair, turned to the blow, back over his own feet
-function actReact(A,T,M){const P=T.P,D=ACT[A.P.mv];if(!D||P.hp<=0||T.isPlayer||P.state!=='hurt'||P.mode!=='robot'||P.K<.95||P.legLost||P.wasAir)return;const c=mclip(T,D.v),dx=A.P.pos.x-P.pos.x,dz=A.P.pos.z-P.pos.z,to=Math.atan2(dx,dz);
+function actReact(A,T,M){if(M.ans){ansHit(A,T,M.ans,A.P.ms||1);return}const P=T.P,D=ACT[A.P.mv];if(!D||P.hp<=0||T.isPlayer||P.state!=='hurt'||P.mode!=='robot'||P.K<.95||P.legLost||P.wasAir)return;const c=mclip(T,D.v),dx=A.P.pos.x-P.pos.x,dz=A.P.pos.z-P.pos.z,to=Math.atan2(dx,dz);
   if(!c||!c.act||Math.abs(angD(P.face,to))>1.15)return;const U=aftU(T);P.act={c,A:c.act,v:1,n:D.v,D:0,R:0,U,go:0,to,id:(T.actId=(T.actId|0)+1)};P.st=0;P.hurtT=c.act.r+ACR+.02;P.ms=-(A.P.ms||1);P.skd=0;P.kb=0;P.vel.set(0,0,0)}
-function actHurt(F,dt){const P=F.P,X=P.act;if(!X||!X.v)return;const u=P.st;P.face=lerpAng(P.face,X.to,1-Math.exp(-18*dt));if(u-dt<X.A.r&&u>=X.A.r)actUp(F,X);const g=actGo(X,Math.max(0,u-dt),u),v=dt>0?g/dt:0;P.vel.x=Math.sin(X.to)*v;P.vel.z=Math.cos(X.to)*v}
+function actHurt(F,dt){const P=F.P,X=P.act;if(!X||!X.v)return;if(X.blk){ansHold(F,X);if(P.act!==X)return}const u=P.st;P.face=lerpAng(P.face,X.to,1-Math.exp(-18*dt));if(u-dt<X.A.r&&u>=X.A.r)actUp(F,X);const g=actGo(X,Math.max(0,u-dt),u),v=dt>0?g/dt:0;P.vel.x=Math.sin(X.to)*v;P.vel.z=Math.cos(X.to)*v}
 // the steps of this move for the feet (19d): the foot in front and the one behind are looked up when it begins
 function actPlan(F,X){const A=aftOf(F),z1=aftRel(F,1,{}).z,z2=aftRel(F,-1,{}).z,l=X.v?(Math.abs(z1-z2)<.1?(standR(F)?1:-1):z1>z2?1:-1):X.l,S={F:l,B:-l};for(const q of[1,-1]){const f=A.f[q];f.wasSw=!!f.sw;f.sw=null;f.pv0=null;f.ev=[]}
-  for(const e of X.A.steps){if(!X.v&&e.v!==X.k)continue;const q=S[e.r],z=aftRel(F,q,{}).z-actGo(X,0,e.t1)/X.U;if(e.c&&Math.abs(z-e.z)<e.c)continue;A.f[q].ev.push({t0:e.t0,t1:e.t1,z:e.z,x:e.x,yw:e.yw,h:e.h,st:e.st})}
+  for(const e of X.A.steps){if(!X.v&&e.v!==undefined&&e.v!==X.k)continue;const q=S[e.r];if(e.fk){A.f[q].ev.push({fk:1,t0:e.t0,t1:e.t1});continue}const z=aftRel(F,q,{}).z-actGo(X,0,e.t1)/X.U;if(e.c&&Math.abs(z-e.z)<e.c)continue;A.f[q].ev.push({t0:e.t0,t1:e.t1,z:e.z,x:e.x,yw:e.yw,h:e.h,st:e.st})}
   const p=!X.v&&X.k?l:-l;A.S=p;A.alt=false;A.D=AFP.act;A.a=X.v?9:X.A.a;A.pv=X.v?null:[.3,.55];
   for(const q of[1,-1]){const f=A.f[q];if((f.y>0||f.wasSw||f.fk>0)&&!f.ev.length){const z=aftRel(F,q,{}).z,up=q===l;f.ev.push({t0:0,t1:.13,z:up?.6:-.6,x:.3,yw:up?.12:.35,h:.02})}}}
 // the last stretch of the move goes over into the stand he will be in

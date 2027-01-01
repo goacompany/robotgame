@@ -920,6 +920,8 @@ def make(skel, ty='speed'):
     C.update(ho.attack(hv, _s.modules[__name__])); C.update({} if hv else ho.victim(_s.modules[__name__]))   # nobody holds Slabshot
     import combat as co     # blows that carry their own steps, and what they do to the other one (V459)
     C.update({} if hv else co.attack()); C.update(co.victim(hv))
+    import answers as an   # what any robot does about a blow (V467)
+    C.update(an.answers(hv))
     import legless as ll     # one leg lost (V378)
     C.update(ll.clips(hv, _s.modules[__name__]))
     return C, k

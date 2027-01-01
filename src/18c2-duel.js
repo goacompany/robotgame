@@ -7,12 +7,13 @@
 // scene stands, X.f0: which way it runs, X.cE / X.cA: how far each stood from his mark when he came in
 // DUM: a first frame, h hit, v the frame that tells which way the other one is (else h), D how far off he is then (else as in the film), f that way given outright (the dash runs past him in the film), n from here the next one may come, e he lets go; foe only with an enemy in front (nobody treads on the bare road), d damage, k kind and r reaction of the one who is hit, w what strikes (1 / -1 blade, 2 / -2 foot)
 const DUM=[
-  {a:36,h:57,D:5,n:69,e:80,d:60,k:'heavy',r:'side',w:1},{a:69,h:94,n:100,e:106,d:60,k:'heavy',r:'side',w:-1},{a:100,h:107,n:124,e:140,d:70,k:'heavy',r:'body',w:2},
-  {a:180,h:192,n:204,e:212,d:60,k:'heavy',r:'side',w:1},{a:204,h:219,n:228,e:234,d:60,k:'heavy',r:'side',w:1},{a:228,h:240,D:4.9,n:258,e:276,d:80,k:'heavy',r:'body',w:-2},
-  {a:604,h:620,D:4.7,n:632,e:640,d:60,k:'heavy',r:'side',w:2},{a:632,h:655,foe:1,n:672,e:690,d:95,k:'heavy',r:'body',w:2},
-  {a:484,h:504,v:486,D:4.5,n:518,e:534,d:90,k:'heavy',r:'body',w:1},{a:766,h:782,up:.6,D:4.5,f:0,n:806,e:830,d:115,k:'down',r:'push',w:1},
+  {t:'dn',q:1,a:36,h:57,D:5,n:69,e:80,d:60,k:'heavy',r:'side',w:1},{t:'side',q:1,a:69,h:94,n:100,e:106,d:60,k:'heavy',r:'side',w:-1},{t:'side',q:1,a:100,h:107,n:124,e:140,d:70,k:'heavy',r:'body',w:2},
+  {t:'up',q:1,a:180,h:192,n:204,e:212,d:60,k:'heavy',r:'side',w:1},{t:'side',q:-1,a:204,h:219,n:228,e:234,d:60,k:'heavy',r:'side',w:1},{t:'push',q:1,a:228,h:240,D:4.9,n:258,e:276,d:80,k:'heavy',r:'body',w:-2},
+  {t:'low',q:1,a:604,h:620,D:4.7,n:632,e:640,d:60,k:'heavy',r:'side',w:2},{t:'dn',q:1,a:632,h:655,foe:1,n:672,e:690,d:95,k:'heavy',r:'body',w:2},
+  {t:'up',q:1,gb:-.2,a:484,h:504,v:486,D:4.5,n:518,e:534,d:90,k:'heavy',r:'body',w:1},{t:'side',q:1,a:766,h:782,up:.6,D:4.5,f:0,n:806,e:830,d:115,k:'down',r:'push',w:1},
   // not in the row: the run-up slash, when the next stroke would not reach him
-  {a:24,h:57,D:5,n:69,e:80,d:60,k:'heavy',r:'side',w:1,pull:13}],DUN=10;
+  {t:'dn',q:1,a:24,h:57,D:5,n:69,e:80,d:60,k:'heavy',r:'side',w:1,pull:13}],DUN=10;
+// t, q: how the blow comes and from which side of him, all the one who is hit needs to know (18c3)
 // go / push: how far every stroke takes him forward, in the open and with a Force before him (who is driven back); units of his size
 const DUE={far:17,pull:5,rate:1.2,fin:7,go:4,push:1.6};
 const _duQ=new Q4(),_duR=new Q4(),_duE=new THREE.Euler(),_duM=new THREE.Matrix4(),_duN=new THREE.Matrix4(),_duI=new THREE.Matrix4(),_duA=new V3(),_duB=new V3(),_duC=new V3(),_duU=new Q4();
@@ -46,20 +47,20 @@ function dueFind(F){const P=F.P,s=F.H.HSC,a=dueAim(F);let T=null,bs=1e9;if(G.fre
 function dueStroke(F,n){const P=F.P,s=F.H.HSC,T=dueFind(F);const dT=T?Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)/s:99,lie=T&&(T.P.state==='down'||T.P.state==='getup');n%=DUN;
   // who lies there is trodden on once, then cut from low down; the heel drop else only with somebody near
   if(lie&&dT<12)n=P.step!==7&&T.P.state==='down'&&T.P.st<.85?7:8;else if(DUM[n].foe&&!(dT<8))n=(n+1)%DUN;
-  const next=n+1;let go=n;if(T&&!(lie&&n===7)&&dT>(DUM[n].D||4.2)+Math.max(1.5,.3*(DUM[n].h-DUM[n].a)))go=DUN;const M=DUM[go],at=(R,t)=>[dueAt(R,t,0),dueAt(R,t,1)],a=at(DUEL.A,M.a),h=at(DUEL.A,M.h),e=at(DUEL.E,M.v||M.h),v=at(DUEL.A,M.v||M.h),ex=M.f===0?0:e[0]-v[0],ez=M.f===0?1:e[1]-v[1],D=M.D||clamp(Math.hypot(ex,ez),3.6,4.7);
+  const next=n+1;let go=n;if(T&&!(lie&&n===7)&&dT>(DUM[n].D||4.2)+Math.max(1.5,.3*(DUM[n].h-DUM[n].a)))go=DUN;const M=DUM[go],at=(R,t)=>[dueAt(R,t,0),dueAt(R,t,1)],a=at(DUEL.A,M.a),h=at(DUEL.A,M.h),e=at(DUEL.E,M.v||M.h),v=at(DUEL.A,M.v||M.h),ex=M.f===0?0:e[0]-v[0],ez=M.f===0?1:e[1]-v[1],B=ansSee(F,T,M),D=(M.D||clamp(Math.hypot(ex,ez),3.6,4.7))+(B?M.gb??ANG.gap:0);
   let dir=dueAim(F);if(T){const x=T.P.pos.x-P.pos.x,z=T.P.pos.z-P.pos.z;if(Math.hypot(x,z)>.3*s)dir=Math.atan2(x,z)}
-  const X={k:'solo',A:F,T,M,n:go===DUN?n-1:n,s,lie,dir,f0:dir-Math.atan2(ex,ez),fa:Math.atan2(ex,ez),o:new V3(0,P.gy??P.pos.y,0),ta:M.a,te:M.a,j:0,ev:new Set(),q:false,hit:false};
+  const X={k:'solo',A:F,T,M,n:go===DUN?n-1:n,s,lie,dir,B,f0:dir-Math.atan2(ex,ez),fa:Math.atan2(ex,ez),o:new V3(0,P.gy??P.pos.y,0),ta:M.a,te:M.a,j:0,ev:new Set(),q:false,hit:false};
   // always forward: what the film lacks to the place where the blade meets him, or to a good step ahead where nobody stands. Spread from the first frame to X.w
   // (only how far: the way itself is a straight line, whatever the body does on it)
   X.w=T?M.h-2:Math.min(M.n,M.h+6);X.D=D;const g=T?h:at(DUEL.A,X.w),f=((g[0]-a[0])*Math.sin(X.fa)+(g[1]-a[1])*Math.cos(X.fa))*s,W=T?Math.max(DUE.push,dT-D)*s:Math.max(DUE.go*s,f),l=Math.min(M.pull||(lie?8.5:DUE.pull),.38*(X.w-M.a))*s;X.m=clamp(W-f,-l,l);P.state='atkG';P.st=0;P.due=X;P.queued=false;P.hitDone=false;P.step=go;P.pin=P.grab=P.act=P.hold=null;P.vel.set(0,0,0);P.kb=0;if(!P.blade)bladeSfx(1);P.blade=true;P.gun=P.can=false;P.bladeT=3.2;P.ms=1;P.duN=go===DUN?n:next;dueSnap(F);dueSnd('wh')}
 // whom the blade meets
-function dueHits(X){const F=X.A,P=F.P,M=X.M,s=X.s,J=dueBn,f=new V3(Math.sin(X.f0+X.fa),0,Math.cos(X.f0+X.fa));let any=false;for(const T of opponentsOf(F)){const t=T.P;if(t.hp<=0||T.split||!T.H.root.visible||t.mode==='car'&&t.K<.1&&M.h===504)continue;const x=t.pos.x-P.pos.x,z=t.pos.z-P.pos.z,d=Math.hypot(x,z),c=d>.1?(x*f.x+z*f.z)/d:1;
+function dueHits(X){const F=X.A,P=F.P,M=X.M,s=X.s,J=dueBn,f=new V3(Math.sin(X.f0+X.fa),0,Math.cos(X.f0+X.fa));let any=false;for(const T of opponentsOf(F)){const t=T.P;if(X.bg&&T===X.T&&ansBlocks(F,T)/* his guard: ansMeet */||t.hp<=0||T.split||!T.H.root.visible||t.mode==='car'&&t.K<.1&&M.h===504)continue;const x=t.pos.x-P.pos.x,z=t.pos.z-P.pos.z,d=Math.hypot(x,z),c=d>.1?(x*f.x+z*f.z)/d:1;
     if(d>5.6*s||c<(d<2.2*s?-.4:.3)||Math.abs(t.pos.y-P.pos.y)>2.6*s)continue;const p=dueMix(M.w*M.w>1?J(F,'ft',Math.sign(M.w)):dueBl(X,M.w,2.2),t.mode==='robot'?J(T,'chest',0,0,.2,.4):t.pos.clone().setY(t.pos.y+1.2*s),.6);
     if(blowBlocked(F,T,p.y)){damage(F,T,M.d,f,'block',p.x,p.y,p.z);any=true;continue}
     // on the ground the blade still bites, but only the heel keeps him there
-    const S=t.state,st=t.st,iv=t.inv,low=S==='down'||S==='getup';if(low)t.inv=0;const ok=damage(F,T,low&&M.h!==655?M.d*.5:M.d,d>.1?new V3(x/d,0,z/d):f,M.k,p.x,p.y,p.z,low?'stomp':M.r);if(low&&t.hp>0)t.inv=iv;if(ok){any=true;if(low&&M.h!==655&&t.hp>0){t.state=S;t.st=st}dueHit(X,p,(Math.random()-.5),.45,.6,M.w*M.w>1?110:140,M.w*M.w>1?'kick':'cut',M.w*M.w>1?110:330,.06,M.k==='down'?.7:.45)}}
+    const S=t.state,st=t.st,iv=t.inv,low=S==='down'||S==='getup';if(low)t.inv=0;const ok=damage(F,T,low&&M.h!==655?M.d*.5:M.d,d>.1?new V3(x/d,0,z/d):f,M.k,p.x,p.y,p.z,low?'stomp':M.r);if(low&&t.hp>0)t.inv=iv;if(ok){any=true;if(!low)ansHit(F,T,M.t,M.q);if(low&&M.h!==655&&t.hp>0){t.state=S;t.st=st}dueHit(X,p,(Math.random()-.5),.45,.6,M.w*M.w>1?110:140,M.w*M.w>1?'kick':'cut',M.w*M.w>1?110:330,.06,M.k==='down'?.7:.45)}}
   if(M.h===655){const p=J(F,'ft',1);dueDust(X,p,5,12,8);shake=Math.max(shake,.5);try{sfx.slam()}catch(e){}}return any}
-function dueFree1(F,dt){const P=F.P,X=P.due,M=X.M,i=F.inp,t0=X.ta,t1=Math.min(M.e,t0+DUE.rate*60*dt);P.vel.set(0,0,0);P.bladeT=3.2;P.blade=true;P.duT=time;X.j+=dt;
+function dueFree1(F,dt){const P=F.P,X=P.due,M=X.M;if(X.bg&&ansMeet(F,X,dt))return;const i=F.inp,t0=X.ta,t1=Math.min(M.e,t0+DUE.rate*60*dt);P.vel.set(0,0,0);P.bladeT=3.2;P.blade=true;P.duT=time;X.j+=dt;
   if(X.j>.06&&(i.a||CB.mov&&t0>=M.h&&Math.random()<dt*9))X.q=true;
   // he turns with the one he goes for until the blow lands, and keeps to that line
   const s=X.s,T=X.T&&!X.hit&&X.T.P.hp>0?X.T.P.pos:null,u=T?T.x-P.pos.x:0,v=T?T.z-P.pos.z:0,d=Math.hypot(u,v);if(d>1.5*s){X.dir+=clamp(angD(X.dir,Math.atan2(u,v)),-.05*(t1-t0),.05*(t1-t0));X.f0=X.dir-X.fa}
@@ -68,8 +69,9 @@ function dueFree1(F,dt){const P=F.P,X=P.due,M=X.M,i=F.inp,t0=X.ta,t1=Math.min(M.
   // he goes away meanwhile: after him
   if(T){const e=d-X.D*s-al(t1,M.h)-X.m*(1-w)-m;if(e>0)m+=Math.min(e/Math.max(1,(M.h-t1)/(t1-t0||1)),.3*s*(t1-t0))}
   m=Math.min(m,.7*s*(t1-t0));P.pos.x+=Math.sin(X.dir)*m;P.pos.z+=Math.cos(X.dir)*m;
-  const a=X.f0+dueAt(DUEL.A,t1,2);P.face=F.duT<.15?lerpAng(F.duH[3],a,ss(0,.15,F.duT)):a;X.ta=X.te=t1;P.st=t1/60;X.o.y=P.gy??P.pos.y;
+  const a=X.f0+dueAt(DUEL.A,t1,2);P.face=F.duT<.15?lerpAng(F.duH[3],a,ss(0,.15,F.duT)):a;X.tp=t0;X.ta=X.te=t1;P.st=t1/60;X.o.y=P.gy??P.pos.y;
   for(const q of DUEL.stepA){const t=q[0]*60;if(t0<t&&t1>=t){fxDust(P.pos.x,X.o.y+.05,P.pos.z,q[3]?3:1.9,q[3]?.85:.5);if(q[3])shake=Math.max(shake,.2);sfx.step(!!q[3])}}
+  if(X.B&&!X.bg&&(M.h-t1)/60/DUE.rate<=ANG.lead){X.bg=1;ansGuard(F,X.T,M)}
   if(!X.hit&&t1>=M.h){X.hit=true;if(!dueHits(X)&&M.pull&&X.T&&d>6*s){P.duB=X.T;P.duBt=time+2.5}if(P.due!==X)return}
   if(t1>=M.n&&X.q){if(!enUse(F,1.5)){X.q=false;return}if(!dueFin(F))dueStroke(F,X.n+1);return}
   if(t1>=M.e)dueOff(F,'move')}

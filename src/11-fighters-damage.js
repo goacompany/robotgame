@@ -157,7 +157,7 @@ function shieldHit(T,x,y,z){const P=T.P;if(P.state!=='guard'||(P.dfa||0)<.7)retu
     if(_sp.z>-2.3&&_sp.z<1.6&&Math.hypot(_sp.x,_sp.y)<1.5&&_sp.x*sd>-.2)return true}return false}
 function segBlocked(T,a,b){for(let k=0;k<=10;k++){const t=k/10;if(shieldHit(T,a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t))return true}return false}
 // a fist or a blade comes in higher than the middle of its blow: the shield is asked at both heights
-function blowBlocked(F,T,y){const p=F.P.pos,t=T.P.pos,q=v=>segBlocked(T,{x:p.x,y:v,z:p.z},{x:t.x,y:v,z:t.z});return T.P.state==='guard'&&(guardFront(F,T)>0||q(y)||q(p.y+3.9*F.H.HSC))}
+function blowBlocked(F,T,y){if(ansBlocks(F,T))return true;const p=F.P.pos,t=T.P.pos,q=v=>segBlocked(T,{x:p.x,y:v,z:p.z},{x:t.x,y:v,z:t.z});return T.P.state==='guard'&&(guardFront(F,T)>0||q(y)||q(p.y+3.9*F.H.HSC))}
 function autoAim(F,range=7.5){const P=F.P,O=opp(F),dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz);
   if(d<range*F.H.HSC+2&&O.P.hp>0){P.face=Math.atan2(dx,dz);return}
   let best=null,bd=6.5;const f=fwd(F);for(const p of props){const ex=p.pos.x-P.pos.x,ez=p.pos.z-P.pos.z,e=Math.hypot(ex,ez);if(e<bd&&(ex*f.x+ez*f.z)/(e||1)>.2){bd=e;best=p}}

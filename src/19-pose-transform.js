@@ -146,7 +146,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   if(heavy&&P.mode==='robot')for(const s of[1,-1]){const t=T['sh'+s];if(t&&t[0]>-.7&&s*(t[2]||0)<.16)T['sh'+s]=[t[0],t[1],s*.16]}// a lowered arm hangs clear of the thigh doors
   if(P.mode==='robot'){if(F.stair&&F.stair.w>0)stairArms(F,T);jointLim(F.H,T,heavy&&!!clipOn&&clipOn.startsWith('hv'))}
   F.clipOn=clipOn;
-  if(clipOn&&P.mode==='robot'){const xk=P.state==='atkH'||P.state==='atkS'?clipOn+P.step:clipOn;if(xk!==F.xfK){F.xfP=F.xfK;F.xfK=xk;F.xfT=0;F.xfD=clipOn==='stop'?.09:P.state==='hurt'||P.state==='held'?.05:(P.state==='atkH'||P.state==='atkS'||P.state==='atkG')?.07:P.state==='down'?.08:/^(idle|fight)/.test(clipOn)?.34:.16;
+  if(clipOn&&P.mode==='robot'){const xk=P.state==='atkH'||P.state==='atkS'?clipOn+P.step:P.state==='hurt'&&P.act?clipOn+P.act.id:clipOn;if(xk!==F.xfK){F.xfP=F.xfK;F.xfK=xk;F.xfT=0;F.xfD=clipOn==='stop'?.09:P.state==='hurt'||P.state==='held'?.05:(P.state==='atkH'||P.state==='atkS'||P.state==='atkG')?.07:P.state==='down'?.08:/^(idle|fight)/.test(clipOn)?.34:.16;
       const S=F.xfS||(F.xfS=[]),O=mbones(F.H);for(let j=0;j<15;j++){const a=AN.get(O[j]);S[j]=a?[a.x,a.y,a.z]:[0,0,0]}F.xfH=[F.hxC||0,F.hyCur,F.hzC||0]}
     if(F.xfT<F.xfD){F.xfT+=dt;const w=ss(0,1,F.xfT/F.xfD),S=F.xfS;for(let j=0;j<15;j++){const n=MBN[j],t=T[n]||[0,0,0],a=S[j];T[n]=[a[0]+(t[0]-a[0])*w,a[1]+(t[1]-a[1])*w,a[2]+(t[2]-a[2])*w]}
       if(clipOn==='dash'){const b=DASH_LEG*Math.sin(PI*w);for(const q of[1,-1]){const t=T['th'+q];T['th'+q]=[t[0],t[1],t[2]+q*b]}}// the legs pass each other on the way into the dash: feet apart
@@ -354,7 +354,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   if(P.due)dueAfter(F);if(P.held)hldPlace(F);// in the hands of the one who holds him (18c)
   F.prevK=K;
   // drum shields: swing in front, then open; they close again before they swing back
-  {const g=P.state==='guard';P.dfa=appr(P.dfa||0,g||P.dop>0?1:0,dt*4.5);P.dop=appr(P.dop||0,g&&P.dfa>.999?1:0,dt*(g?4:10))}
+  {const g=P.state==='guard'||P.dfE>time;P.dfa=appr(P.dfa||0,g||P.dop>0?1:0,dt*4.5);P.dop=appr(P.dop||0,g&&P.dfa>.999?1:0,dt*(g?4:10))}
   const sp=P.mode==='car'&&K<.5?P.carSpd:0;
   for(const w of wheels){w.w.sp.rotation.x+=sp*dt/(.42*(w.w.st.scale.x||1)*s);w.w.st.rotation.y=w.front?P.turn*.45*(1-K):0}
   if(F.isPlayer)sunFollow(F,dt)}
