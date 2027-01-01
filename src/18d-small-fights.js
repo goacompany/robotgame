@@ -14,7 +14,7 @@ const balBig=T=>Math.sqrt(T.S.hpx||1);
 // how weak he has to be for the sword to finish him in one stroke, and to lose his next limb
 const balExec=T=>G.squadBattle&&T.isPlayer?0:T.S.hp*.5/Math.max(1,T.S.hpx||1),balLimb=T=>{const n=(T.P.armLost||0)+(T.P.legLost||0),q=T.P.hp/T.S.hp;return T.isPlayer?!G.squadBattle||!n&&q<.35:!T.S.hpx||q<.6-.3*n};// the player's robot loses one at most, late
 function balHit(A,T,kind){const P=T.P;P.stN=0;if(!G.squadBattle||!A.isPlayer||T.isPlayer||P.held||P.due||P.psT>time||!(kind==='light'||kind==='heavy'||kind==='down')||P.mode!=='robot'||P.K<.95||P.conc>0||P.emb||P.rid||P.armLost>1||P.hp<=0)return;
-  P.cnN=time-(P.cnT||-9)<4.5?(P.cnN||0)+1:1;P.cnT=time;const[c,g]=BAL.cnt[BAL.n];if(kind==='down'||P.cnN<(ACT[A.P.mv]?T.H.MIX?2:4:2)/* three heavy blows are one chain, that one he has to take (V459) */||time-(P.cnL||-99)<g||T.ai.ranged||Math.random()>c*(T.H.MIX?ACT[A.P.mv]?.8:.45:1))return;
+  P.cnN=time-(P.cnT||-9)<4.5?(P.cnN||0)+1:1;P.cnT=time;const[c,g]=BAL.cnt[BAL.n];if(kind==='down'||P.cnN<(ACT[A.P.mv]||dueSolo(A.P)?T.H.MIX?2:4:2)/* three heavy blows are one chain, that one he has to take (V459) */||time-(P.cnL||-99)<g||T.ai.ranged||Math.random()>c*(T.H.MIX?ACT[A.P.mv]?.8:.45:1))return;
   P.kb=0;if(P.state==='hurt'){P.state='move';P.st=0}balUp(T,T.H.MIX?1:1.7)}
 function balUp(T,t){const P=T.P;P.cnL=time;P.cnN=0;P.psT=time+t;SQT.e=T;aiUp(T);
   const s=T.H.HSC,g0=(P.gy||0)+.05;fxDust(P.pos.x,g0,P.pos.z,3.2,.7);sparks2(P.pos.x,P.pos.y+3*s,P.pos.z,0,.7,0,16,9,.8);try{clank(150,0,.2);clank(230,.05,.14)}catch(e){}}

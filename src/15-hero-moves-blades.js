@@ -111,7 +111,7 @@ const SMV={
 function resolveSM(mv,O){if(mv==='gB3')return O&&O.P.hp>0&&O.P.hp<=balExec(O)?'gB3x':mv;if(mv==='cleave'&&!(O&&O.P.hp<=balExec(O)))return 'slashDown';return mv}
 function startSword(F){F.tgtForce=true;const P=F.P;if(P.K<.9||P.mode!=='robot')return;if(!enUse(F,1.5))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99;
   if(P.pos.y>(P.gy||0)+1.2){if(!P.blade){P.blade=true;bladeSfx(1)}P.state='atkS';P.chain=['airSlam'];P.step=0;P.mv='airSlam';P.st=0;P.hitDone=false;P.queued=false;P.pin=null;P.slamT=0;P.chT=0;P.hitSet=null;P.vy=Math.max(P.vy,6);steerFace(F);P.ms=1;try{sfx.swing()}catch(e){}return}
-  if(dueTry(F))return;// a Force in reach: the exchange (18c2)
+  if(dueTry(F))return;// Gladion's own strokes (18c2); what follows is for one who has lost a leg
   const around=opponentsOf(F).filter(T=>T.P.hp>0&&Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)<5.4*s).length;let ch;
   if(actOk(F)&&!(O&&(O.P.state==='down'||O.P.state==='getup')))ch=actBlade.slice();
   else if(around>=2)ch=['sweep','slashDown'];

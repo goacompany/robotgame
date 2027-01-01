@@ -1,4 +1,4 @@
-# 1v1 in exchanges (film, not in the game yet)
+# 1v1 in exchanges (film; the game plays Gladion's strokes from it, src/18c2-duel.js)
 
 Gladion against a Force as a chain of pieces that the game can later call one by one:
 p1 run, slash, turning slash, jump turning kick | p2 two fast blows, each parried, front kick | p3 delayed leap slam, dodged over, kick from behind |

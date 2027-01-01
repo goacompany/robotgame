@@ -44,7 +44,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   if(a.jtT&&time>a.jtT){a.jtT=0;if(P.wasAir&&P.K>=1&&P.state==='move'){i.t=1;return}}
   const reach=(kd==='mixer'?4.4:3.9)*s+(guardFront(F,O)?2*O.H.HSC:0),armed=!(P.armLost>1),kick=kickOnly(F),guns=kd!=='mixer'&&armed&&!legArm(F),see=aiSight(F,O,d,ux,uz,foes),
     down=/^down|^getup|^held/.test(Q.state),weak=/^hurt|^stun/.test(Q.state)||Q.conc>0,qAtk=/^atk|^dash|^ultAtk/.test(Q.state),
-    turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,hold=O.isPlayer&&Q.state==='atkG';
+    turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,hold=O.isPlayer&&Q.state==='atkG'&&!dueSolo(Q);
   // off the ground for a leap at the hero: towards him, and the blow on the way down (Slabshot: hvAI)
   if(a.leap>0){a.leap-=dt;const up=P.wasAir||P.pos.y>(P.gy||0)+.3;if(!mv||P.hp<=0||a.leap<1.1&&!up)a.leap=0;else{i.x=ux;i.z=uz;i.mag=d>2.4*s?1:0;if(P.pos.y>(P.gy||0)+1.8*s&&(P.vy<F.S.jump*.3||d<4*s)){i.a=1;a.leap=0}return}}
   // ---- what now ----
@@ -91,10 +91,9 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
     if(Q.conc>0&&turn)a.hvT=Math.min(a.hvT??4,.25)}
   if(a.jw&&a.pl==='in'&&kd!=='mixer'&&mv&&!CB.tr&&!P.legLost&&!P.can&&!P.gun&&!P.wasAir&&!see&&!P.av&&!down&&!hold&&!a.dg&&Q.mode==='robot'&&d>4.6*s&&d<8*s&&Math.abs(Q.pos.y-P.pos.y)<2){
     a.jw=false;a.jwT=time+aiR(5,9);a.leap=1.4;i.j=1;i.a=0;return}
-  if(mv&&!hold&&!a.dg&&!down&&dueFoe(F,O,d,see,turn)){i.a=i.b=i.j=i.s=0;i.ah=false;return}
   if(a.pl==='in'&&(armed&&d<reach||kick&&(kd==='mixer'?d<9*s&&d>4*s&&i.mag>.9:d<3.6*s))&&mv&&!down&&(a.cd<=0||P.psT>time||SQT.F===F))i.a=1;
   if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:G.squadBattle?BAL.comb[BAL.n]:2.6))i.a=1;
-  if(P.state==='atkS'&&Math.random()<dt*7)i.a=1;
+  if((P.state==='atkS'||dueSolo(P))&&Math.random()<dt*7)i.a=1;
   hvAI(F,d,dt);
   // he has one of them in his hands: the others hold their blows and fire until he lets go
   if(hold){i.a=i.s=0;i.ah=false}}
