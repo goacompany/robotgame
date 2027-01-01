@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/348376429559/scratchpad/z1/f; n=$1; b=box$n; mkdir -p $b; [ -f srv$n.pid ] && kill -9 $(cat srv$n.pid) 2>/dev/null; rm -f $b/*; NODE_PATH=/opt/node-tools/node_modules setsid nohup node dsrv.js $PWD/x.html $PWD/$b speed > srv$n.log 2>&1 & echo $! > /tmp/claude-0/s/348376429559/scratchpad/z1/f/srv$1.pid
