@@ -24,7 +24,7 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
   else if(!started){camYaw+=dt*.12;camPitch=lerp(camPitch,.16,dt);want=12;camT.set(ARENA.x,3,ARENA.z)}
   else{dragT-=dt;if(G.squadBattle)balMid(dt,P,O,d,s);
     if(SET.auto&&dragT<=0&&!(P.climbW>0)&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;
-      if(!G.free&&O.hp>0&&d<45&&P.mode==='robot'){ty=Math.atan2(dx,dz);if(G.squadBattle)ty+=balCam(ty,d/s)}
+      if(!G.free&&(O.hp>0&&d<45||P.state==='atkW')&&P.mode==='robot'){ty=P.state==='atkW'?P.whD+PI:Math.atan2(dx,dz);/* his great blow goes far past the others: the view stays on his way */if(G.squadBattle)ty+=balCam(ty,d/s)}
       else if(P.mode==='car'?Math.abs(P.carSpd)>3:Math.hypot(P.vel.x,P.vel.z)>1.5&&P.state!=='atkW')ty=P.face+PI;
       if(ty!==null)camYaw=lerpAng(camYaw,ty,1-Math.exp(-(P.mode==='car'?3:1.8)*dt));camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
   // the view eases toward the wanted angle, so drags and auto-follow never snap

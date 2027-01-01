@@ -254,41 +254,49 @@ function dashUpd(F,dt){const P=F.P,i=F.inp,u=P.st+=dt,on=i.mag>.25,k=ss(.1,1,u/D
   if(u>.3&&!P.dsF){P.dsF=1;fxDust(P.pos.x,P.pos.y+.05,P.pos.z,2.2,.6);sfx.step(true)}
   if(u>=DSH.t){P.state='move';P.st=0;P.cyc=P.dsM?.6:.1;F.stm=P.dsM}
   if(P.ulQ>time&&whlOk(F))startWhirl(F);else if(i.a&&u>.1){P.state='move';startA(F)}else if(i.j&&P.pos.y<=(P.gy||0)+.05){P.state='move';P.vy=F.S.jump;sfx.jump()}}
-// Gladion's great blow (V470): blade on blade until they burn, four cuts that stop dead (right, both back, both up, both down crossed), twice round low with both blades wide, a leap and
-// both into the road, then the fire shaken off. The body and the turning are data, 60 frames a second (WHD, 08i3, tools/motion-blender/ult_blade.py); all times here are its frames, run `rate` times as fast.
-// C: the cuts. h frame, r reach, c how far to the sides (cosine, 1 ahead), d damage, t and q as in 18c2 DUM; way: the stretches in which he goes forward, x: how much farther when the enemy is off
-const WHL={rate:1.2,lit:8,off:154,land:130,cancel:141,end:180,q:.4,cost:4,
-  C:[{h:28,r:5.2,c:.05,d:34,t:'side',q:1},{h:41,r:5.2,c:.05,d:34,t:'side',q:-1},{h:55,r:5,c:.2,d:34,t:'up',q:1},{h:68,r:5.2,c:.1,d:40,t:'dn',q:1},...[82,89,96,103].map((h,i)=>({h,r:5.2,c:-2,d:22,sp:i+1}))],
-  way:[{a:19,b:30,x:7},{a:37,b:44,x:3.5},{a:50,b:58,x:2.5},{a:63,b:70,x:2.5},{a:75,b:106,x:2.5},{a:112,b:130,x:4}],R:7.4,D:170};
+// Gladion's great blow (V471): with burning blades down the street. A rush and the right one across, a rush and both back, a low leap twice round with both arms stretched right out, both down
+// crossed, and a long rush behind the crossed blades that tears them open. Whoever is hit is driven on to where the next cut finds him (whShove). The body and the turning are data, 60 frames a
+// second (WHD, 08i3, tools/motion-blender/ult_blade.py); all times here are its frames, run `rate` times as fast.
+// C: the cuts. h frame, r reach, c how far to the sides (cosine, 1 ahead), d damage, t and q as in 18c2 DUM; way: the stretches in which he goes
+// forward, x: how much farther when the enemy is off, D: how far off he wants him; cut: when a blade cuts and how much; sp: twice round; off: the fire goes out
+const WHL={rate:1.2,off:119,cancel:124,end:145,q:.4,cost:4,cut:[[14,21,1],[30,37,1],[45,71,.85],[81,88,1],[102,111,1.9]],sp:[45,72],
+  C:[{h:17,r:5.2,c:.05,d:34,t:'side',q:1},{h:33,r:5.2,c:.05,d:34,t:'side',q:-1},...[49,55,61,67].map((h,i)=>({h,r:5.4,c:-2,d:22,sp:i+1})),{h:84,r:5.2,c:.1,d:40,t:'dn',q:1},{h:106,r:6.2,c:0,d:204,end:1}],
+  way:[{a:2,b:22,x:8,D:4.75},{a:24,b:38,x:4,D:4.75},{a:42,b:73,x:4,D:5.15},{a:76,b:90,x:4,D:4.75},{a:91,b:118,x:5,D:4.75}]};
 const whAt=(f,c)=>{const q=clamp(f,0,WHD.n-1),i=Math.min(WHD.n-2,q|0),a=WHD.f[i*WHD.w+c];return a+(WHD.f[(i+1)*WHD.w+c]-a)*(q-i)};
 const whlOk=F=>{const P=F.P;return F.type==='speed'&&P.ucd<=0&&P.K>.9&&P.mode==='robot'&&P.hp>0&&G.state==='fight'&&P.pos.y<=(P.gy||0)+.05&&!P.legLost&&!(P.armLost>1)&&!(P.climbW>0)&&!(P.conc>0)};
 // whom he goes for: where the stick points, else the nearest
 function whlFoe(F){const P=F.P,i=F.inp,s=F.H.HSC,on=i.mag>.3,a=on?Math.atan2(i.x,i.z):P.whD;let T=null,b=1e9;for(const E of opponentsOf(F)){const e=E.P;if(e.hp<=0||E.split||E.wreck||!E.H.root.visible||Math.abs(e.pos.y-P.pos.y)>3*s)continue;const x=e.pos.x-P.pos.x,z=e.pos.z-P.pos.z,d=Math.hypot(x,z)/s,c=Math.abs(angD(a,Math.atan2(x,z)));if(d>14||on&&c>1)continue;const q=d+c*2;if(q<b){b=q;T=E}}return T}
-function startWhirl(F){const P=F.P,i=F.inp;if(!enUse(F,WHL.cost))return;P.ulQ=P.dsQ=0;P.act=null;P.skd=false;P.ucd=F.S.ucd;P.state='atkW';P.st=0;P.whA=0;P.hitDone=P.queued=false;P.vel.set(0,0,0);P.kb=0;P.whD=i.mag>.3?Math.atan2(i.x,i.z):P.face;P.whW=0;P.whT=whlFoe(F);dueSnap(F);if(!P.blade)bladeSfx(1);P.blade=true;sfx.dash();fxDust(P.pos.x,P.pos.y+.05,P.pos.z,2.6,.6)}
+function startWhirl(F){const P=F.P,i=F.inp;if(!enUse(F,WHL.cost))return;P.ulQ=P.dsQ=0;P.act=null;P.skd=false;P.ucd=F.S.ucd;P.state='atkW';P.st=0;P.whA=0;P.hitDone=P.queued=false;P.vel.set(0,0,0);P.kb=0;P.whD=i.mag>.3?Math.atan2(i.x,i.z):P.face;P.whT=whlFoe(F);P.whY=null;dueSnap(F);if(!P.blade)bladeSfx(1);P.blade=true;sfx.dash();whSnd(1.1,.5);fxDust(P.pos.x,P.pos.y+.05,P.pos.z,2.6,.6)}
 const whSnd=(v,d=.34)=>{try{bnoise(d,.5*v,420,.7);bnoise(d*.7,.32*v,1500,.8,.02);tone(95,d,'sawtooth',.05*v,48)}catch(e){}};
+// he drives the one he has hit before him: l units along (x, z) within T seconds, off at once and running out. Called from his own step while he reels (18)
+const whShove=(q,x,z,l,T)=>{q.whS={x,z,l,T,t:0,g:0}};
+function whShoved(F,dt){const P=F.P,S=P.whS;S.t+=dt;const u=Math.min(1,S.t/S.T),g=S.l*(1-(1-u)*(1-u)),v=dt>0?(g-S.g)/dt:0;S.g=g;P.vel.x=S.x*v;P.vel.z=S.z*v;P.skd=0;if(u>=1)P.whS=null}
 function whirlUpd(F,dt){const P=F.P,i=F.inp,W=WHL,s=F.H.HSC,a0=P.whA,a=P.whA=Math.min(W.end,a0+dt*60*W.rate),past=f=>a0<f&&a>=f,on=i.mag>.3;P.st+=dt;P.bladeT=3.2;P.blade=true;
-  // the way he faces: after the one he goes for, until the leap
-  let T=P.whT;for(const w of W.way)if(past(w.a)){T=P.whT=whlFoe(F);const h=whAt(w.b,1)-whAt(w.a,1);let m=h;if(T){const d=Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)/s,D=(w.a===75?4.95:4.75)*.5+.5*(w.a===75?4.95:4.75)*T.H.HSC/s;m=clamp(d-D,.3*h,h+w.x)}P.whW=m/h}
-  if(a<128){let d=null;if(T&&T.P.hp>0)d=Math.atan2(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z);else if(on)d=Math.atan2(i.x,i.z);if(d!==null)P.whD+=clamp(angD(P.whD,d),-(a<24?16:6)*dt,(a<24?16:6)*dt)}
-  {const m=(whAt(a,1)-whAt(a0,1))*P.whW*s/Math.max(dt,1e-4);P.vel.x=Math.sin(P.whD)*m;P.vel.z=Math.cos(P.whD)*m}P.face=P.whD+whAt(a,2);
-  const X=P.pos.x,Y=P.pos.y,Z=P.pos.z,f=new V3(Math.sin(P.whD),0,Math.cos(P.whD)),mid=()=>dueMix(F.H.bn.el[1].localToWorld(new V3(.25,-1.7,0)),F.H.bn.el[-1].localToWorld(new V3(-.25,-1.7,0)));
-  if(past(W.lit)){bfLight(F,mid(),s);clank(330,0,.2);clank(510,.02,.12);whSnd(1.1,.6);shake=Math.max(shake,.35)}
-  for(const t of[25,38,52,64,76,86,96,123])if(past(t)){sfx.swing();whSnd(t>120?1:.75)}
-  for(const t of[29,43,57,69])if(past(t))fxDust(X,Y+.05,Z,2.4,.6);
-  // on the ball of the foot round and round
-  if(a>77&&a<105&&Math.random()<48*dt)sparks2(X,Y+.12,Z,Math.sin(P.face*3),.25,Math.cos(P.face*3),3,9,.5);if(a>78&&a<106&&Math.random()<30*dt){const q=P.face+PI/2*(Math.random()<.5?1:-1),c=Math.sin(q),n=Math.cos(q),r=s*3;fxAdd('puff',X+c*r,Y+.35*s,Z+n*r,s*fxR(.7,1.1),fxR(.6,.9),{v:[c*3+n*11,1,n*3-c*11],drag:3,a:.26,c:fxTint(),gy:Y})}
-  if(past(113)){fxDust(X,Y+.05,Z,3.6,.9);fxStones(X,Y,Z,8,8,.14);sfx.jump()}
-  let any=false;const open=q=>{q.psT=0};/* nobody stands through this one */
-  for(const C of W.C)if(past(C.h))for(const E of opponentsOf(F)){const q=E.P,ts=E.H.HSC;if(q.hp<=0||E.split||q.inv>0||q.state==='down')continue;const ex=q.pos.x-X,ez=q.pos.z-Z,d=Math.hypot(ex,ez),y=q.pos.y-Y;if(d>C.r*s+.5*ts||y>3*s||y<-2*s||d>1.2*s&&(ex*f.x+ez*f.z)/d<C.c)continue;
-    const n=d>.01?new V3(ex/d,0,ez/d):f.clone(),cy=q.pos.y+2.6*ts;open(q);const bl=blowBlocked(F,E,cy);if(!damage(F,E,C.d,n,bl?'block':'heavy',q.pos.x-n.x*.6*ts,cy,q.pos.z-n.z*.6*ts,C.sp?C.sp&1?'body':'side':'side'))continue;any=true;const hx=q.pos.x-n.x*.7*ts,hz=q.pos.z-n.z*.7*ts;
-    fxAdd('boom',hx,cy,hz,2*ts,.32,{e:1.25,v:[n.x*8,3,n.z*8],f:[3,15]});fxAdd('hit',hx,cy,hz,1.6*ts,.3,{e:1.2,f:[3,15]});fxFlash(hx,cy,hz,.9*ts,.9,.09);fxSparks(hx,cy,hz,n.x*.7,.35,n.z*.7,C.sp?34:60,19,.6,.034);if(!C.sp)dueSnd('cut',330);else sfx.hit();
-    if(!bl&&q.hp>0&&q.mode==='robot'&&q.state==='hurt'){if(!C.sp)ansHit(F,E,C.t,C.q);/* he stays before the blades */q.kb=0;q.skd=false;q.vel.set(0,0,0);q.hurtT=Math.max(q.hurtT||0,q.st+.45)}}
-  if(any){hitstop=Math.max(hitstop,a<74?.055:.02);shake=Math.max(shake,a<74?.42:.3)}
-  if(past(W.land)){const bx=X+f.x*2.1*s,bz=Z+f.z*2.1*s;any=false;bfBlast(F,bx,Y,bz,s);strike(bx,Y+1.5*s,bz,W.R*s,0,0,36,10);
-    for(const E of opponentsOf(F)){const q=E.P,ts=E.H.HSC;if(q.hp<=0||E.split)continue;const ex=q.pos.x-bx,ez=q.pos.z-bz,d=Math.hypot(ex,ez),y=q.pos.y-Y;if(d>W.R*s+.6*ts||y>3*s||y<-2.5*s)continue;const ox=q.pos.x-X,oz=q.pos.z-Z,o=Math.hypot(ox,oz)||1,n=new V3(ox/o,0,oz/o);open(q);if(q.state==='down'||q.state==='getup')q.inv=0;const cy=q.pos.y+2.2*ts,bl=blowBlocked(F,E,cy);if(damage(F,E,bl?W.D*.5:W.D,n,bl?'heavy':'down',q.pos.x,cy,q.pos.z,'push')){any=true;bfBurn(E,bl?.5:1.5)}}
-    bladeSfx(2);sfx.slam();try{sfx.crash();bnoise(.9,.7,240,.6);tone(62,.7,'sawtooth',.16,28)}catch(e){}hitstop=Math.max(hitstop,any?.13:.06);shake=Math.max(shake,any?1.1:.8)}
-  if(past(W.off))for(const q of[1,-1]){const p=bfPt(F,q,2.1,new V3()),n=new V3(Math.cos(P.face)*q,0,-Math.sin(P.face)*q);for(let k=0;k<fxQ(4);k++)fxAdd('boom',p.x,p.y-.1*k,p.z,s*fxR(.5,.8),fxR(.3,.45),{e:1.15,f:[2,18],v:[n.x*fxR(8,16)+f.x*4,-2-k,n.z*fxR(8,16)+f.z*4],drag:3,gy:Y});fxSparks(p.x,p.y,p.z,n.x,-.1,n.z,36,16,.4,.032);if(q>0)whSnd(.7)}
-  if(a>=W.end||a>W.cancel&&(on||i.a||i.j||P.dsQ>time)){P.face=P.whD;P.vel.set(0,0,0);F.hxV=F.hyV=F.hzV=0;P.state='move';P.st=0;P.step=0}}
+  // five stretches forward. Where the other one comes to rest is where he goes, as far as that stretch may be drawn out
+  for(const w of W.way)if(past(w.a)){let T=P.whT=whlFoe(F);if(T&&w.a>20&&!on&&Math.abs(angD(P.whD,Math.atan2(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)))>1.7)T=P.whT=null;P.whY={w,g:0}}
+  const T=P.whT&&P.whT.P.hp>0&&!P.whT.split?P.whT:null,Y=P.whY;{let d=null;if(T)d=Math.atan2(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z);else if(on)d=Math.atan2(i.x,i.z);if(d!==null&&a<100){const k=(a<14?16:4)*dt;P.whD+=clamp(angD(P.whD,d),-k,k)}}
+  let m=0;if(Y&&a>Y.w.a&&a0<Y.w.b){const w=Y.w,z0=whAt(w.a,1),h=whAt(w.b,1)-z0,p0=clamp((whAt(a0,1)-z0)/h,0,1),p=clamp((whAt(a,1)-z0)/h,0,1);if(T&&T.P.state!=='down'&&!(T.P.whN>time)){const q=T.P,S=q.whS,r=S?S.l-S.g:0,d=Math.hypot(q.pos.x+(S?S.x*r:0)-P.pos.x,q.pos.z+(S?S.z*r:0)-P.pos.z)/s;Y.l=clamp(Y.g+d-w.D*(.75+.25*T.H.HSC/s),.25*h,h+w.x)}
+    /* once he drives him on both keep to the step of the motion */if(P.whH){P.whH=0;Y.l=Y.g+(1-p0)*h}const l=Y.l??h;
+    m=p0<.999?Math.max(0,l-Y.g)*(p-p0)/(1-p0):0;Y.g+=m;m*=s/Math.max(dt,1e-4)}
+  P.vel.x=Math.sin(P.whD)*m;P.vel.z=Math.cos(P.whD)*m;P.face=P.whD+whAt(a,2);
+  const X=P.pos.x,Y0=P.pos.y,Z=P.pos.z,f=new V3(Math.sin(P.whD),0,Math.cos(P.whD));
+  for(const t of[14,30,46,52,58,64,81,103])if(past(t)){sfx.swing();whSnd(t>100?1.25:t>45&&t<70?.6:.85)}
+  for(const t of[3,25,43,77,92])if(past(t)){if(t>3)sfx.dash();fxDust(X-f.x*.5*s,Y0+.05,Z-f.z*.5*s,t>90?2.8:2.1,.55)}/* off */
+  for(const t of[18,34,73,86])if(past(t)){sfx.step(true);fxDust(X+f.x*.8*s,Y0+.05,Z+f.z*.8*s,2.2,.5)}/* and down */
+  if(a>105&&a<118)for(const q of[1,-1])if(Math.random()<26*dt){const b=F.H.bn.ft[q].getWorldPosition(new V3());fxAdd('puff',b.x,Y0+.3*s,b.z,s*fxR(.5,.9),fxR(.6,1),{v:[f.x*m*.5+fxR(-1,1),fxR(.4,1.4),f.z*m*.5+fxR(-1,1)],drag:3,a:.24,c:fxTint(),gy:Y0});sparks2(b.x,Y0+.1,b.z,-f.x*.3,.3,-f.z*.3,2,7,.4)}/* he comes to a stop on both feet */
+  let any=null;for(const C of W.C)if(past(C.h)){const k=W.C.indexOf(C),N=W.C[k+1];if(C.end)strike(X+f.x*3*s,Y0+2.2*s,Z+f.z*3*s,3.2*s,0,0,30,8);
+    for(const E of opponentsOf(F)){const q=E.P,ts=E.H.HSC;if(q.hp<=0||E.split||q.inv>0||q.state==='down')continue;const ex=q.pos.x-X,ez=q.pos.z-Z,d=Math.hypot(ex,ez),y=q.pos.y-Y0;if(d>C.r*s+.5*ts||y>3*s||y<-2*s||d>1.2*s&&(ex*f.x+ez*f.z)/d<C.c)continue;
+      const n=d>.01?new V3(ex/d,0,ez/d):f.clone(),cy=q.pos.y+2.6*ts;q.psT=0;/* nobody stands through this one */const bl=blowBlocked(F,E,cy),hx=q.pos.x-n.x*.7*ts,hz=q.pos.z-n.z*.7*ts;
+      if(!damage(F,E,C.end&&bl?C.d*.5:C.d,C.end?f.clone():n,bl?C.end?'heavy':'block':C.end?'down':'heavy',hx,cy,hz,C.end?'push':C.sp?C.sp&1?'body':'side':'side'))continue;any=C;
+      // his own firmness (18d) does not hold against this
+      if(!bl&&!E.isPlayer&&q.hp>0&&q.mode==='robot'&&/^(move|guard|atk[HSA])$/.test(q.state)){q.act=q.whS=null;q.kb=0;q.psT=0;q.st=0;q.react=null;if(C.end){q.state='down';q.vy=6;q.faceTo=Math.atan2(-f.x,-f.z);q.react='push'}else{q.state='hurt';q.hurtT=.45}}
+      if(C.end){if(!bl)bfBurn(E,1.3);dueSnd('cut',240)}else if(!C.sp)dueSnd('cut',330);else sfx.hit();
+      // on with him, to where the next one finds him: those off to the side drift in before him
+      if(C.end&&q.hp>0&&q.state==='down')whShove(q,f.x,f.z,10*s,.62);else if(!C.end&&q.hp>0&&q.mode==='robot'&&q.state==='hurt'){if(!C.sp&&!bl)ansHit(F,E,C.t,C.q);q.kb=0;q.skd=0;q.vel.set(0,0,0);q.hurtT=Math.max(q.hurtT||0,q.st+.5);const D=(N.sp?4.95:4.75)*(.75*s+.25*ts),l=Math.max(0,(whAt(N.h,1)-whAt(C.h,1))*s+clamp(D-d,-1.5*s,1.5*s)),o=ex*f.z-ez*f.x,w=clamp(-o,-.35*l,.35*l)*(C.sp?.35:.7),x=f.x*l+f.z*w,z=f.z*l-f.x*w,L=Math.hypot(x,z)||1;P.whH=1;whShove(q,x/L,z/L,L,(N.h-C.h)/60/W.rate*(C.sp?1:.9));q.whN=time+(N.h-C.h)/60/W.rate+.2;q.vel.set(x/L*18,0,z/L*18)}bfCut(hx,cy,hz,ts,C.end)}}
+  if(any){hitstop=any.sp?Math.min(hitstop,.02):any.end?Math.max(hitstop,.13):Math.min(hitstop,.06);shake=Math.max(shake,any.end?.8:any.sp?.25:.4)}
+  if(past(106)){bladeSfx(2);try{bnoise(.5,.5,300,.6);tone(70,.5,'sawtooth',.12,32)}catch(e){}if(any)sfx.slam()}
+  if(past(W.off))whSnd(.5,.5);
+  if(a>=W.end||a>W.cancel&&(on||i.a||i.j||P.dsQ>time)){P.face=P.whD;P.vel.set(0,0,0);F.hxV=F.hyV=F.hzV=0;P.state='move';P.st=0;P.step=0;P.whT=P.whY=null}}
 // the joints as they were made, no spring between (as duePose, 18c2)
 function whlPose(F,dt){const H=F.H,R=WHD.f,t=clamp(F.P.whA,0,WHD.n-1),i=Math.min(WHD.n-2,t|0),u=t-i,a=i*WHD.w,b=a+WHD.w,O=dueJ(H),w=ss(0,.075,F.duT),L=j=>R[a+j]+(R[b+j]-R[a+j])*u,h=F.duH;F.duT+=dt;F.hxC=lerp(h[0],L(3),w);F.hyCur=lerp(h[1],H.HIP+L(4),w);F.hzC=lerp(h[2],L(5),w);
   for(let j=0;j<15;j++){const o=H.AN.get(O[j]),k=6+j*3;if(!o)continue;_duQ.setFromEuler(_duE.set(R[a+k],R[a+k+1],R[a+k+2],'XYZ')).slerp(_duR.setFromEuler(_duE.set(R[b+k],R[b+k+1],R[b+k+2],'XYZ')),u);if(w<1)_duQ.copy(_duR.copy(F.duS[j]).slerp(_duQ,w));_duE.setFromQuaternion(_duQ,'XYZ');o.x=_duE.x;o.y=_duE.y;o.z=_duE.z;o.vx=o.vy=o.vz=0}}

@@ -11,8 +11,9 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   if(P.conc>0&&P.state!=='stun'&&P.K>.95)breakCrust(F);
   P.ca=appr(P.ca,F.kit==='mixer'&&P.state==='ult'?1:0,dt*2.6);
   if(P.state!=='down'&&P.state!=='getup')P.fall=appr(P.fall,0,dt*4);
-  if(P.state==='hurt'){P.st+=dt;P.vel.multiplyScalar(Math.pow(P.kb?.08:.01,dt));actHurt(F,dt);if(P.kb&&Math.random()<.4)puff(P.pos.x,P.pos.y+.2,P.pos.z,1,3,.7);if(P.skd)ploughFx(F,dt);if(P.state==='hurt'&&(P.st>P.hurtT||ansFree(F)||P.skd&&F.isPlayer&&P.st>.14&&(inp.a||inp.b||inp.j||inp.s||P.tfQ>time))){P.state='move';P.kb=0;P.skd=0}}
-  else if(P.state==='down'){P.st+=dt;if(P.faceTo!=null)P.face=lerpAng(P.face,P.faceTo,1-Math.exp(-14*dt));P.fall=P.fall>1.46?hldLie(F,dt):Math.min(P.thr&&P.thr.pin?.3:1.45,P.fall+dt*(P.react==='ham'?P.st<.09?1.2:5.4:6));if(onG)P.vel.multiplyScalar(Math.pow(P.thr?THR.drag:.003,dt));
+  if(P.whS&&P.state!=='hurt'&&P.state!=='down')P.whS=null;
+  if(P.state==='hurt'){P.st+=dt;P.vel.multiplyScalar(Math.pow(P.kb?.08:.01,dt));actHurt(F,dt);if(P.whS)whShoved(F,dt);if(P.kb&&Math.random()<.4)puff(P.pos.x,P.pos.y+.2,P.pos.z,1,3,.7);if(P.skd)ploughFx(F,dt);if(P.state==='hurt'&&(P.st>P.hurtT||ansFree(F)||P.skd&&F.isPlayer&&P.st>.14&&(inp.a||inp.b||inp.j||inp.s||P.tfQ>time))){P.state='move';P.kb=0;P.skd=0}}
+  else if(P.state==='down'){P.st+=dt;if(P.faceTo!=null)P.face=lerpAng(P.face,P.faceTo,1-Math.exp(-14*dt));P.fall=P.fall>1.46?hldLie(F,dt):Math.min(P.thr&&P.thr.pin?.3:1.45,P.fall+dt*(P.react==='ham'?P.st<.09?1.2:5.4:6));if(onG)P.vel.multiplyScalar(Math.pow(P.thr?THR.drag:.003,dt));if(P.whS)whShoved(F,dt);
     if(P.st>.25&&onG&&P.st<.3){puff(P.pos.x,P.pos.y+.3,P.pos.z,10,7,1.2);sfx.land()}
     if(P.hp>0&&!helpless&&!P.thr&&P.st>(F.isPlayer?.4:1.25)&&G.state!=='ko'){P.state='getup';P.st=0}}
   else if(P.state==='getup'){P.st+=dt;P.fall=Math.max(0,P.fall-dt*(F.isPlayer?3.6:2.2));P.vel.set(0,0,0);if(P.fall<=0){P.state='move';P.inv=.7}}
@@ -227,8 +228,10 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(F.type==='speed'){if(F.inp.s
 function robotsApart(){
   for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
     const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr||A.P.held||B.P.held||A.P.emb||B.P.emb||A.P.rid===B||B.P.rid===A||A.P.due&&(A.P.due===B.P.due||A.P.due.A===B)||B.P.due&&B.P.due.A===A||stompOn(A,B))continue;
-    const a=A.P,b=B.P,dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=Math.max((a.mode==='car'?1.6:1.05)*A.H.HSC+(b.mode==='car'?1.6:1.05)*B.H.HSC,sgap(A,B),actGap(A,B),actGap(B,A),dueGap(A,B),whlGap(A,B),whlGap(B,A));
-    if(d<m&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const nx=dx/d,nz=dz/d,ma=massOf(A),mb=massOf(B),o=m-d;let ia=mb/(ma+mb),ib=ma/(ma+mb);if(actGap(A,B)>=m){ia=0;ib=1}else if(actGap(B,A)>=m){ia=1;ib=0}else if(!B.H.MIX&&dueGap(A,B)>=m){ia=.15;ib=.85}/* he drives him back */
+    const a=A.P,b=B.P;let dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz);const m=Math.max((a.mode==='car'?1.6:1.05)*A.H.HSC+(b.mode==='car'?1.6:1.05)*B.H.HSC,sgap(A,B),actGap(A,B),actGap(B,A),dueGap(A,B),whlGap(A,B),whlGap(B,A)),
+      // two who are driven before Gladion's blades (15) go side by side, not into each other: eased apart
+      w=(a.whS&&a.state==='hurt'||b.whS&&b.state==='hurt')&&!A.isPlayer&&!B.isPlayer&&a.mode==='robot'&&b.mode==='robot'&&a.state!=='down'&&b.state!=='down'?1.55*(A.H.HSC+B.H.HSC):0;if(w>m&&d<w&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const o=Math.min(w-d,.16*A.H.HSC)/2/d;a.pos.x-=dx*o;a.pos.z-=dz*o;b.pos.x+=dx*o;b.pos.z+=dz*o;dx=b.pos.x-a.pos.x;dz=b.pos.z-a.pos.z;d=Math.hypot(dx,dz)}
+    if(d<m&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const nx=dx/d,nz=dz/d,ma=massOf(A),mb=massOf(B),o=m-d;let ia=mb/(ma+mb),ib=ma/(ma+mb);if(actGap(A,B)>=m){ia=0;ib=1}else if(actGap(B,A)>=m){ia=1;ib=0}else if(!B.H.MIX&&dueGap(A,B)>=m||whlGap(A,B)>=m){ia=.15;ib=.85}else if(whlGap(B,A)>=m){ia=.85;ib=.15}/* he drives him back */
       a.pos.x-=nx*o*ia;a.pos.z-=nz*o*ia;b.pos.x+=nx*o*ib;b.pos.z+=nz*o*ib;
       const vn=(b.vel.x-a.vel.x)*nx+(b.vel.z-a.vel.z)*nz;if(vn<-5&&Math.random()<.6){const s2=A.H.HSC;sparks2(a.pos.x+nx*d/2,a.pos.y+2.4*s2,a.pos.z+nz*d/2,-nz,.3,nx,Math.min(30,-vn*1.5|0),6,1)}if(vn<0){const j=-(1+.2)*vn/(1/ma+1/mb);
         a.vel.x-=nx*j/ma;a.vel.z-=nz*j/ma;b.vel.x+=nx*j/mb;b.vel.z+=nz*j/mb;

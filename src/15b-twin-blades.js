@@ -90,12 +90,12 @@ function cutStep(E){const g=E.A.edg,ts=E.T.H.HSC,R=.3*ts,dead=E.t>TWIN.t||!g||!g
   for(const q of[1,-1]){const k=E.k[q]||(E.k[q]={n:0,done:false,d:1e9,p:new V3(),v:new V3()});if(k.done)continue;const e=g&&g.n&&g.n['blade'+q],o=g&&g.o&&g.o['blade'+q];let on=0,near=null,nd=1e9,d0=k.d;
     if(e&&o){const S=clamp(Math.ceil(e.b.distanceTo(o.b)/(.55*ts)),1,8);for(let i=1;i<=S;i++){_twA.lerpVectors(o.a,e.a,i/S);_twB.lerpVectors(o.b,e.b,i/S);const r=bodyNear(E.T,_twA,_twB,Math.max(R,Math.min(k.d,3*ts)));if(!r.p)continue;_twD.subVectors(e.b,o.b);
           if(r.d<k.d&&!k.n){k.d=r.d;k.p.copy(r.p);if(_twD.lengthSq()>1e-4)k.v.copy(_twD)}
-          if(r.d<R){on++;const v=_twD.lengthSq()>1e-4?_twD.normalize():_twD.set(E.dir.x,0,E.dir.z);fxSparks(r.p.x,r.p.y,r.p.z,v.x-E.dir.x*.3,v.y+.15,v.z-E.dir.z*.3,7,17,.35,.034,E.T.P.hp>0?E.T.P.vel.x*.9:0,E.T.P.hp>0?E.T.P.vel.z*.9:0);const f=r.p.x*E.dir.x+r.p.z*E.dir.z;if(f<nd){nd=f;near=r.p.clone();k.v.copy(v)}}}}
+          if(r.d<R){on++;const v=_twD.lengthSq()>1e-4?_twD.normalize():_twD.set(E.dir.x,0,E.dir.z);fxSparks(r.p.x,r.p.y,r.p.z,v.x-E.dir.x*.3,v.y+.15,v.z-E.dir.z*.3,E.st.startsWith('atkW')?1:7,17,.35,.034,E.T.P.hp>0?E.T.P.vel.x*.9:0,E.T.P.hp>0?E.T.P.vel.z*.9:0);const f=r.p.x*E.dir.x+r.p.z*E.dir.z;if(f<nd){nd=f;near=r.p.clone();k.v.copy(v)}}}}
     if(near&&!k.n)cutFlash(E,k,near);
     if(on)k.n++;else if(k.n||dead||k.d>=d0&&d0<.8*ts/* it only passed close by and is going away again */){if(!k.n&&(k.d<(.8*ts)||q<0&&!E.hot))cutFlash(E,k,k.d<1e8?k.p:null);k.done=true;E.n++}
     if(!k.done&&(k.n>3||dead)){k.done=true;E.n++}}
   return E.n>1}
-function cutFlash(E,k,p){const d=E.dir;if(!p)p=_twC.set(E.x,E.y,E.z);const v=k.v.lengthSq()>1e-6?_twA.copy(k.v).normalize():_twA.set(-d.x,.3,-d.z);k.n=k.n||0;meleeSparks(p.x,p.y,p.z,v.x-d.x*.3,v.y+.1,v.z-d.z*.3,E.amt,true,E.T);if(E.hot)try{clank(640,0,.05)}catch(e){}E.hot=1}
+function cutFlash(E,k,p){const d=E.dir;if(!p)p=_twC.set(E.x,E.y,E.z);const v=k.v.lengthSq()>1e-6?_twA.copy(k.v).normalize():_twA.set(-d.x,.3,-d.z);k.n=k.n||0;if(E.st.startsWith('atkW')){bfSpray(E,p,v);return}/* his burning blades: 12d */meleeSparks(p.x,p.y,p.z,v.x-d.x*.3,v.y+.1,v.z-d.z*.3,E.amt,true,E.T);if(E.hot)try{clank(640,0,.05)}catch(e){}E.hot=1}
 // the two planes of the cuts (n, d: the side n points to) and the three pieces between them: [half spaces], the way it is pushed, -1 | 0 | 1
 function twinPlanes(T,f,horiz,sd){const p=T.P.pos,s=T.H.HSC,V=(x,y,z,px,py,pz)=>{const n=new V3(x,y,z).normalize();return{n,d:n.x*px+n.y*py+n.z*pz}},neg=h=>({n:h.n.clone().negate(),d:-h.d});
   if(horiz){// one blade through the chest, the other through the waist, each a little steeper than the last (sd: the side they come from)
