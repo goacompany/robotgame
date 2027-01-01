@@ -91,6 +91,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
     if(Q.conc>0&&turn)a.hvT=Math.min(a.hvT??4,.25)}
   if(a.jw&&a.pl==='in'&&kd!=='mixer'&&mv&&!CB.tr&&!P.legLost&&!P.can&&!P.gun&&!P.wasAir&&!see&&!P.av&&!down&&!hold&&!a.dg&&Q.mode==='robot'&&d>4.6*s&&d<8*s&&Math.abs(Q.pos.y-P.pos.y)<2){
     a.jw=false;a.jwT=time+aiR(5,9);a.leap=1.4;i.j=1;i.a=0;return}
+  if(mv&&!hold&&!a.dg&&!down&&dueFoe(F,O,d,see,turn)){i.a=i.b=i.j=i.s=0;i.ah=false;return}
   if(a.pl==='in'&&(armed&&d<reach||kick&&(kd==='mixer'?d<9*s&&d>4*s&&i.mag>.9:d<3.6*s))&&mv&&!down&&(a.cd<=0||P.psT>time||SQT.F===F))i.a=1;
   if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:G.squadBattle?BAL.comb[BAL.n]:2.6))i.a=1;
   if(P.state==='atkS'&&Math.random()<dt*7)i.a=1;
