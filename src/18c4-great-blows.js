@@ -34,7 +34,7 @@ function bigLand(F,T,M){const P=T.P,f=fwd(F),s=F.H.HSC;if(P.state==='hurt'){P.hu
 // ---- the dodge ----
 // The jump button. Where the stick points, without it away from the enemy; he keeps his eyes on him. Nothing touches him for inv. It takes him out of his own stroke at any moment.
 // Slipped past a blow: the next stroke within win seconds is the strong one. At a wall with no enemy about the button still takes him up it.
-const DDG={d:3.7,hv:2.9,t:.46,inv:.34,cd:.3,q:.25,win:1.1,see:14,w:[[0,0],[.05,.03],[.10,.17],[.16,.42],[.22,.66],[.28,.84],[.34,.95],[.40,.995],[.46,1]]};
+const DDG={clr:1.0,sg:.95,s0:4.4,d:3.7,hv:2.9,t:.46,inv:.34,cd:.3,q:.25,win:1.1,see:14,w:[[0,0],[.05,.03],[.10,.17],[.16,.42],[.22,.66],[.28,.84],[.34,.95],[.40,.995],[.46,1]]};
 const ddgW=t=>{const W=DDG.w;for(let i=1;i<W.length;i++)if(t<=W[i][0])return W[i-1][1]+(W[i][1]-W[i-1][1])*(t-W[i-1][0])/(W[i][0]-W[i-1][0]);return 1};
 function ddgFoe(F){let b=null,m=DDG.see*F.H.HSC;if(G.free)return null;for(const E of opponentsOf(F)){const d=E.P.pos.distanceTo(F.P.pos);if(E.P.hp>0&&E.H.root.visible&&d<m){m=d;b=E}}return b}
 // every frame before he does anything else (18)

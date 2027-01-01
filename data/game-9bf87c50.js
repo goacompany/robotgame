@@ -9721,7 +9721,7 @@ function actMove(F,dt){const P=F.P,X=P.act,A=X.A,u=P.st,f=fwd(F);if(P.bnc>time){
 // too near for the reach of this blow: while it is drawn back the other one is driven off to where it lands (only he gives way, the feet of the one who strikes stand)
 // the great blow: whoever stands close is kept so far off that the blades reach him and the fists do not; farther while he goes round
 const whlGap=(A,B)=>{const P=A.P,a=P.whA;return P.state==='atkW'&&a>2&&a<140&&B.P.mode==='robot'&&B.P.state!=='down'?Math.min((a>103?1.8/* past him, close by */:3.75+.2*ss(41,47,a)*(1-ss(73,78,a)))*A.H.HSC+.95*B.H.HSC,Math.hypot(P.pos.x-B.P.pos.x,P.pos.z-B.P.pos.z)+.1*A.H.HSC+Math.hypot(P.vel.x,P.vel.z)/60):0};
-const actGap=(A,B)=>{const X=actX(A);if(!X||X.v||X.T!==B||A.P.st>X.A.a||A.P.st<(isBig(A.P)?X.A.a-BIG.tk:.06)||B.P.mode!=='robot'||B.P.wasAir||/^(down|getup)$/.test(B.P.state))return 0;return Math.min(X.g*.94,Math.hypot(A.P.pos.x-B.P.pos.x,A.P.pos.z-B.P.pos.z)+.11*A.H.HSC)};
+const actGap=(A,B)=>{const X=actX(A);if(!X||X.v||X.T!==B)return 0;/* who dodges a great blow goes clear of the arm that comes after him */const dg=isBig(A.P)&&B.P.state==='dodge';if(A.P.st>X.A.a+(dg?.16:0)||A.P.st<(isBig(A.P)?X.A.a-BIG.tk:.06)||B.P.mode!=='robot'||B.P.wasAir||/^(down|getup)$/.test(B.P.state))return 0;return Math.min(dg?X.g+DDG.clr*A.H.HSC:X.g*.94,Math.hypot(A.P.pos.x-B.P.pos.x,A.P.pos.z-B.P.pos.z)+.11*A.H.HSC)};
 // from here on the stick has him again
 const actCut=(F,u)=>{const X=actX(F);return!!X&&u>=X.A.c&&F.isPlayer&&F.inp.mag>.3};
 // he straightens up: over the foot in front, the other one is drawn after it, one step, into the stand (19 leads the joints there)
@@ -10699,12 +10699,12 @@ function dueFind(F){const P=F.P,s=F.H.HSC,a=dueAim(F);let T=null,bs=1e9;if(G.fre
 function dueStroke(F,n,E){const P=F.P,s=F.H.HSC,T=E||dueFind(F);const dT=T?Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)/s:99,lie=T&&(T.P.state==='down'||T.P.state==='getup');n%=DUN;
   // who lies there is trodden on once, then cut from low down; the heel drop else only with somebody near
   if(lie&&dT<12)n=P.step!==7&&T.P.state==='down'&&T.P.st<.85?7:8;else if(DUM[n].foe&&!(dT<8))n=(n+1)%DUN;
-  const next=n+1;let go=n;if(T&&!E&&!(lie&&n===7)&&dT>(DUM[n].D||4.2)+Math.max(1.5,.3*(DUM[n].h-DUM[n].a)))go=DUN;const M=DUM[go],at=(R,t)=>[dueAt(R,t,0),dueAt(R,t,1)],a=at(DUEL.A,M.a),h=at(DUEL.A,M.h),e=at(DUEL.E,M.v||M.h),v=at(DUEL.A,M.v||M.h),ex=M.f===0?0:e[0]-v[0],ez=M.f===0?1:e[1]-v[1],B=ansSee(F,T,M),D=(M.D||clamp(Math.hypot(ex,ez),3.6,4.7))+(B?M.gb??ANG.gap:0);
+  const next=n+1;let go=n;if(T&&!E&&!(lie&&n===7)&&dT>(DUM[n].D||4.2)+Math.max(1.5,.3*(DUM[n].h-DUM[n].a)))go=DUN;const M=DUM[go],at=(R,t)=>[dueAt(R,t,0),dueAt(R,t,1)],a=at(DUEL.A,M.a),h=at(DUEL.A,M.h),e=at(DUEL.E,M.v||M.h),v=at(DUEL.A,M.v||M.h),ex=M.f===0?0:e[0]-v[0],ez=M.f===0?1:e[1]-v[1],B=ansSee(F,T,M),D=(M.D||clamp(Math.hypot(ex,ez),3.6,4.7))+(B?M.gb??ANG.gap:0)+(E?DDG.sg:0);/* out of a dodge (E) he stands beside one who is still bent into his blow: from further off */
   let dir=dueAim(F);if(T){const x=T.P.pos.x-P.pos.x,z=T.P.pos.z-P.pos.z;if(Math.hypot(x,z)>.3*s)dir=Math.atan2(x,z)}
-  const X={k:'solo',A:F,T,M,n:go===DUN?n-1:n,s,lie,dir,B,f0:dir-Math.atan2(ex,ez),fa:Math.atan2(ex,ez),o:new V3(0,P.gy??P.pos.y,0),ta:M.a,te:M.a,j:0,ev:new Set(),q:false,hit:false};
+  const X={k:'solo',g0:E?DDG.s0:3.6,A:F,T,M,n:go===DUN?n-1:n,s,lie,dir,B,f0:dir-Math.atan2(ex,ez),fa:Math.atan2(ex,ez),o:new V3(0,P.gy??P.pos.y,0),ta:M.a,te:M.a,j:0,ev:new Set(),q:false,hit:false};
   // always forward: what the film lacks to the place where the blade meets him, or to a good step ahead where nobody stands. Spread from the first frame to X.w
   // (only how far: the way itself is a straight line, whatever the body does on it)
-  X.w=T?M.h-2:Math.min(M.n,M.h+6);X.D=D;const g=T?h:at(DUEL.A,X.w),f=((g[0]-a[0])*Math.sin(X.fa)+(g[1]-a[1])*Math.cos(X.fa))*s,W=T?Math.max(DUE.push,dT-D)*s:Math.max(DUE.go*s,f),l=Math.min(M.pull||(lie?8.5:DUE.pull),.38*(X.w-M.a))*s;X.m=clamp(W-f,-l,l);P.state='atkG';P.st=0;P.due=X;P.queued=false;P.hitDone=false;P.step=go;P.pin=P.grab=P.act=P.hold=null;P.vel.set(0,0,0);P.kb=0;if(!P.blade)bladeSfx(1);P.blade=true;P.gun=P.can=false;P.bladeT=3.2;P.ms=1;P.duN=go===DUN?n:next;dueSnap(F);dueSnd('wh')}
+  X.w=T?M.h-2:Math.min(M.n,M.h+6);X.D=D;const g=T?h:at(DUEL.A,X.w),f=((g[0]-a[0])*Math.sin(X.fa)+(g[1]-a[1])*Math.cos(X.fa))*s,W=T?Math.max(E?0:DUE.push,dT-D)*s:Math.max(DUE.go*s,f),l=Math.min(M.pull||(lie?8.5:DUE.pull),.38*(X.w-M.a))*s;X.m=clamp(W-f,-l,l);P.state='atkG';P.st=0;P.due=X;P.queued=false;P.hitDone=false;P.step=go;P.pin=P.grab=P.act=P.hold=null;P.vel.set(0,0,0);P.kb=0;if(!P.blade)bladeSfx(1);P.blade=true;P.gun=P.can=false;P.bladeT=3.2;P.ms=1;P.duN=go===DUN?n:next;dueSnap(F);dueSnd('wh')}
 // whom the blade meets
 function dueHits(X){const F=X.A,P=F.P,M=X.M,s=X.s,J=dueBn,f=new V3(Math.sin(X.f0+X.fa),0,Math.cos(X.f0+X.fa));let any=false;for(const T of opponentsOf(F)){const t=T.P;if(X.bg&&T===X.T&&ansBlocks(F,T)/* his guard: ansMeet */||t.hp<=0||T.split||!T.H.root.visible||t.mode==='car'&&t.K<.1&&M.h===504)continue;const x=t.pos.x-P.pos.x,z=t.pos.z-P.pos.z,d=Math.hypot(x,z),c=d>.1?(x*f.x+z*f.z)/d:1;
     if(d>5.6*s||c<(d<2.2*s?-.4:.3)||Math.abs(t.pos.y-P.pos.y)>2.6*s)continue;const p=dueMix(M.w*M.w>1?J(F,'ft',Math.sign(M.w)):dueBl(X,M.w,2.2),t.mode==='robot'?J(T,'chest',0,0,.2,.4):t.pos.clone().setY(t.pos.y+1.2*s),.6);
@@ -10787,7 +10787,7 @@ function dueHeld(F,dt){const P=F.P,X=P.due,f=dt*60,t0=X.te;P.vel.set(0,0,0);P.vy
   if(X.te>=782&&X.te<=787&&Math.random()<54*dt)dueSpk(X,dueBn(F,'hips',0,0,.25,.3),Math.random()-.5,.3,1,8,11);
   duePut(F,X);P.gy=P.pos.y;P.airTop=P.pos.y}
 // how far apart the two stay while he strikes
-const dueGap=(A,B)=>{const X=A.P.due;return dueSolo(A.P)&&B.P.state!=='down'&&B.P.mode==='robot'?Math.min((X.T===B?lerp(3.6,X.D-.1,ss(X.M.a,X.M.h,X.ta)):3.6)*A.H.HSC,Math.hypot(A.P.pos.x-B.P.pos.x,A.P.pos.z-B.P.pos.z)+.4*A.H.HSC/* eased, not at one go */):0};
+const dueGap=(A,B)=>{const X=A.P.due;return dueSolo(A.P)&&B.P.state!=='down'&&B.P.mode==='robot'?Math.min((X.T===B?lerp(X.g0,X.D-.1,ss(X.M.a,X.M.h,X.ta)):3.6)*A.H.HSC,Math.hypot(A.P.pos.x-B.P.pos.x,A.P.pos.z-B.P.pos.z)+.4*A.H.HSC/* eased, not at one go */):0};
 // after the body is posed: once he is cut, everything from the waist up goes its own way. Armour plates hang on the root, so they are taken along one by one
 function dueAfter(F){const X=F.P.due,H=F.H,w=H.bn.waist;if(F===X.A||!X.fatal)return;if(X.te<DUEL.ts){(X.W0||(X.W0=new THREE.Matrix4())).copy(w.matrixWorld);return}if(!X.W0)X.W0=w.matrixWorld.clone();
   const tr=DUEL.tr,q=Math.min(DUEL.m-1,X.te-DUEL.ts),i=Math.min(DUEL.m-2,q|0),u=q-i,a=i*7,b=a+7,v=j=>tr[a+j]+(tr[b+j]-tr[a+j])*u,d=dueD(X,v(0),v(1),v(2)),s=X.s;
@@ -10877,7 +10877,7 @@ function bigLand(F,T,M){const P=T.P,f=fwd(F),s=F.H.HSC;if(P.state==='hurt'){P.hu
 // ---- the dodge ----
 // The jump button. Where the stick points, without it away from the enemy; he keeps his eyes on him. Nothing touches him for inv. It takes him out of his own stroke at any moment.
 // Slipped past a blow: the next stroke within win seconds is the strong one. At a wall with no enemy about the button still takes him up it.
-const DDG={d:3.7,hv:2.9,t:.46,inv:.34,cd:.3,q:.25,win:1.1,see:14,w:[[0,0],[.05,.03],[.10,.17],[.16,.42],[.22,.66],[.28,.84],[.34,.95],[.40,.995],[.46,1]]};
+const DDG={clr:1.0,sg:.95,s0:4.4,d:3.7,hv:2.9,t:.46,inv:.34,cd:.3,q:.25,win:1.1,see:14,w:[[0,0],[.05,.03],[.10,.17],[.16,.42],[.22,.66],[.28,.84],[.34,.95],[.40,.995],[.46,1]]};
 const ddgW=t=>{const W=DDG.w;for(let i=1;i<W.length;i++)if(t<=W[i][0])return W[i-1][1]+(W[i][1]-W[i-1][1])*(t-W[i-1][0])/(W[i][0]-W[i-1][0]);return 1};
 function ddgFoe(F){let b=null,m=DDG.see*F.H.HSC;if(G.free)return null;for(const E of opponentsOf(F)){const d=E.P.pos.distanceTo(F.P.pos);if(E.P.hp>0&&E.H.root.visible&&d<m){m=d;b=E}}return b}
 // every frame before he does anything else (18)
