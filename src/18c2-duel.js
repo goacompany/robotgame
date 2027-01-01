@@ -7,10 +7,10 @@
 // scene stands, X.f0: which way it runs, X.cE / X.cA: how far each stood from his mark when he came in
 // DUM: a first frame, h hit, v the frame that tells which way the other one is (else h), D how far off he is then (else as in the film), f that way given outright (the dash runs past him in the film), n from here the next one may come, e he lets go; foe only with an enemy in front (nobody treads on the bare road), d damage, k kind and r reaction of the one who is hit, w what strikes (1 / -1 blade, 2 / -2 foot)
 const DUM=[
-  {t:'dn',q:1,a:36,h:57,D:5,n:69,e:80,d:60,k:'heavy',r:'side',w:1},{t:'side',q:1,a:69,h:94,n:100,e:106,d:60,k:'heavy',r:'side',w:-1},{t:'side',q:1,a:100,h:107,n:124,e:140,d:70,k:'heavy',r:'body',w:2},
+  {t:'dn',q:1,a:36,h:57,D:5,n:69,e:80,d:60,k:'heavy',r:'side',w:1},{t:'side',q:1,a:69,h:94,n:100,e:106,d:60,k:'heavy',r:'side',w:-1},{t:'side',q:1,a:100,h:107,D:4.9,n:124,e:140,d:70,k:'heavy',r:'body',w:2},
   {t:'up',q:1,a:180,h:192,n:204,e:212,d:60,k:'heavy',r:'side',w:1},{t:'side',q:-1,a:204,h:219,n:228,e:234,d:60,k:'heavy',r:'side',w:1},{t:'push',q:1,a:228,h:240,D:4.9,n:258,e:276,d:80,k:'heavy',r:'body',w:-2},
-  {t:'low',q:1,a:604,h:620,D:4.7,n:632,e:640,d:60,k:'heavy',r:'side',w:2},{t:'dn',q:1,a:632,h:655,foe:1,n:672,e:690,d:95,k:'heavy',r:'body',w:2},
-  {t:'up',q:1,gb:-.2,a:484,h:504,v:486,D:4.5,n:518,e:534,d:90,k:'heavy',r:'body',w:1},{t:'side',q:1,a:766,h:782,up:.6,D:4.5,f:0,n:806,e:830,d:115,k:'down',r:'push',w:1},
+  {t:'low',q:1,a:604,h:620,D:5.5,n:632,e:640,d:60,k:'heavy',r:'side',w:2},{t:'dn',q:1,a:632,h:655,D:5,foe:1,n:672,e:690,d:95,k:'heavy',r:'body',w:2},
+  {t:'up',q:1,gb:-.2,a:484,h:504,v:486,D:4.8,n:518,e:534,d:90,k:'heavy',r:'body',w:1},{t:'side',q:1,a:766,h:782,up:.6,D:4.5,f:0,n:806,e:830,d:115,k:'down',r:'push',w:1},
   // not in the row: the run-up slash, when the next stroke would not reach him
   {t:'dn',q:1,a:24,h:57,D:5,n:69,e:80,d:60,k:'heavy',r:'side',w:1,pull:13}],DUN=10;
 // t, q: how the blow comes and from which side of him, all the one who is hit needs to know (18c3)

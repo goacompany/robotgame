@@ -1,9 +1,10 @@
 // ---------- fire on Gladion's blades (V471) ----------
-// While his great blow lasts both blades burn. Behind a blade hangs the gas it leaves where it went: a sheet from the guard to the tip, a few hundredths of a second long, whose streaks were solved
+// While his great blow lasts both blades burn. Behind a blade hangs the gas it leaves where it went: a sheet from the guard to the tip, half a second long, a second after the last cut, whose streaks were solved
 // in 3D (FXW_IMG, tools/fx-blender/wake.py: four ages of the same fire). In a cut it is a bow with pointed ends, a thin white-hot line where the tip ran, torn open from behind and gone; while the
 // blade stands still flames go up from the steel. All of one robot is one mesh in one call: per blade the glowing steel (kind 0), the flames on it (3), the sheet (1) and a bow round the way of the
 // tip that turns to the eye (2), so a cut seen edge-on is still there. Nothing is made during a fight.
-const BF={N:44,M:10,L:.25,LS:.15,S:[],u:{tW:{value:null},uT:{value:0},uG:{value:0},uFg:null}};
+const BF={N:120,R:6,M:10,L:.52,LS:.24,LE:1.05,S:[],u:{tW:{value:null},uT:{value:0},uG:{value:0},uFg:null}};
+const bfX=x=>x*(.28+.72*x);// more of them where it is young
 function bfTex(){const t=new THREE.Texture();t.wrapS=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=4;if(!HAS_DOM)return t;const u=txU8(FXW_IMG);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
   const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true;try{renderer.initTexture(t)}catch(e){}/* on the card before the first fight */};im.src='data:image/webp;base64,'+btoa(s);return t}
 function bfInit(){if(BF.S.length)return;BF.u.tW.value=bfTex();BF.u.uFg=FX.u.uFg;const m=new THREE.ShaderMaterial({uniforms:BF.u,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,side:THREE.DoubleSide,
@@ -34,9 +35,9 @@ else{float a=x,d=abs(y),w=pow(max(0.,1.-a),.55)*smoothstep(0.,.10,x),n=fire(vW*.
 f*=e;cov*=e;if(f<.004)discard;vec3 h=hue(f);float al=clamp(max(cov,f*1.7),0.,1.);
 if(uG>.5){gl_FragColor=vec4(h*h*f*.6,al);return;}
 h=mix(uFg.rgb,h,mix(fogK(vD),1.,min(.8,f*2.)));gl_FragColor=vec4(h*al,al*(1.-.45*min(1.,f)));}`,extensions:{derivatives:true,shaderTextureLOD:true}});
-  for(let k=0;k<2;k++){const V=2*(BF.M*4+BF.N*4),g=new THREE.BufferGeometry(),ix=[],U=new Float32Array(V*2),K=new Float32Array(V*4);let v=0;
-    for(let b=0;b<2;b++){const sd=.37*b+.53*k,strip=(n,kind,uv)=>{for(let i=0;i<n;i++)for(let j=0;j<2;j++){U.set(uv(i/(n-1),j),(v+i*2+j)*2);K.set([kind,0,0,sd],(v+i*2+j)*4);if(i<n-1&&!j){const a=v+i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2)}}v+=n*2};
-      strip(BF.M,0,(x,j)=>[x,j?1:-1]);strip(BF.M,3,(x,j)=>[x,j]);strip(BF.N,1,(x,j)=>[x,j]);strip(BF.N,2,(x,j)=>[x,j?1:-1])}
+  for(let k=0;k<2;k++){const V=2*(BF.M*4+BF.N*(BF.R+2)),g=new THREE.BufferGeometry(),ix=[],U=new Float32Array(V*2),K=new Float32Array(V*4);let v=0;
+    for(let b=0;b<2;b++){const sd=.37*b+.53*k,strip=(n,kind,uv,r=2)=>{for(let i=0;i<n;i++)for(let j=0;j<r;j++){U.set(uv(i/(n-1),j),(v+i*r+j)*2);K.set([kind,0,0,sd],(v+i*r+j)*4);if(i<n-1&&j<r-1){const a=v+i*r+j;ix.push(a,a+1,a+r,a+1,a+r+1,a+r)}}v+=n*r};
+      strip(BF.M,0,(x,j)=>[x,j?1:-1]);strip(BF.M,3,(x,j)=>[x,j]);strip(BF.N,1,(x,j)=>[bfX(x),j/(BF.R-1)],BF.R/* rows: a blade that also runs along itself skews the sheet */);strip(BF.N,2,(x,j)=>[bfX(x),j?1:-1])}
     g.setIndex(ix);for(const[n,a,w]of[['position',new Float32Array(V*3),3],['uv',U,2],['aK',K,4],['aW',new Float32Array(V),1]]){const q=new THREE.BufferAttribute(a,w);if(n!=='uv')q.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,q)}
     const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.layers.enable(1);o.visible=false;o.onBeforeRender=(r,s,c)=>{BF.u.uG.value=c.layers.mask===2?1:0;m.uniformsNeedUpdate=true};scene.add(o);BF.S.push({o,F:null,E:0,h:[[],[]],em:[0,0]})}}
 const _bfA=new V3(),_bfB=new V3(),_bfC=new V3(),_bfD=new V3(),_bfE=new V3(),_bfT=new V3();
@@ -46,8 +47,8 @@ function bfHeat(F){const P=F.P;if(P.state!=='atkW'||P.mode!=='robot')return[0,0]
 function bfTick(dt){if(!BF.S.length)return;
   for(const F of FIGHTERS)if(F.type==='speed'&&F.P.state==='atkW'&&!BF.S.some(S=>S.F===F)){const S=BF.S.find(S=>!S.F)||(F===FIGHTERS[0]?BF.S[0]:null);if(S){S.F=F;S.E=0;S.h=[[],[]];S.em=[0,0]}}
   BF.u.uT.value=(time*1)%50;const c=camera.position;
-  for(const S of BF.S){const F=S.F;if(!F)continue;const H=F.H,s=H.HSC,[w,c1]=bfHeat(F),cut=Math.min(1,c1),ex=S.x=Math.max(c1-1,0,(S.x||0)-dt*5);/* the last one reaches farther */S.E=w>S.E?w:Math.max(w,S.E-dt*5);if(S.E<=.01&&w<=0||!H.root.visible||F.P.K<.5){S.F=null;S.o.visible=false;continue}
-    S.o.visible=true;const A=S.o.geometry.attributes,X=A.position,K=A.aK,R=A.aW,sp0=F.P.whA>=WHL.sp[0]&&F.P.whA<=WHL.sp[1];S.L=S.L===undefined?BF.L:lerp(S.L,sp0?BF.LS:BF.L,1-Math.exp(-10*dt));const LT=S.L;let v=0;
+  for(const S of BF.S){const F=S.F;if(!F)continue;const H=F.H,s=H.HSC,[w,c1]=bfHeat(F),cut=Math.min(1,c1),ex=S.x=Math.max(c1-1,0,(S.x||0)-dt*5);/* the last one reaches farther */S.E=w>S.E?w:Math.max(w,S.E-dt*3);if(S.E<=.01&&w<=0||!H.root.visible||F.P.K<.5){S.F=null;S.o.visible=false;continue}
+    S.o.visible=true;const A=S.o.geometry.attributes,X=A.position,K=A.aK,R=A.aW,sp0=F.P.whA>=WHL.sp[0]&&F.P.whA<=WHL.sp[1];S.L=S.L===undefined?BF.L:lerp(S.L,sp0?BF.LS:F.P.whA>104?BF.LE:BF.L,1-Math.exp(-10*dt));const LT=S.L;let v=0;
     for(let b=0;b<2;b++){const q=b?-1:1,h=S.h[b],g=bfPt(F,q,.74,_bfA),t=bfPt(F,q,3.2,_bfB),l=h[0],tv=_bfT.set(0,0,0);if(l&&dt>1e-5)tv.copy(t).sub(l.z).divideScalar(Math.max(dt,.004));const sp=tv.length()/s;
       // ---- the steel, and the flames on it: they go up and hang back behind the blade ----
       _bfT.multiplyScalar(-.022);if(_bfT.length()>1.1*s)_bfT.setLength(1.1*s);_bfT.y+=1.05*s*(1-.55*Math.min(1,sp/40));
@@ -55,13 +56,13 @@ function bfTick(dt){if(!BF.S.length)return;
         X.setXYZ(v,_bfC.x-_bfD.x,_bfC.y-_bfD.y,_bfC.z-_bfD.z);X.setXYZ(v+1,_bfC.x+_bfD.x,_bfC.y+_bfD.y,_bfC.z+_bfD.z);X.setXYZ(f,_bfC.x-_bfT.x*.08,_bfC.y-_bfT.y*.08,_bfC.z-_bfT.z*.08);X.setXYZ(f+1,_bfC.x+_bfT.x,_bfC.y+_bfT.y,_bfC.z+_bfT.z);
         for(const j of[v,v+1,f,f+1]){K.setY(j,S.E);K.setZ(j,cut)}v+=2}v+=BF.M*2;
       // ---- where it has been: the gas stays there and goes up ----
-      if(dt>1e-5){const up=3.4*s*dt,z=t.clone();for(const p of h){p.g+=dt;const k=.35+Math.min(1,p.g*6);p.a.y+=up*k;p.b.y+=up*k;p.t.y+=up*k}const d=l?Math.hypot(t.distanceTo(l.z),up)/s:0,cw=cut*ss(16,34,sp);h.unshift({a:bfPt(F,q,.9,new V3()),b:bfPt(F,q,4.35+1.5*ex,new V3()),t:bfPt(F,q,3.45+.9*ex,new V3()),z,g:0,w:(l?l.w:0)+d,e:S.E*ss(6,18,sp),c:cw});while(h.length>2&&h[h.length-2].g>LT)h.pop()}
-      const n=h.length,at=(w,k,f,o)=>{const p0=h[Math.max(0,k-1)][f],p1=h[k][f],p2=h[k+1][f],p3=h[Math.min(n-1,k+2)][f];for(const z of['x','y','z'])o[z]=.5*(2*p1[z]+(p2[z]-p0[z])*w+(2*p0[z]-5*p1[z]+4*p2[z]-p3[z])*w*w+(3*p1[z]-p0[z]-3*p2[z]+p3[z])*w*w*w);return o};
-      let k=0;const v1=v,v2=v+BF.N*2;for(let i=0;i<BF.N;i++){const x=i/(BF.N-1),G=x*LT;let e=0,cw=0,pw=0;if(n>2){while(k<n-2&&h[k+1].g<G)k++;const p=h[k],r=h[k+1],u=clamp((G-p.g)/Math.max(1e-5,r.g-p.g),0,1);at(u,k,'a',_bfA);at(u,k,'b',_bfB);at(u,k,'t',_bfC);e=G>h[n-1].g+1e-3?0:p.e*(1-u)+r.e*u;cw=p.c*(1-u)+r.c*u;pw=p.w*(1-u)+r.w*u;_bfD.subVectors(p.t,r.t)}else{_bfA.copy(g);_bfB.copy(g);_bfC.copy(g);_bfD.set(1,0,0)}
-        const j=v1+i*2,m=v2+i*2;/* seen along itself a sheet would be a hard line: there it gets thin */_bfE.subVectors(_bfB,_bfA);_bfT.crossVectors(_bfE,_bfD).normalize();const fl=ss(.03,.22,Math.abs(_bfT.dot(_bfE.subVectors(c,_bfC).normalize())));
-        X.setXYZ(j,_bfA.x,_bfA.y,_bfA.z);X.setXYZ(j+1,_bfB.x,_bfB.y,_bfB.z);
+      if(dt>1e-5){const up=2.3*s*dt,z=t.clone();const q9=F.P.whA>104?Math.exp(-8*dt):1;for(const p of h){p.g+=dt;if(p.o)p.e*=q9;/* the fire of the cuts before goes out when the last one comes */const k=.35+Math.min(1,p.g*6);p.a.y+=up*k;p.b.y+=up*k;p.t.y+=up*k}const d=l?Math.hypot(t.distanceTo(l.z),up)/s:0,cw=cut*ss(16,34,sp);h.unshift({a:bfPt(F,q,.9,new V3()),b:bfPt(F,q,4.35+.8*ex,new V3()),t:bfPt(F,q,3.45+.5*ex,new V3()),z,g:0,w:(l?l.w:0)+d,e:S.E*ss(6,18,sp),c:cw,o:F.P.whA<104});while(h.length>2&&h[h.length-2].g>LT)h.pop()}
+      const n=h.length,at=(w,k,f,o)=>{const H0=h[Math.max(0,k-1)],H1=h[k],H2=h[k+1],H3=h[Math.min(n-1,k+2)],q=H2.g-H1.g,a=q/Math.max(1e-5,H2.g-H0.g),b=q/Math.max(1e-5,H3.g-H1.g),p0=H0[f],p1=H1[f],p2=H2[f],p3=H3[f],w2=w*w,w3=w2*w,c1=3*w2-2*w3,c2=(w3-2*w2+w)*a,c3=(w3-w2)*b;/* the frames are not equally long (a blow holds the time) */for(const z of['x','y','z'])o[z]=p1[z]*(1-c1)+p2[z]*c1+(p2[z]-p0[z])*c2+(p3[z]-p1[z])*c3;return o};
+      let k=0;const v1=v,v2=v+BF.N*BF.R;for(let i=0;i<BF.N;i++){const x=bfX(i/(BF.N-1)),G=x*LT;let e=0,cw=0,pw=0;if(n>2){while(k<n-2&&h[k+1].g<G)k++;const p=h[k],r=h[k+1],u=clamp((G-p.g)/Math.max(1e-5,r.g-p.g),0,1);at(u,k,'a',_bfA);at(u,k,'b',_bfB);at(u,k,'t',_bfC);e=G>h[n-1].g+1e-3?0:p.e*(1-u)+r.e*u;cw=p.c*(1-u)+r.c*u;pw=p.w*(1-u)+r.w*u;_bfD.subVectors(p.t,r.t)}else{_bfA.copy(g);_bfB.copy(g);_bfC.copy(g);_bfD.set(1,0,0)}
+        const j=v1+i*BF.R,m=v2+i*2;/* seen along itself a sheet would be a hard line: there it gets thin */_bfE.subVectors(_bfB,_bfA);_bfT.crossVectors(_bfE,_bfD).normalize();const fl=ss(.03,.22,Math.abs(_bfT.dot(_bfE.subVectors(c,_bfC).normalize())));
+        for(let z=0;z<BF.R;z++){const y=z/(BF.R-1);X.setXYZ(j+z,_bfA.x+(_bfB.x-_bfA.x)*y,_bfA.y+(_bfB.y-_bfA.y)*y,_bfA.z+(_bfB.z-_bfA.z)*y);K.setY(j+z,e*fl);K.setZ(j+z,cw);R.setX(j+z,pw)}
         _bfD.normalize().cross(_bfE);const sn=_bfD.length(),bw=ss(.12,.6,sn);_bfD.multiplyScalar(.72*s*(.3+.7*bw)/Math.max(sn,1e-4));X.setXYZ(m,_bfC.x-_bfD.x,_bfC.y-_bfD.y,_bfC.z-_bfD.z);X.setXYZ(m+1,_bfC.x+_bfD.x,_bfC.y+_bfD.y,_bfC.z+_bfD.z);
-        for(let z=0;z<2;z++){K.setY(j+z,e*fl);K.setZ(j+z,cw);R.setX(j+z,pw);K.setY(m+z,e*bw);K.setZ(m+z,cw);R.setX(m+z,pw)}}v=v2+BF.N*2;
+        for(let z=0;z<2;z++){K.setY(m+z,e*bw*(1-.6*Math.min(1,ex)));K.setZ(m+z,cw);R.setX(m+z,pw)}}v=v2+BF.N*2;
       // ---- a few glowing flakes that the tip throws off and that go on along its way ----
       if(dt>1e-5&&l&&S.E>.4){const p=h[0],o=h[1];S.em[b]+=(cut*20*Math.min(1,sp/40)+4)*dt*(GOV.lv>=2?.6:1);while(S.em[b]>1){S.em[b]--;_bfA.lerpVectors(o.t,p.t,Math.random());fxSpark(_bfA.x,_bfA.y+fxR(-.2,.2)*s,_bfA.z,tv.x*0+(p.z.x-o.z.x)/dt*fxR(.06,.25)+fxR(-1.5,1.5),(p.z.y-o.z.y)/dt*fxR(.05,.2)+fxR(.5,3),(p.z.z-o.z.z)/dt*fxR(.06,.25)+fxR(-1.5,1.5),fxR(.35,.9),fxR(.014,.028),{g:fxR(.5,4),d:1.6})}}}
     X.needsUpdate=K.needsUpdate=R.needsUpdate=true;
@@ -74,4 +75,4 @@ function bfSpray(E,p,v){if(E.hot)return;E.hot=1;const big=E.amt>150,s=E.T.H.HSC,
 // whoever was cut open last goes on glowing for a moment (BFB: robot, till when)
 const BFB=new Map();
 function bfBurn(T,t){BFB.set(T,time+t)}
-function bfBurnTick(dt){for(const[T,t]of BFB){if(time>t||!T.H.root.visible||T.P.mode!=='robot'||T.split){BFB.delete(T);continue}if(Math.random()>dt*26*Math.min(1,(t-time)*1.5+.1))continue;const B=T.H.bn,o=[B.chest,B.hips,B.waist,B.sh[1],B.sh[-1]][Math.random()*5|0],s=T.H.HSC,p=o.localToWorld(_bfA.set(fxR(-.35,.35),fxR(-.3,.3),fxR(-.3,.35)));fxEmbers(p.x,p.y+.2*s,p.z,.3,2,4);if(Math.random()<.3)fxWhite(p.x,p.y+.3*s,p.z,s*fxR(.4,.7),fxR(.7,1.1),{v:[T.P.vel.x*.5,1.4,T.P.vel.z*.5],a:.22})}}
+function bfBurnTick(dt){whFall(dt);for(const[T,t]of BFB){if(time>t||!T.H.root.visible||T.P.mode!=='robot'||T.split){BFB.delete(T);continue}if(Math.random()>dt*26*Math.min(1,(t-time)*1.5+.1))continue;const B=T.H.bn,o=[B.chest,B.hips,B.waist,B.sh[1],B.sh[-1]][Math.random()*5|0],s=T.H.HSC,p=o.localToWorld(_bfA.set(fxR(-.35,.35),fxR(-.3,.3),fxR(-.3,.35)));fxEmbers(p.x,p.y+.2*s,p.z,.3,2,4);if(Math.random()<.3)fxWhite(p.x,p.y+.3*s,p.z,s*fxR(.4,.7),fxR(.7,1.1),{v:[T.P.vel.x*.5,1.4,T.P.vel.z*.5],a:.22})}}

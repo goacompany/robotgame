@@ -1,5 +1,5 @@
-# Gladion's great blow (V471): down the street in five rushes with burning blades. A rush and the right one across, a rush and both back, a low leap twice round with both arms
-# stretched right out, both down crossed, and a long rush behind the crossed blades that tears them open. He drives whoever he hits before him.
+# Gladion's great blow (V472): a dash up to the other one and through him with burning blades. The right one across, a rush and both back, a low leap twice round with both arms
+# stretched right out, both down crossed, and a flight right through him that ends with his back to him.
 # python3 ult_blade.py  ->  src/08i3-ult-data.js: per 1/60 s x, z and turn of the place he stands on, hips offset, 15 joints (game Euler)
 # Keys are frames. The blades are led by where upper arm and forearm point (out, up, ahead in his own space), on great circles from key to key; the legs are solved on the Blender rig.
 import os, sys, math, zlib, base64, json
@@ -9,9 +9,10 @@ import bpy, rig, bake, duel
 from clips import foot
 from mathutils import Vector, Euler
 from duel import V, unit, Pose, PI
-SP = duel.SP; N = 146; duel.LO = V(-3.3, -1.5, -.35, -1.58)     # no elbow folds further than the forearm armour lets it
+SP = duel.SP; N = 168; duel.LO = V(-3.3, -1.5, -.35, -1.58)     # no elbow folds further than the forearm armour lets it
 EZ = {'L': lambda u: u, 'B': lambda u: u * u * (3 - 2 * u), 'I': lambda u: u ** 2.4, 'O': lambda u: 1 - (1 - u) ** 2.6, 'S': lambda u: 1 - (1 - u) ** 4,
       'D': lambda u: 1 - (1 - u ** 1.35) ** 3,                                     # a rush: off at once, runs out
+      'F': lambda u: u * u / .36 if u < .2 else (u - .1) / .9,                     # into flight, no stop at the end
       'T': lambda u: u * u / .255 if u < .15 else 1 - (1 - u) ** 2 / .255 if u > .85 else (u - .075) / .85}      # even, soft at both ends
 
 
@@ -48,19 +49,24 @@ K = [
     (84, dict(T_(.25, 0), hp=(0, -.6, .35), R=((.32, .14, .94), (-.02, .38, .92)), L=((.40, -.04, .91), (.02, .28, .96))), 'L'),
     (87, dict(T_(.74, 0), hp=(0, -.95, .38), R=((.12, -.50, .85), (-.58, -.52, .62)), L=((.34, -.74, .55), (-.62, -.62, .46))), 'O'),
     (91, dict(T_(.78, 0), hp=(0, -.94, .38), R=((.10, -.56, .82), (-.62, -.58, .52)), L=((.36, -.78, .50), (-.66, -.64, .38))), 'B'),
-    # the long rush, the blades crossed before him, and torn open
-    (97, dict(T_(.46, 0), hp=(0, -.68, .12), R=((.12, -.36, .92), (-.72, .02, .69)), L=((.36, -.62, .70), (-.74, -.12, .66))), 'B'),
-    (103, dict(T_(.38, 0), hp=(0, -.76, .04), R=((-.02, -.28, .96), (-.86, .02, .50)), L=((.26, -.58, .77), (-.86, -.14, .48))), 'I'),
-    (106, dict(T_(.38, 0), hp=(0, -.90, .25), R=((.46, -.16, .87), (.10, .12, .99)), L=((.48, -.24, .84), (.10, .02, .99))), 'L'),
-    (109, dict(T_(.30, 0), hp=(0, -1.04, .30), **B2((.95, -.16, .24), (.95, .00, .30))), 'O'),
-    (122, dict(T_(.32, 0), hp=(0, -1.08, .30), **B2((.96, -.18, .20), (.96, -.03, .26))), 'B'),
+    # drawn back to his right, low, still for a moment
+    (101, dict(T_(.46, 1.00), hp=(.04, -.90, -.02), R=((.88, -.20, .12), (.74, .10, .66)), L=((.50, -.48, .72), (-.10, .42, .90))), 'B'),
+    (104, dict(T_(.50, 1.12), hp=(.05, -1.0, -.02), R=((.87, -.10, .10), (.70, .22, .68))), 'B'),
+    # the last one goes right through him: a level flight, the right blade across to his left, past the other one and out behind him
+    (109, dict(T_(.44, 1.08), hp=(.04, -.80, .10), R=((.85, .10, .15), (.62, .42, .66)), L=((.45, -.72, .30), (.12, .02, .99))), 'B'),
+    (112, dict(T_(.38, .0), hp=(.03, -.84, .15), R=((.55, -.10, .83), (.30, .0, .95)), L=((.42, -.86, -.10), (.20, -.26, .94))), 'L'),
+    (115, dict(T_(.42, -1.05, .05), hp=(-.05, -.92, .26), R=((-.08, -.22, .97), (-.90, -.14, .40)), L=((.42, -.86, -.10), (.20, -.26, .94))), 'O'),
+    (128, dict(T_(.46, -1.15, .05), hp=(-.06, -1.05, .28), R=((-.10, -.28, .95), (-.95, -.20, .22))), 'B'),
+    # with his back to him: both thrown open, and he stands
+    (133, dict(T_(.24, .10), hp=(0, -.94, .22), **B2((.95, -.18, .20), (.95, .0, .28))), 'O'),
+    (147, dict(T_(.26, .08), hp=(0, -.98, .22), **B2((.96, -.20, .16), (.96, -.03, .24))), 'B'),
     # upright, the blades down
-    (128, dict(T_(.10, 0), hp=(0, -.72, .12), **B2((.84, -.52, .14), (.80, -.50, .34))), 'B'),
-    (132, dict(T_(.08, 0), hp=(0, -.66, .08), **B2((.82, -.56, .12), (.78, -.55, .28))), 'B'),
-    (145, GUARD, 'B')]
+    (153, dict(T_(.10, 0), hp=(0, -.72, .12), **B2((.84, -.52, .14), (.80, -.50, .34))), 'B'),
+    (157, dict(T_(.08, 0), hp=(0, -.66, .08), **B2((.82, -.56, .12), (.78, -.55, .28))), 'B'),
+    (167, GUARD, 'B')]
 
 # the way ahead
-ROOT = [(0, 0, 'L'), (2, 0, 'D'), (22, 5.5, 'L'), (24, 5.5, 'D'), (38, 9.6, 'L'), (42, 9.6, 'T'), (73, 18.8, 'L'), (76, 18.8, 'D'), (90, 22.4, 'L'), (91, 22.4, 'D'), (118, 31.2, 'L'), (145, 31.2, 'L')]
+ROOT = [(0, 0, 'L'), (2, 0, 'D'), (22, 5.5, 'L'), (24, 5.5, 'D'), (38, 9.6, 'L'), (42, 9.6, 'T'), (73, 18.8, 'L'), (76, 18.8, 'D'), (90, 22.4, 'L'), (91, 22.4, 'B'), (104, 22.7, 'F'), (118, 38.2, 'O'), (133, 42.7, 'L'), (167, 42.7, 'L')]
 SPIN = (44, 72, 4, 3)      # from, to, getting up to speed, stopping
 
 
@@ -78,12 +84,12 @@ def turn(f):
 
 root = lambda f: (0., line(ROOT, f), turn(f))
 # feet. As they stand in the world: (x, z, turned); ('s', from, to, x, z, turned, lift): a step there; ('r', rows): seen from the place he stands on, frame, out, up, ahead, pitch, turned out
-FEET = dict(R=[(.42, .35, .2), ('s', 3, 16, .44, 6.50, .12, .42), ('s', 28, 37, .44, 8.85, .15, .30),
+FEET = dict(R=[(.42, .35, .2), ('r', [(8, .42, .25, .55, 0, .12), (13, .44, .15, .95, 0, .12), (17, .46, 0, 1.0, 0, .12)]), ('s', 17, 22, .46, 6.50, .12, 0), ('s', 28, 37, .44, 8.85, .15, .30),
                ('r', [(47, .32, .28, .05, .7, .05), (53, .30, .55, .12, .45, .05), (64, .30, .55, .12, .40, .05), (70, .42, .20, .45, .05, .15), (73, .55, 0, .62, 0, .25)]),
-               ('s', 76, 85, .46, 23.15, .15, .40), ('s', 95, 107, .62, 28.95, .45, .32), ('s', 107, 118, .62, 29.75, .45, 0), ('s', 122, 129, .48, 31.0, .25, .12)],
-            L=[(-.42, -.40, -.25), ('s', 6, 19, -.58, 4.15, -.45, .40), ('s', 23, 33, -.42, 10.55, -.12, .42),
+               ('s', 76, 85, .46, 23.15, .15, .40), ('r', [(107, .42, .25, .55, 0, .12), (113, .44, .18, .95, 0, .12), (118, .46, 0, 1.0, 0, .12)]), ('s', 118, 133, .46, 43.7, .15, 0), ('s', 149, 156, .46, 42.95, .2, .12)],
+            L=[(-.42, -.40, -.25), ('r', [(8, .50, .22, -.80, .6, .25), (13, .50, .15, -1.10, .7, .35), (17, .56, 0, -1.30, .35, .45)]), ('s', 17, 22, -.56, 4.20, -.45, 0), ('s', 23, 33, -.42, 10.55, -.12, .42),
                ('r', [(46, .44, .10, -.35, .6, .15), (53, .36, .72, -.38, .75, .10), (64, .36, .72, -.38, .75, .10), (70, .50, .25, -.50, .35, .25), (73, .62, 0, -.62, .05, .35)]),
-               ('s', 78, 87, -.50, 21.75, -.35, .36), ('s', 92, 105, -.52, 31.10, -.12, .20), ('s', 105, 118, -.52, 32.10, -.12, 0), ('s', 124, 132, -.44, 30.95, -.25, .12)])
+               ('s', 78, 87, -.50, 21.75, -.35, .36), ('r', [(107, .50, .22, -.80, .6, .25), (113, .50, .16, -1.10, .7, .35), (118, .56, 0, -1.30, .35, .45)]), ('s', 118, 133, -.56, 41.4, -.45, 0), ('s', 151, 160, -.44, 42.3, -.25, .14)])
 
 
 def feet():
@@ -174,12 +180,12 @@ def main():
         row = [x, z, yaw, dx * c - dz * s, h.y - 3.08, dx * s + dz * c, *(Euler((0, -yaw, 0)).to_matrix() @ hipR).to_euler('ZYX')]
         for b in bake.GB[1:]: row += [*r[b]]
         rows.append([float(v) for v in row])
-    w = len(rows[0]); Q = np.round(np.array(rows) * np.array([1000] * 3 + [4000] * (w - 3))).astype(int); assert abs(Q).max() < 32768
+    w = len(rows[0]); Q = np.round(np.array(rows) * np.array([700] * 3 + [4000] * (w - 3))).astype(int); assert abs(Q).max() < 32768
     v = np.diff(Q, axis=0, prepend=0).T.ravel() & 65535; raw = bytes((v & 255).astype(np.uint8)) + bytes((v >> 8).astype(np.uint8)); z = zlib.compressobj(9, zlib.DEFLATED, -15); b = base64.b64encode(z.compress(raw) + z.flush()).decode()
     o = '''// ---------- Gladion's great blow (generated by tools/motion-blender/ult_blade.py from the Blender rig; do not edit) ----------
 // frame by frame (60 a second): x, z, turn, hips x y z, then the angles of hips, waist, chest, neck, head, right arm and leg, left arm and leg
 const WHD=(()=>{const n=%d,w=%d,z=SH_INFL(txU8("%s"),new Uint8Array(n*w*2)),h=n*w,f=new Float32Array(n*w);let i=0;
-  for(let c=0;c<w;c++)for(let k=0,v=0;k<n;k++,i++){v=(v+(z[i]|z[h+i]<<8))<<16>>16;f[k*w+c]=v/(c<3?1000:4000)}return{n,w,f}})();
+  for(let c=0;c<w;c++)for(let k=0,v=0;k<n;k++,i++){v=(v+(z[i]|z[h+i]<<8))<<16>>16;f[k*w+c]=v/(c<3?700:4000)}return{n,w,f}})();
 ''' % (N, w, b)
     open(os.path.join(HERE, '..', '..', 'src', '08i3-ult-data.js'), 'w').write(o); print('wrote', len(o), 'rows', N, 'x', w)
 
