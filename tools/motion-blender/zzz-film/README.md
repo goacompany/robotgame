@@ -14,3 +14,8 @@ The files are not in this repository: put the BVH version (github.com/una-dinosa
 - `cam.py` camera, `f/film.py` film clock (stops on contact, slow motion), `f/setup.js` light, sparks, dust, blade bows, `f/ren.py` frames, `f/snd.py` sound.
 
 The paths inside are those of the work folder they were made in; set them before running.
+
+`limbs.py` runs last, before `solve`: ankles stay within what an ankle can do (the heel comes up, the knee follows the foot), no raised
+upper arm far behind the chest, wrists lag behind the forearm, Force's hands open when he is hit or lies down. Each row has 8 more values
+after the 51: right hand xyz + open, left hand xyz + open. `armchk.py` lists arms no shoulder could hold, `chk.sh [step]` the lowest points
+and the crossings between the two, `chk2.sh` also those inside each robot against the last version (`cmp.py`).

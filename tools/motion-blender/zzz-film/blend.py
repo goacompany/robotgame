@@ -16,6 +16,7 @@ for k,o in OB.items():
         o.location=(r[0]*K,0,r[1]*K);o.rotation_euler=(0,r[2],0);o.keyframe_insert('location',frame=f);o.keyframe_insert('rotation_euler',frame=f)
         P['hips'].location=[v*K for v in r[3:6]];P['hips'].keyframe_insert('location',frame=f)
         for i,n in enumerate(ALL):b=P[n];b.rotation_euler=rig.basis_euler(n,r[6+3*i:9+3*i]);b.keyframe_insert('rotation_euler',frame=f)
+        for n,i in(('handR',51),('handL',55)):b=P[n];b.rotation_euler=rig.basis_euler(n,r[i:i+3]);b.keyframe_insert('rotation_euler',frame=f);b['open']=float(r[i+3]);b.keyframe_insert('["open"]',frame=f)
 print('keys set %.1fs'%(time.time()-t0));bpy.ops.wm.save_as_mainfile(filepath=blend,compress=True)
 R={'A':[],'E':[]};pv={};worst=0
 for f in range(len(d['A'])):
@@ -27,5 +28,7 @@ for f in range(len(d['A'])):
         for n in ALL:row+=list(a[n])
         for i,n in enumerate(ALL):
             q=Euler(src_[6+3*i:9+3*i],'ZYX').to_quaternion().rotation_difference(a[n].to_quaternion()).angle;worst=max(worst,min(q,2*math.pi-q))
+        b2,_=rig.read_game(o,['elR','elL','handR','handL'],{**{n:a[n] for n in('elR','elL')},**{n:Euler(src_[i:i+3],'ZYX') for n,i in(('handR',51),('handL',55))}})
+        for n,i in(('handR',51),('handL',55)):row+=[*b2[n],src_[i+3]];q=Euler(src_[i:i+3],'ZYX').to_quaternion().rotation_difference(b2[n].to_quaternion()).angle;worst=max(worst,min(q,2*math.pi-q))
         R[k].append([round(float(v),4) for v in row])
 d['A'],d['E']=R['A'],R['E'];json.dump(d,open(out,'w'));print('read back, largest turn apart from the keys %.5f rad'%worst,'%.1fs'%(time.time()-t0))
