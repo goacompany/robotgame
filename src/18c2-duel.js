@@ -5,14 +5,20 @@
 // Only the end is for two: a Force that is weak enough (balExec) is cut through the waist, he is in the piece from then on (X.k 'last').
 // State 'atkG' with P.due on Gladion, 'held' with the same P.due on the Force that is cut. Times are frames of the data: X.ta his, X.te the Force's. X.o: where the
 // scene stands, X.f0: which way it runs, X.cE / X.cA: how far each stood from his mark when he came in
-// DUM: a first frame, h hit, v the frame that tells which way the other one is (else h), D how far off he is then (else as in the film), n from here the next one may come, e he lets go; d damage, k kind and r reaction of the one who is hit, w what strikes (1 / -1 blade, 2 / -2 foot)
+// DUM: a first frame, h hit, v the frame that tells which way the other one is (else h), D how far off he is then (else as in the film), f that way given outright (the dash runs past him in the film), n from here the next one may come, e he lets go; foe only with an enemy in front (nobody treads on the bare road), d damage, k kind and r reaction of the one who is hit, w what strikes (1 / -1 blade, 2 / -2 foot)
 const DUM=[
-  {a:36,h:57,n:69,e:80,d:60,k:'heavy',r:'side',w:1},{a:69,h:94,n:100,e:106,d:60,k:'heavy',r:'side',w:-1},{a:100,h:107,n:124,e:140,d:70,k:'heavy',r:'body',w:2},
+  {a:36,h:57,D:5,n:69,e:80,d:60,k:'heavy',r:'side',w:1},{a:69,h:94,n:100,e:106,d:60,k:'heavy',r:'side',w:-1},{a:100,h:107,n:124,e:140,d:70,k:'heavy',r:'body',w:2},
   {a:180,h:192,n:204,e:212,d:60,k:'heavy',r:'side',w:1},{a:204,h:219,n:228,e:234,d:60,k:'heavy',r:'side',w:1},{a:228,h:240,n:258,e:276,d:80,k:'heavy',r:'body',w:-2},
-  {a:604,h:620,n:632,e:640,d:60,k:'heavy',r:'side',w:2},{a:632,h:655,n:672,e:690,d:95,k:'heavy',r:'body',w:2},
-  {a:484,h:504,v:486,D:4.5,n:518,e:534,d:90,k:'heavy',r:'body',w:1},{a:766,h:782,up:.6,n:806,e:830,d:115,k:'down',r:'push',w:1}];
-const DUE={far:11,pull:5,rate:1.2,fin:7};
+  {a:604,h:620,D:4.7,n:632,e:640,d:60,k:'heavy',r:'side',w:2},{a:632,h:655,foe:1,n:672,e:690,d:95,k:'heavy',r:'body',w:2},
+  {a:484,h:504,v:486,D:4.5,n:518,e:534,d:90,k:'heavy',r:'body',w:1},{a:766,h:782,up:.6,D:4.5,f:0,n:806,e:830,d:115,k:'down',r:'push',w:1}];
+// go / push: how far every stroke takes him forward, in the open and with a Force before him (who is driven back); units of his size
+const DUE={far:11,pull:5,rate:1.2,fin:7,go:4,push:1.6};
 const _duQ=new Q4(),_duR=new Q4(),_duE=new THREE.Euler(),_duM=new THREE.Matrix4(),_duN=new THREE.Matrix4(),_duI=new THREE.Matrix4(),_duA=new V3(),_duB=new V3(),_duC=new V3(),_duU=new Q4();
+// two corrections to his own pose: he does not nod so deep that the chin goes into the neck blades, and where the right shoulder turned into the back armour it goes the short way past
+{const A=DUEL.A,W=DUEL.w,q=new Q4(),a=new Q4(),b=new Q4(),e=new THREE.Euler(),R=(o,i)=>o.setFromEuler(e.set(A[i],A[i+1],A[i+2],'XYZ'));
+  for(let f=0;f<DUEL.n;f++)for(const[c,m]of[[15,.06],[18,.1]]){const i=f*W+c;if(A[i]>m)A[i]=m+(A[i]-m)*.1}
+  for(let f=0;f<DUEL.n;f++)for(const c of[24,39]){const i=f*W+c;if(A[i]<-1.56)A[i]=-1.56+(A[i]+1.56)*.1}/* the elbows fold no further than the forearm armour lets them */
+  for(const[f,g]of[[211,222],[614,636]]){R(a,f*W+21);R(b,g*W+21);for(let k=f+1;k<g;k++){const u=(k-f)/(g-f);e.setFromQuaternion(q.copy(a).slerp(b,u*u*(3-2*u)),'XYZ');const i=k*W+21;A[i]=e.x;A[i+1]=e.y;A[i+2]=e.z}}}
 // a point of the scene in the world: x to Gladion's right, z ahead of him (units of his size)
 function dueW(X,x,y,z,o){const c=Math.cos(X.f0),n=Math.sin(X.f0),s=X.s;return(o||new V3()).set(X.o.x+(x*c+z*n)*s,X.o.y+y*s,X.o.z+(z*c-x*n)*s)}
 const dueAt=(R,t,j)=>{const q=clamp(t,0,DUEL.n-1),i=Math.min(DUEL.n-2,q|0),a=R[i*DUEL.w+j];return a+(R[(i+1)*DUEL.w+j]-a)*(q-i)};
@@ -35,12 +41,12 @@ function dueTry(F){if(!dueAble(F))return false;if(dueFin(F))return true;const P=
 const dueAim=F=>{const i=F.inp;return i.mag>.3?Math.atan2(i.x,i.z):F.P.face};
 function dueFind(F){const P=F.P,s=F.H.HSC,a=dueAim(F);let T=null,bs=1e9;if(G.free)return null;for(const E of opponentsOf(F)){const e=E.P;if(e.hp<=0||E.wreck||E.split||!E.H.root.visible||Math.abs(e.pos.y-P.pos.y)>3*s)continue;
     const x=e.pos.x-P.pos.x,z=e.pos.z-P.pos.z,d=Math.hypot(x,z)/s,c=Math.abs(angD(a,Math.atan2(x,z)));if(d>DUE.far||F.inp.mag>.3&&c>1.3&&d>4)continue;const q=d+c*2.5+(e.state==='down'||e.state==='getup'?5:0);if(q<bs){bs=q;T=E}}return T}
-function dueStroke(F,n){const P=F.P,M=DUM[n],s=F.H.HSC,T=dueFind(F),at=(R,t)=>[dueAt(R,t,0),dueAt(R,t,1)],a=at(DUEL.A,M.a),h=at(DUEL.A,M.h),e=at(DUEL.E,M.v||M.h),v=at(DUEL.A,M.v||M.h),ex=e[0]-v[0],ez=e[1]-v[1],D=M.D||clamp(Math.hypot(ex,ez),3.6,4.7);
+function dueStroke(F,n){const P=F.P,s=F.H.HSC,T=dueFind(F);n%=DUM.length;if(DUM[n].foe&&!(T&&Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)<8*s))n=(n+1)%DUM.length;const M=DUM[n],at=(R,t)=>[dueAt(R,t,0),dueAt(R,t,1)],a=at(DUEL.A,M.a),h=at(DUEL.A,M.h),e=at(DUEL.E,M.v||M.h),v=at(DUEL.A,M.v||M.h),ex=M.f===0?0:e[0]-v[0],ez=M.f===0?1:e[1]-v[1],D=M.D||clamp(Math.hypot(ex,ez),3.6,4.7);
   let dir=dueAim(F),mx=0,mz=0;if(T){const x=T.P.pos.x-P.pos.x,z=T.P.pos.z-P.pos.z;if(Math.hypot(x,z)>.3*s)dir=Math.atan2(x,z)}
   const X={k:'solo',A:F,T,M,n,s,f0:dir-Math.atan2(ex,ez),fa:Math.atan2(ex,ez),o:new V3(0,P.gy??P.pos.y,0),ta:M.a,te:M.a,j:0,ev:new Set(),q:false,hit:false};
-  const c=Math.cos(X.f0),w=Math.sin(X.f0),go=[((h[0]-a[0])*c+(h[1]-a[1])*w)*s,((h[1]-a[1])*c-(h[0]-a[0])*w)*s];
-  // the way still missing (or too much) to where the blade meets him
-  if(T){mx=T.P.pos.x-Math.sin(dir)*D*s-P.pos.x-go[0];mz=T.P.pos.z-Math.cos(dir)*D*s-P.pos.z-go[1];const l=Math.hypot(mx,mz),m=Math.min(DUE.pull,.38*(M.h-2-M.a))*s;if(l>m){mx*=m/l;mz*=m/l}}
+  // always forward: what the film lacks to the place where the blade meets him, or to a good step ahead where nobody stands. Spread from the first frame to X.w
+  X.w=T?M.h-2:Math.min(M.n,M.h+6);X.D=D;const g=T?h:at(DUEL.A,X.w),c=Math.cos(X.f0),w=Math.sin(X.f0),gx=((g[0]-a[0])*c+(g[1]-a[1])*w)*s,gz=((g[1]-a[1])*c-(g[0]-a[0])*w)*s,dx=Math.sin(dir),dz=Math.cos(dir),f=gx*dx+gz*dz;
+  const W=T?Math.max(DUE.push*s,Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)-D*s):Math.max(DUE.go*s,f);mx=dx*W-gx;mz=dz*W-gz;{const l=Math.hypot(mx,mz),m=Math.min(DUE.pull,.38*(X.w-M.a))*s;if(l>m){mx*=m/l;mz*=m/l}}
   X.m=[mx,mz];P.state='atkG';P.st=0;P.due=X;P.queued=false;P.hitDone=false;P.step=n;P.pin=P.grab=P.act=P.hold=null;P.vel.set(0,0,0);P.kb=0;if(!P.blade)bladeSfx(1);P.blade=true;P.gun=P.can=false;P.bladeT=3.2;P.ms=1;P.duN=n+1;dueSnap(F);dueSnd('wh')}
 // whom the blade meets
 function dueHits(X){const F=X.A,P=F.P,M=X.M,s=X.s,J=dueBn,f=new V3(Math.sin(X.f0+X.fa),0,Math.cos(X.f0+X.fa));let any=false;for(const T of opponentsOf(F)){const t=T.P;if(t.hp<=0||T.split||!T.H.root.visible||t.mode==='car'&&t.K<.1&&M.h===504)continue;const x=t.pos.x-P.pos.x,z=t.pos.z-P.pos.z,d=Math.hypot(x,z),c=d>.1?(x*f.x+z*f.z)/d:1;
@@ -50,7 +56,10 @@ function dueHits(X){const F=X.A,P=F.P,M=X.M,s=X.s,J=dueBn,f=new V3(Math.sin(X.f0
   if(M.h===655){const p=J(F,'ft',1);dueDust(X,p,5,12,8);shake=Math.max(shake,.5);try{sfx.slam()}catch(e){}}return any}
 function dueFree1(F,dt){const P=F.P,X=P.due,M=X.M,i=F.inp,t0=X.ta,t1=Math.min(M.e,t0+DUE.rate*60*dt);P.vel.set(0,0,0);P.bladeT=3.2;P.blade=true;P.duT=time;X.j+=dt;
   if(X.j>.06&&(i.a||CB.mov&&t0>=M.h&&Math.random()<dt*9))X.q=true;
-  const x=dueAt(DUEL.A,t1,0)-dueAt(DUEL.A,t0,0),z=dueAt(DUEL.A,t1,1)-dueAt(DUEL.A,t0,1),c=Math.cos(X.f0),n=Math.sin(X.f0),k=ss(M.a,M.h-2,t1)-ss(M.a,M.h-2,t0);P.pos.x+=(x*c+z*n)*X.s+X.m[0]*k;P.pos.z+=(z*c-x*n)*X.s+X.m[1]*k;
+  const x=dueAt(DUEL.A,t1,0)-dueAt(DUEL.A,t0,0),z=dueAt(DUEL.A,t1,1)-dueAt(DUEL.A,t0,1),c=Math.cos(X.f0),n=Math.sin(X.f0),k=ss(M.a,X.w,t1)-ss(M.a,X.w,t0);r=X.T&&X.hit&&M.f===0?.35*X.s:X.s;/* the dash ends at the one it has cut, not under him */P.pos.x+=(x*c+z*n)*r+X.m[0]*k;P.pos.z+=(z*c-x*n)*r+X.m[1]*k;
+  // he goes away meanwhile: after him
+  if(X.T&&!X.hit&&X.T.P.hp>0){const t=X.T.P.pos,u=t.x-P.pos.x,v=t.z-P.pos.z,d=Math.hypot(u,v),w=1-ss(M.a,X.w,t1),gx=dueAt(DUEL.A,M.h,0)-dueAt(DUEL.A,t1,0),gz=dueAt(DUEL.A,M.h,1)-dueAt(DUEL.A,t1,1),go=d>.1?(((gx*c+gz*n)*X.s+X.m[0]*w)*u+((gz*c-gx*n)*X.s+X.m[1]*w)*v)/d:0,e=d-X.D*X.s-go;
+    if(e>0&&d<DUE.far*X.s){const q=Math.min(e/Math.max(1,(M.h-t1)/(t1-t0||1)),.3*X.s*(t1-t0))/d;P.pos.x+=u*q;P.pos.z+=v*q}}
   const a=X.f0+dueAt(DUEL.A,t1,2);P.face=F.duT<.15?lerpAng(F.duH[3],a,ss(0,.15,F.duT)):a;X.ta=X.te=t1;P.st=t1/60;X.o.y=P.gy??P.pos.y;
   for(const q of DUEL.stepA){const t=q[0]*60;if(t0<t&&t1>=t){fxDust(P.pos.x,X.o.y+.05,P.pos.z,q[3]?3:1.9,q[3]?.85:.5);if(q[3])shake=Math.max(shake,.2);sfx.step(!!q[3])}}
   if(!X.hit&&t1>=M.h){X.hit=true;dueHits(X);if(P.due!==X)return}
@@ -116,7 +125,7 @@ function dueHeld(F,dt){const P=F.P,X=P.due,f=dt*60,t0=X.te;P.vel.set(0,0,0);P.vy
   if(X.te>=782&&X.te<=787&&Math.random()<54*dt)dueSpk(X,dueBn(F,'hips',0,0,.25,.3),Math.random()-.5,.3,1,8,11);
   duePut(F,X);P.gy=P.pos.y;P.airTop=P.pos.y}
 // how far apart the two stay while he strikes
-const dueGap=(A,B)=>dueSolo(A.P)&&B.P.state!=='down'&&B.P.mode==='robot'?3.6*A.H.HSC:0;
+const dueGap=(A,B)=>{const X=A.P.due;return dueSolo(A.P)&&B.P.state!=='down'&&B.P.mode==='robot'?(X.T===B?lerp(3.6,X.D-.1,ss(X.M.a,X.M.h,X.ta)):3.6)*A.H.HSC:0};
 // after the body is posed: once he is cut, everything from the waist up goes its own way. Armour plates hang on the root, so they are taken along one by one
 function dueAfter(F){const X=F.P.due,H=F.H,w=H.bn.waist;if(F===X.A||!X.fatal)return;if(X.te<DUEL.ts){(X.W0||(X.W0=new THREE.Matrix4())).copy(w.matrixWorld);return}if(!X.W0)X.W0=w.matrixWorld.clone();
   const tr=DUEL.tr,q=Math.min(DUEL.m-1,X.te-DUEL.ts),i=Math.min(DUEL.m-2,q|0),u=q-i,a=i*7,b=a+7,v=j=>tr[a+j]+(tr[b+j]-tr[a+j])*u,d=dueD(X,v(0),v(1),v(2)),s=X.s;

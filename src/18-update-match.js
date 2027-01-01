@@ -237,7 +237,7 @@ function robotsApart(){
   for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
     const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr||A.P.held||B.P.held||A.P.emb||B.P.emb||A.P.rid===B||B.P.rid===A||A.P.due&&(A.P.due===B.P.due||A.P.due.A===B)||B.P.due&&B.P.due.A===A||stompOn(A,B))continue;
     const a=A.P,b=B.P,dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=Math.max((a.mode==='car'?1.6:1.05)*A.H.HSC+(b.mode==='car'?1.6:1.05)*B.H.HSC,sgap(A,B),actGap(A,B),actGap(B,A),dueGap(A,B));
-    if(d<m&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const nx=dx/d,nz=dz/d,ma=massOf(A),mb=massOf(B),o=m-d;let ia=mb/(ma+mb),ib=ma/(ma+mb);if(actGap(A,B)>=m){ia=0;ib=1}else if(actGap(B,A)>=m){ia=1;ib=0}
+    if(d<m&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const nx=dx/d,nz=dz/d,ma=massOf(A),mb=massOf(B),o=m-d;let ia=mb/(ma+mb),ib=ma/(ma+mb);if(actGap(A,B)>=m){ia=0;ib=1}else if(actGap(B,A)>=m){ia=1;ib=0}else if(!B.H.MIX&&dueGap(A,B)>=m){ia=.15;ib=.85}/* he drives him back */
       a.pos.x-=nx*o*ia;a.pos.z-=nz*o*ia;b.pos.x+=nx*o*ib;b.pos.z+=nz*o*ib;
       const vn=(b.vel.x-a.vel.x)*nx+(b.vel.z-a.vel.z)*nz;if(vn<-5&&Math.random()<.6){const s2=A.H.HSC;sparks2(a.pos.x+nx*d/2,a.pos.y+2.4*s2,a.pos.z+nz*d/2,-nz,.3,nx,Math.min(30,-vn*1.5|0),6,1)}if(vn<0){const j=-(1+.2)*vn/(1/ma+1/mb);
         a.vel.x-=nx*j/ma;a.vel.z-=nz*j/ma;b.vel.x+=nx*j/mb;b.vel.z+=nz*j/mb;

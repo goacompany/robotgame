@@ -709,6 +709,8 @@ const RSC=VR&&VR.rs||1;
 // robot body pieces that grow out of their joint while the car opens (REVEAL curves, measured offline so nothing pokes through the shell)
 const REV=(()=>{const PB=new Set(POSB),skip=new Set(),walk=(x,d)=>{if(!x||d>2)return;if(x.isObject3D){skip.add(x);return}if(typeof x==='object')for(const y of Object.values(x))walk(y,d+1)};walk(CN,0);walk(BL,0);
   const key=new Map();for(const k of['hips','waist','chest','neck','head'])key.set(bn[k],k);for(const s of[1,-1])for(const k of['sh','el','hand','th','kn','ft'])key.set(bn[k][s],k+s);
-  const L=[];for(const b of POSB)for(const c of b.children)if(!PB.has(c)&&!skip.has(c))L.push({o:c,k:key.get(b),b0:null,cur:1});return L})();
+  const L=[];for(const b of POSB)for(const c of b.children)if(!PB.has(c)&&!skip.has(c))L.push({o:c,k:key.get(b),b0:null,cur:1});
+  for(const g of root.userData.rob||[])if(!g.userData.s0)g.userData.s0=g.scale.clone();/* their full size, noted before the closed car shrinks them: taken later (21b) it was the shrunken one, and the back armour and the wheel arms stayed hidden inside the chest */
+  return L})();
 return{REV,RSC,WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
 
