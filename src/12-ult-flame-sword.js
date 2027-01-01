@@ -46,7 +46,7 @@ function swordOf(F){if(!F.SW){const g=buildSword();scene.add(g);const pil=new TH
     pil.visible=ring.visible=false;scene.add(pil);scene.add(ring);F.SW={g,pil,ring,held:false,E:-1.5}}return F.SW}
 // a tongue of flame (vy: how fast it rises; 0: a flash that stays where it is)
 function fireFx(x,y,z,sz,vy=3){if(vy<=0){fxHit(x,y,z,sz*.8);return}fxAdd('lick',x,y+sz*.2,z,sz*.5,fxR(.42,.75),{v:[fxR(-.6,.6),vy*.45+fxR(0,.9),fxR(-.6,.6)]})}
-function updFireFx(dt){updFWaves(dt)}
+function updFireFx(dt){updFWaves(dt);bfTick(dt);bfBurnTick(dt)}
 // ---- flame waves: continuous shader flames on ribbon meshes (no round particle blobs, no gaps between frames) ----
 const FW_VS=`#include <common>
 #include <logdepthbuf_pars_vertex>

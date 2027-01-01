@@ -148,18 +148,21 @@ def sword():# one broad blade, slanted point, guard and grip; the shape of Gladi
     part([(-2.3,-2.35),(2.3,-2.35),(2.6,-1.1),(1.2,-1.45),(-1.2,-1.45),(-2.6,-1.1)],-.6,1.2,LT,.15);part(box(-.55,-5,.55,-2.3),-.42,.85,.05,.1)
     for y in(-4.55,-3.85,-3.15):part(box(-.62,y,.62,y+.3),-.5,1,.3,.05,.06)
     part([(-.85,-5.9),(.85,-5.9),(.95,-4.95),(-.95,-4.95)],-.55,1.1,LT,.2);look('sword',(0,.5,0),(.3,-.2,1),12.2,40)
-def whirl():# Gladion's great blow: two curved blades chasing each other round his sword
+def whirl():# Gladion's great blow: his blade on fire, three long tongues of flame swept back off it
     reset()
-    for h in(0,180):
-        P=[];n=26;A=lambda r,a:(r*math.cos(math.radians(a+h)),r*math.sin(math.radians(a+h)))
-        for i in range(n+1):u=i/n;P.append(A(5.3,-8+u*150))
-        for i in range(n,-1,-1):u=i/n;P.append(A(5.3-2.5*min(1,(1-u)*1.35)**.75-.02,-8+u*150*(.97)))
-        part(P,-.45,.9,LT,.03,.3)
-        Q=[A(4.35,8+i/12*62) for i in range(13)]+[A(4.35-.42*(1-i/12)-.06,8+i/12*62) for i in range(12,-1,-1)];part(Q,.42,.2,DK,.02,.03)
-    R=lambda L:[((x*.8-y*.6)*.62,(x*.6+y*.8)*.62) for x,y in L]# his sword in the middle, aslant
-    part(R([(-1.0,-1.7),(1.0,-1.7),(1.0,3.3),(-1.0,5.4)]),-.3,.6,LT,.02,.16);part(R([(-.25,-1.2),(.2,-1.2),(.2,3.2),(-.25,3.8)]),.28,.12,DK,.02,.02)
-    part(R([(-2.1,-2.6),(2.1,-2.6),(2.3,-1.5),(-2.3,-1.5)]),-.5,1.0,LT,.1);part(R(box(-.5,-5.2,.5,-2.6)),-.35,.7,.3,.08,.08)
-    look('i_whirl',(0,0,0),(-.22,-.3,1),12.2)
+    part([(-.95,-2.4),(.95,-2.4),(.95,3.6),(-.95,6.0)],-.35,.7,LT,.02,.18);part([(-.25,-1.9),(.2,-1.9),(.2,3.5),(-.25,4.1)],.32,.14,DK,.02,.02)
+    part([(-2.2,-3.3),(2.2,-3.3),(2.5,-2.2),(-2.5,-2.2)],-.55,1.1,LT,.1);part(box(-.55,-5.9,.55,-3.3),-.4,.8,.3,.08,.08)
+    def tongue(P,W,z):# a flame along a bent line, fat below and drawn out to a point
+        n=18;B=[];C=[]
+        for k in range(n+1):
+            u=k/n;x,y=[sum(c*p[a] for c,p in zip(((1-u)**3,3*u*(1-u)**2,3*u*u*(1-u),u**3),P)) for a in(0,1)]
+            v=min(1,u+.01);x2,y2=[sum(c*p[a] for c,p in zip(((1-v)**3,3*v*(1-v)**2,3*v*v*(1-v),v**3),P)) for a in(0,1)];dx,dy=(x2-x,y2-y) if u<1 else (0,1);l=math.hypot(dx,dy) or 1
+            w=W*(.35+1.5*u)*(1-u)**.8 if u<1 else .01;B.append((x-dy/l*w,y+dx/l*w));C.append((x+dy/l*w,y-dx/l*w))
+        part(C+B[::-1],z,.7,LT,.02,.2)
+    for m in(1,-1):
+        f=lambda *P:[(m*x,y) for x,y in P]
+        tongue(f((1.5,-1.9),(4.6,-1.2),(3.6,1.6),(5.0,4.2)),1.5,-.5);tongue(f((1.45,.6),(2.9,1.6),(1.9,3.6),(2.9,6.2)),1.05,-.35)
+    look('i_whirl',(0,.15,0),(-.2,-.28,1),13.2,38)
 def rifle():# the mass-production units: a stubby two-barrel gun, all boxes
     reset();part([(-4.9,-.6),(1.6,-.6),(1.6,1.9),(-3.0,1.9),(-3.3,1.45),(-4.9,1.45)],-.7,1.4,LT,.15,.16)
     for y in(.85,-.35):part(box(1.5,y,5.4,y+.85),-.42,.85,LT,.12,.14);part(box(4.55,y-.12,5.1,y+.97),-.55,1.1,.12,.08,.08)

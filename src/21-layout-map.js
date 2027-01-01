@@ -106,7 +106,7 @@ document.querySelectorAll('#mSet [data-q]').forEach(b=>b.addEventListener('click
 $('resetSet').addEventListener('click',()=>{Object.assign(SET,SET_DEF);syncSet();applyVol();applyGfx();saveSet()});
 syncSet();applyGfx();
 
-const RINFO={speed:{car:'스포츠카',a1:'쌍검 베기 (검은 늘 꺼내져 있음) · 뛰면 내려찍기',a2N:'궁극기',a2:'강하게 회전하며 둘레의 적을 모두 베고 내려찍기',ultN:'대시',ult:'미는 방향으로 빠르게 뛰어나감 · 공격 도중에도 가능'},
+const RINFO={speed:{car:'스포츠카',a1:'쌍검 베기 (검은 늘 꺼내져 있음) · 뛰면 내려찍기',a2N:'궁극기',a2:'두 칼에 불을 붙여 빠르게 연속으로 베고, 회전하며 벤 뒤 뛰어올라 폭발과 함께 내려찍기',ultN:'대시',ult:'미는 방향으로 빠르게 뛰어나감 · 공격 도중에도 가능'},
   g:{car:'자동차',a1:'3연타 (어깨 실은 스트레이트·몸통 훅·양손 내려찍기) · 뛰면 날아차기 · 캐논을 꺼냈을 때는 사격',a2:'캐논 꺼내기 / 넣기'},
   mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ultN:'대포',ult:'등 캐논 콘크리트 발사 · 게이지 없이 언제든, 버튼을 다시 누르면 이어서 발사 (맞으면 3초 굳음, 풀린 뒤 4초 동안은 다시 굳지 않음)'}};
 let PREV=null;

@@ -32,8 +32,8 @@ function actMove(F,dt){const P=F.P,X=P.act,A=X.A,u=P.st,f=fwd(F);if(P.bnc>time){
   if(u-dt<A.r&&u>=A.r)actUp(F,X);
   const g=actGo(X,Math.max(0,u-dt),u);if(u<=A.a)X.D-=g;X.go+=g;const v=dt>0?g/dt:0;P.vel.x=f.x*v;P.vel.z=f.z*v}
 // too near for the reach of this blow: while it is drawn back the other one is driven off to where it lands (only he gives way, the feet of the one who strikes stand)
-// the great blow: whoever stands close is kept so far off that the blades reach him and the fists do not
-const whlGap=(A,B)=>{const P=A.P;return P.state==='atkW'&&P.st>.02&&P.st<1.95&&B.P.mode==='robot'&&B.P.state!=='down'?Math.min((3.15+.3*ss(1.2,1.4,P.st))*A.H.HSC+.95*B.H.HSC,Math.hypot(P.pos.x-B.P.pos.x,P.pos.z-B.P.pos.z)+.06*A.H.HSC):0};
+// the great blow: whoever stands close is kept so far off that the blades reach him and the fists do not; farther while he goes round
+const whlGap=(A,B)=>{const P=A.P,a=P.whA;return P.state==='atkW'&&a>2&&a<140&&B.P.mode==='robot'&&B.P.state!=='down'?Math.min((3.75+.2*ss(70,78,a))*A.H.HSC+.95*B.H.HSC,Math.hypot(P.pos.x-B.P.pos.x,P.pos.z-B.P.pos.z)+.1*A.H.HSC):0};
 const actGap=(A,B)=>{const X=actX(A);if(!X||X.v||X.T!==B||A.P.st>X.A.a||A.P.st<.06||B.P.mode!=='robot'||B.P.wasAir||/^(down|getup)$/.test(B.P.state))return 0;return Math.min(X.g*.94,Math.hypot(A.P.pos.x-B.P.pos.x,A.P.pos.z-B.P.pos.z)+.11*A.H.HSC)};
 // from here on the stick has him again
 const actCut=(F,u)=>{const X=actX(F);return!!X&&u>=X.A.c&&F.isPlayer&&F.inp.mag>.3};

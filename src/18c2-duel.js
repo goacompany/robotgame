@@ -107,11 +107,11 @@ const dueFxG=(()=>{const N=22,B=[1,-1].map(q=>{const g=new THREE.BufferGeometry(
   return{B,N}})();
 // every picture (19, with Gladion's pose)
 function dueShow(dt){const u=dueFxG;
-  const F=FIGHTERS[0],wh=F&&F.P.state==='atkW'&&F.P.mode==='robot',X=F&&(F.P.due||wh&&{A:F}),s=F?F.H.HSC:1,hl=wh?clamp(Math.round((F.P.st<1.7?.13:.07)/Math.max(dt,.001)),3,12):6/* the great blow: a longer bow */;for(const r of u.B){const h=r.h;if(!X||F!==X.A){if(h.length){h.length=0;r.m.visible=false}continue}if(dt<1e-5)continue;
+  const F=FIGHTERS[0],X=F&&F.P.due,s=F?F.H.HSC:1,hl=6;for(const r of u.B){const h=r.h;if(!X||F!==X.A){if(h.length){h.length=0;r.m.visible=false}continue}if(dt<1e-5)continue;
     const a=dueBl(X,r.q,1.75),b=dueBl(X,r.q,2.42),l=h[0],v=l?b.distanceTo(l.b)/dt/s:0;h.unshift({a,b,v:v>140?0:clamp((v-24)/40,0,1)});while(h.length>hl)h.pop();const n=h.length;if(n<3){r.m.visible=false;continue}
     const P=r.m.geometry.attributes.position,C=r.m.geometry.attributes.color;let top=0;for(const q of h)top=Math.max(top,q.v);r.m.visible=top>.02;if(top<=.02)continue;
     for(let i=0;i<u.N;i++){const x=i/(u.N-1)*(n-1),k=Math.min(n-2,x|0),w=x-k,e=(h[k].v*(1-w)+h[k+1].v*w)*Math.pow(1-i/(u.N-1),1.3);let j=0;for(const f of['a','b']){const p0=h[Math.max(0,k-1)][f],p1=h[k][f],p2=h[k+1][f],p3=h[Math.min(n-1,k+2)][f],c=z=>.5*(2*p1[z]+(p2[z]-p0[z])*w+(2*p0[z]-5*p1[z]+4*p2[z]-p3[z])*w*w+(3*p1[z]-p0[z]-3*p2[z]+p3[z])*w*w*w);P.setXYZ(i*2+j,c('x'),c('y'),c('z'));j++}
-      C.setXYZ(i*2,0,0,0);C.setXYZ(i*2+1,(wh?.36:.24)*e,(wh?.4:.27)*e,(wh?.47:.32)*e)}P.needsUpdate=C.needsUpdate=true}}
+      C.setXYZ(i*2,0,0,0);C.setXYZ(i*2+1,.24*e,.27*e,.32*e)}P.needsUpdate=C.needsUpdate=true}}
 // ---- the cut through the waist ----
 const DUV=(()=>{const V=[],on=(f,g)=>V.push([f,g]),J=dueBn;
   on(774,()=>dueSnd('wh'));on(782,X=>{const p=J(X.T,'hips',0,0,.25,.4);dueHit(X,p,.5,.35,1,200,'cut',190,.1,.7)});on(DUEL.ts,X=>dueKill(X));

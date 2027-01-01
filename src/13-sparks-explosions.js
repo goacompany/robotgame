@@ -21,7 +21,7 @@ let exLight=null;const _exV=new V3();
 function exSprite(x,y,z,vx,vy,vz,sz,life,smoke){return smoke?fxSmoke(x,y,z,sz*.95,life*1.25,{v:[vx,vy,vz]}):fxAdd('boom',x,y,z,sz*.75,life*2.2,{v:[vx,vy,vz]})}
 function updExplo(dt){fxTick(dt);stnTick(dt)}
 // warm-up (runs once at load): adding a light or first using an effect material later would compile shaders mid-fight and freeze a frame
-function fxWarmup(){try{if(!exLight){exLight=new THREE.PointLight(0xffa040,0,60,2);exLight.position.set(0,-500,0);scene.add(exLight)}fxInit();stnInit();fxStones(camera.position.x,camera.position.y,camera.position.z,1,0,.01);stnTick(.001);
+function fxWarmup(){try{if(!exLight){exLight=new THREE.PointLight(0xffa040,0,60,2);exLight.position.set(0,-500,0);scene.add(exLight)}fxInit();bfInit();stnInit();fxStones(camera.position.x,camera.position.y,camera.position.z,1,0,.01);stnTick(.001);
   const c=camera.position,f=new V3();camera.getWorldDirection(f);const x=c.x+f.x*6,y=c.y+f.y*6,z=c.z+f.z*6;
   for(const b in FXK)fxAdd(b,x,y,z,.01,9);fxSpark(x,y,z,0,0,0,9,.001,{g:0,gy:-1e4});fxTick(.001);fxDraw();chipInit()}catch(e){}}
 // every shader variant the fight can need (dented = vertex colours, cut in half = clipping plane, both) on tiny hidden boxes: compiled in the
@@ -35,7 +35,7 @@ function*fxVariants(tmp){try{renderer.localClippingEnabled=true;const geo=new TH
       for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl,pl];c.side=THREE.DoubleSide;add(redetail(c))}yield}
     // and the same for parts that are drawn in groups (20d)
     for(const B of RB.F.values())if(!B.half)for(const P of B.P)for(const m of[P.m,P.dm]){if(!m||seen.has(P.stub.id+m.uuid))continue;seen.add(P.stub.id+m.uuid);const c=m.clone();c.clippingPlanes=[pl,pl];c.side=THREE.DoubleSide;const o=rbProxy(B,rbMat(redetail(c)),P.stub,false);RB.G.remove(o);o.visible=true;o.frustumCulled=false;tmp.add(o);yield}
-    for(const k of['body','limb']){const o=new THREE.Mesh(stdGeo(k),stumpMat());o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}bitInit();for(const B of BITS)B.o.visible=true;/* torn joints and machine parts (14a) */
+    for(const k of['body','limb']){const o=new THREE.Mesh(stdGeo(k),stumpMat());o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}bitInit();for(const B of BITS)B.o.visible=true;/* torn joints and machine parts (14a) */for(const S of BF.S.slice(0,1)){const o=new THREE.Mesh(S.o.geometry,S.o.material);o.frustumCulled=false;tmp.add(o)}/* fire on the blades (12d) */
     }catch(e){console.warn('fx',e)}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
   fxBlast(x,y,z,6.3*sc);fxThreads(x,y,z,7,13);
