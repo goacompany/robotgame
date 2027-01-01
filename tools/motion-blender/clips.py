@@ -756,12 +756,16 @@ def misc(hv, ty, k=1.0):
         (.09, P(ca, wide, hp=(0, -.16, .05), waist=(-.05, 0, 0), chest=(-.1 if hv else -.13, 0, 0), neck=(-.12, 0, 0), head=(-.16, 0, 0)), 'O'),
         (.34, P(ca, wide, hp=(0, -.2, .04), waist=(-.04, 0, 0), chest=(-.08 if hv else -.11, 0, 0), neck=(-.1, 0, 0), head=(-.12, 0, 0)), 'B'),
         (.75, P(ca, hp=(0, -.12, 0), chest=(.04, 0, 0), fR=foot(.2, -.1, yaw=.2), fL=foot(.2, .1, yaw=.2), shR=(-.05, 0, .16), shL=(-.05, 0, .16), elR=-.15, elL=-.15), 'B')], hold=True, mirror=False, gaze=False, head=False)
-    # dash: lunge forward behind the lead shoulder
-    C['dash'] = clip(.45, [
-        (0, P(HS), 'I'),
-        (.08, P(arm('R', -1.3, .1, -1.7), arm('L', .4, -.3, -.5), chest=(.45, 0, 0), waist=(.2, 0, 0), hp=(0, -.25, .1), ikR=0, ikL=0,
-                thR=-1.0, knR=.9, ftR=-.1, thL=.5, knL=.6, ftL=.3), 'B'),
-        (.45, P(chest=(.4, 0, 0), thR=-.9, knR=.95, thL=.45, knL=.7), 'B')], hold=True, mirror=False)
+    # dash (V468, Gladion): one low bound, side R in front: off the rear leg, trunk down over the lead thigh, the lead leg reaches out and takes the ground, and he is in his run
+    def D_(t, hp, aR, aL, tR, tL, sp, e='B', **kw):
+        return (t, P(arm('R', *aR), arm('L', *aL), hp=hp, ikR=0, ikL=0, thR=(tR[0], 0, .03), knR=tR[1], ftR=tR[2], thL=(tL[0], 0, .03), knL=tL[1], ftL=tL[2],
+                     hips=(sp[0], 0, 0), waist=(sp[1], 0, 0), chest=(sp[2], 0, 0), **kw), e)
+    C['dash'] = clip(.4, [
+        D_(0, (0, -.46, .04), (-.35, .34, -1.1), (-.25, .34, -1.1), (-1.04, 1.20, .0), (.36, .30, .5), (.24, .14, .16), 'O'),
+        D_(.09, (0, -.28, .08), (.18, .36, -1.25), (-.75, .32, -1.45), (-1.50, 1.32, .05), (.46, .22, .6), (.32, .16, .18)),
+        D_(.22, (0, -.24, .06), (.10, .38, -1.2), (-.65, .34, -1.4), (-1.27, .58, -.1), (.30, .95, .5), (.32, .16, .18)),
+        D_(.32, (0, -.30, .05), (-.10, .36, -1.2), (-.40, .34, -1.3), (-.98, .90, .0), (-.08, 1.45, .3), (.28, .16, .16)),
+        D_(.4, (0, -.24, .04), (-.35, .32, -1.25), (-.10, .32, -1.25), (-.49, .65, .1), (-.60, 1.50, .15), (.24, .14, .14))], hold=True, lag={'el': .02})
     # win: fist up, settle into a proud stance
     C['win'] = clip(1.4, [
         (0, P(STAND), 'O'),

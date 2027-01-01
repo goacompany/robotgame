@@ -76,7 +76,7 @@ function dueFree1(F,dt){const P=F.P,X=P.due,M=X.M;if(X.bg&&ansMeet(F,X,dt))retur
   if(t1>=M.n&&X.q){if(!enUse(F,1.5)){X.q=false;return}if(!dueFin(F))dueStroke(F,X.n+1);return}
   if(t1>=M.e)dueOff(F,'move')}
 // before he does anything else (18): out of a stroke that has struck
-function dueOut(F){const P=F.P,X=P.due,i=F.inp;if(!X||X.k!=='solo')return;if(X.hit&&(i.j||i.t||i.s||i.b)||X.ta>=X.M.n&&!X.q&&i.mag>.2)dueOff(F,'move')}
+function dueOut(F){const P=F.P,X=P.due,i=F.inp;if(!X||X.k!=='solo')return;if(X.hit&&(i.j||i.t||i.b)||i.s&&F.P.bCd<=0||X.ta>=X.M.n&&!X.q&&i.mag>.2)dueOff(F,'move')}
 // the end of a weak one
 function dueFin(F){if(F!==FIGHTERS[0])return false;const P=F.P,s=F.H.HSC,T=dueFind(F);if(!T||G.state!=='fight'||CB.on&&CB.tr||!dueWeak(T)||!dueFoeOk(T,P.pos.y))return false;const d=Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)/s;if(d>DUE.fin||d<.6)return false;
   let f0=762,bd=1e9;for(let q=762;q<=770;q++){const e=Math.abs(Math.hypot(dueAt(DUEL.A,q,0)-dueAt(DUEL.E,q,0),dueAt(DUEL.A,q,1)-dueAt(DUEL.E,q,1))-d);if(e<bd-.02){bd=e;f0=q}}

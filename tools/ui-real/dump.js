@@ -13,7 +13,7 @@ const wait=q=>p.waitForFunction(q=>__E(q),q,{polling:30});
 const P="FIGHTERS[0].P";
 if(who==='c'){const i=await E("FIGHTERS.findIndex(f=>f.type==='mixer')");console.log('mixer',i);if(i<0)throw Error('no mixer');const M='FIGHTERS['+i+']';await E(M+".P.mode==='robot'||toggleTf("+M+");0");await wait(M+".P.K>.995");await sim(1);await dump(i,'slab');await E("startUlt("+M+");0");for(let j=0;j<4;j++){await sim(.3);console.log(await E(M+".P.state+' '+"+M+".P.st.toFixed(2)"));await dump(i,'slab'+j)}}else if(who==='a'){await E(P+".mode==='car'||toggleTf(FIGHTERS[0]);0");await wait(P+".K<.005");await sim(.3);await dump(0,'car');
  await E("toggleTf(FIGHTERS[0]);0");await wait(P+".K>.995");await sim(1);await dump(0,'idle');await dump(1,'enemy');
- await E("setWeapon(FIGHTERS[0],'gun');0");await sim(1.2);await dump(0,'gun');await E("setWeapon(FIGHTERS[0],'gun');setWeapon(FIGHTERS[0],'blade');0");await sim(1.2);await dump(0,'blade')}
+ await sim(1.2);await dump(0,'blade')}
 else{await E(P+".mode==='robot'||toggleTf(FIGHTERS[0]);0");await wait(P+".K>.995");await sim(1);
  await E("startA(FIGHTERS[0]);0");for(let i=0;i<4;i++){await sim(.09);console.log(await E(P+".state+' '+"+P+".st.toFixed(2)"));await dump(0,'punch'+i)}await sim(1.5);
  console.log(await E("document.querySelector('#bJ')?1:0"));await p.evaluate(()=>{const e=document.querySelector('#bJ'),r=e.getBoundingClientRect();for(const t of['pointerdown','pointerup'])e.dispatchEvent(new PointerEvent(t,{pointerId:3,pointerType:'touch',clientX:r.x+5,clientY:r.y+5,bubbles:true,cancelable:true}))});for(let i=0;i<4;i++){await sim(.16);console.log(await E(P+".wasAir+' '+"+P+".pos.y.toFixed(2)"));await dump(0,'jump'+i)}}

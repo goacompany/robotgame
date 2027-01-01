@@ -242,9 +242,20 @@ function swordPose(F,setT){const P=F.P,M=SMV[P.mv]||SMV.slashR,u=P.st,s=P.ms||M.
       else{setT('chest',.55);both(-.75,.45,-.25);lunge(s,.75)}break}
   return hy}
 function startA(F){const P=F.P;if(P.K<.9)return;return startHero(F)/* every robot fights with the same martial-arts moveset */;P.state='atkA';P.st=0;P.step=0;P.hitDone=false;P.queued=false;steerFace(F);sfx.swing()}
-function startDash(F){const P=F.P;P.state='dash';P.st=0;P.hitDone=false;P.bCd=1.1;const O=opp(F),d=O.P.pos.distanceTo(P.pos);
-  if(!G.free&&O.P.hp>0&&d<24)P.face=Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z);else if(F.isPlayer&&F.inp.mag>.3)P.face=Math.atan2(F.inp.x,F.inp.z);else if(d<24)P.face=Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z);
-  if(P.pos.y<(P.gy||0)+.01)P.vy=3;sfx.dash();puff(P.pos.x,P.pos.y+.2,P.pos.z,8,6)}
+function startDash(F){const P=F.P,i=F.inp;if(!enUse(F,1.5))return;P.dsQ=0;P.bCd=DSH.cd;P.state='dash';P.st=0;P.hitDone=P.queued=false;P.dsA=i.mag>.25?Math.atan2(i.x,i.z):P.face;{const l=aftLead(F)||1;P.dsM=(Math.hypot(P.vel.x,P.vel.z)>6?-l:l)<0}/* from a stand the foot in front leads, out of a run the one behind comes through */P.dsF=0;
+  sfx.dash();fxDust(P.pos.x,P.pos.y+.05,P.pos.z,2.4,.7);puff(P.pos.x,P.pos.y+.2,P.pos.z,7,6)}
+// Gladion's dash (V468, his button next to the attack): where the stick points, or straight on. One low bound off the rear foot (clip `dash`), then he runs on. It
+// also takes him out of a stroke. v: speed at the start, in his own running speeds; t: length, the clip's own; cd: until the next one; q: a press is kept that long; w, g: how far to the side an enemy is passed, how far before him he stops (sizes of both)
+const DSH={v:2.4,t:.4,cd:.5,q:.3,w:1.0,g:1.7};
+function dashUpd(F,dt){const P=F.P,i=F.inp,u=P.st+=dt,on=i.mag>.25,k=ss(.1,1,u/DSH.t);P.face=lerpAng(P.face,P.dsA,1-Math.exp(-30*dt));
+  if(on&&u>.12)P.dsA=lerpAng(P.dsA,Math.atan2(i.x,i.z),1-Math.exp(-5*dt));let v=F.S.run*lerp(DSH.v,on?1:.35,k)*(P.wet?.5:1);const fx=Math.sin(P.dsA),fz=Math.cos(P.dsA);
+  for(const T of opponentsOf(F)){const q=T.P;if(q.hp<=0||q.state==='down'||Math.abs(q.pos.y-P.pos.y)>4)continue;const R=F.H.HSC+T.H.HSC,x=q.pos.x-P.pos.x,z=q.pos.z-P.pos.z,g=x*fx+z*fz;if(g>0&&Math.abs(x*fz-z*fx)<DSH.w*R)v=Math.min(v,Math.max(0,g-DSH.g*R)*14)}/* up to an enemy, not into him */
+  P.vel.set(fx*v,0,fz*v);
+  if(u>.3&&!P.dsF){P.dsF=1;fxDust(P.pos.x,P.pos.y+.05,P.pos.z,2.2,.6);sfx.step(true)}
+  if(u>=DSH.t){P.state='move';P.st=0;P.cyc=P.dsM?.6:.1;F.stm=P.dsM}
+  if(i.a&&u>.1){P.state='move';startA(F)}else if(i.j&&P.pos.y<=(P.gy||0)+.05){P.state='move';P.vy=F.S.jump;sfx.jump()}}
+// every physics step: the swords are out as long as he is a whole robot in a fight or on his way through the city
+function swordTick(F){const P=F.P;P.gun=P.can=false;if(!P.blade&&G.state==='fight'&&P.mode==='robot'&&P.K>.9&&P.hp>0&&!(P.conc>0)){P.blade=true;bladeSfx(1)}}
 // enemy inside fist range (cannon mode drops back to fists for close hits)
 function nearPunch(F){const O=opp(F);if(!O||O.P.hp<=0||G.state!=='fight')return false;return Math.hypot(O.P.pos.x-F.P.pos.x,O.P.pos.z-F.P.pos.z)<3.9*F.H.HSC+1}
 function startUlt(F){const P=F.P;P.state='ult';P.st=0;P.ucd=F.S.ucd;P.fcd=0;P.shots=0;P.more=false;P.vel.set(0,0,0);sfx.ult();shake=Math.max(shake,.25);}

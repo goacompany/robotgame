@@ -97,6 +97,12 @@ def jump():# the same arrow, off the ground
     reset();A=[(0,4.6),(4,.7),(1.9,.7),(1.9,-2.2),(-1.9,-2.2),(-1.9,.7),(-4,.7)];slab(rnd(A,.45)[::-1],0,1.3,.42,.24)
     slab(rnd([(0,3.3),(2.1,1.35),(1,1.35),(1,-1.5),(-1,-1.5),(-1,1.35),(-2.1,1.35)],.25)[::-1],1.2,.2,.05,.08,0,.6)
     slab(rnd(box(-3,-4.3,3,-3.05),.35),0,1.1,.42,.2);shoot(OUT+'i_jump.png',(0,.1,0),(0,-.34,1),10.6,200,200)
+def dash():# Gladion's dash: the boot's way, two broad wedges one behind the other, cut by the wind
+    reset()
+    for x,k in((-3.3,.82),(.9,1.0)):
+        A=[(x-1.5*k,3.7*k),(x+.55*k,3.7*k),(x+3.3*k,0),(x+.55*k,-3.7*k),(x-1.5*k,-3.7*k),(x+1.1*k,0)][::-1];slab(rnd(A,.35),0,1.3,.42,.22)
+        I=[(x-.3*k,2.95*k),(x+.25*k,2.95*k),(x+2.45*k,0),(x+.25*k,-2.95*k),(x-.3*k,-2.95*k),(x+1.85*k,0)][::-1];slab(rnd(I,.15),1.2,.2,.05,.06,0,.6)
+    shoot(OUT+'i_dash.png',(-.2,0,0),(0,-.34,1),10.6,200,200)
 def nitro():# the bottle
     reset();lathe([(0,-4.6),(1.5,-4.6),(1.9,-4.2),(1.9,1.3),(1.75,2),(1.3,2.55),(.8,2.8),(.62,3.1),(.62,3.5)],.45)
     for z in(-3.1,.1):lathe([(1.9,z),(2.04,z+.08),(2.04,z+.75),(1.9,z+.83)],.07,metal=.3,rough=.5)
@@ -142,12 +148,6 @@ def sword():# one broad blade, slanted point, guard and grip; the shape of Gladi
     part([(-2.3,-2.35),(2.3,-2.35),(2.6,-1.1),(1.2,-1.45),(-1.2,-1.45),(-2.6,-1.1)],-.6,1.2,LT,.15);part(box(-.55,-5,.55,-2.3),-.42,.85,.05,.1)
     for y in(-4.55,-3.85,-3.15):part(box(-.62,y,.62,y+.3),-.5,1,.3,.05,.06)
     part([(-.85,-5.9),(.85,-5.9),(.95,-4.95),(-.95,-4.95)],-.55,1.1,LT,.2);look('sword',(0,.5,0),(.3,-.2,1),12.2,40)
-def pistol():# Gladion: a heavy pistol from the side
-    reset();part([(-3.9,.5),(4.3,.5),(4.6,.95),(4.6,2.3),(4.0,2.75),(-3.5,2.75),(-4.3,2.0)],-.65,1.3,LT,.12,.16);part(box(-.6,1.75,3.7,2.15),.6,.14,DK,.1,.02)
-    for x in(-3.3,-2.6,-1.9):part([(x,1.0),(x+.32,1.0),(x+.62,2.35),(x+.3,2.35)],.6,.14,DK,.03,.02)
-    part([(-3.3,-.35),(3.4,-.35),(3.9,.4),(-3.6,.4)],-.5,1.0,.3,.12);part([(-3.75,-4.1),(-1.5,-4.1),(-.55,-.4),(-3.1,-.4)],-.55,1.1,LT,.3,.16);part([(-3.1,-3.6),(-1.95,-3.6),(-1.2,-.95),(-2.45,-.95)],.5,.14,DK,.1,.02)
-    part([(-.55,-.4),(-.95,-1.95),(-.6,-2.3),(1.5,-2.3),(1.95,-1.8),(1.95,-.35),(1.45,-.35),(1.45,-1.6),(1.25,-1.8),(-.35,-1.8),(-.1,-.4)],-.2,.4,LT,.05,.08);part([(.2,-.4),(.75,-.4),(.55,-1.4),(.25,-1.45)],-.15,.3,.3,.05,.05)
-    part(box(4.55,1.05,5.0,2.15),-.4,.8,.2,.1);part(box(3.5,2.7,4.0,3.15),-.15,.3,LT,.05,.05);part(box(-3.4,2.7,-2.8,3.15),-.3,.6,LT,.05,.05);look('pistol',(.35,-.5,0),(-.28,.3,1),10.4,-14)
 def rifle():# the mass-production units: a stubby two-barrel gun, all boxes
     reset();part([(-4.9,-.6),(1.6,-.6),(1.6,1.9),(-3.0,1.9),(-3.3,1.45),(-4.9,1.45)],-.7,1.4,LT,.15,.16)
     for y in(.85,-.35):part(box(1.5,y,5.4,y+.85),-.42,.85,LT,.12,.14);part(box(4.55,y-.12,5.1,y+.97),-.55,1.1,.12,.08,.08)
@@ -182,8 +182,8 @@ def pack():# black and white, more contrast, a little see-through; the round one
             im=im.resize((186,186),Image.LANCZOS);m=Image.new('L',(744,744));ImageDraw.Draw(m).ellipse((12,12,731,731),fill=255);m=m.resize(im.size,Image.LANCZOS);al=np.asarray(im.getchannel('A')).astype(float)*np.asarray(m)/255;im.putalpha(Image.fromarray(al.astype('uint8')))
         im=im.filter(ImageFilter.UnsharpMask(1.2,70,2));b=io.BytesIO();im.save(b,'WEBP',quality=72,alpha_quality=70,method=6);css+=f"--p-{k}:url(data:image/webp;base64,{base64.b64encode(b.getvalue()).decode()});"
     p=HERE+'../../src/00-page-head.html';s=open(p,encoding='utf8').read();a,b='/*ui-plates*/','/*ui-plates end*/';i=s.index(a)+len(a);s=s[:i]+':root{'+css+'}'+s[s.index(b):];open(p,'w',encoding='utf8').write(s);print(len(css))
-JOBS=dict(fist_speed=lambda:fist('speed'),fist_mixer=lambda:fist('mixer'),fist_force=lambda:fist('force'),sword=sword,pistol=pistol,rifle=rifle,cannon=cannon,shield=shield,
- i_jump=jump,
+JOBS=dict(fist_mixer=lambda:fist('mixer'),fist_force=lambda:fist('force'),sword=sword,rifle=rifle,cannon=cannon,shield=shield,
+ i_jump=jump,i_dash=dash,
  **{'car_'+k:(lambda k=k:carpic(k)) for k in WHO},**{'bot_'+k:(lambda k=k:botpic(k)) for k in WHO},
  i_nitro=nitro,i_left=lambda:arrow('i_left'),i_right=lambda:arrow('i_right'),gas=gas,brk=brk,knob=knob)
 if __name__=='__main__':

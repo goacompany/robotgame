@@ -5,8 +5,8 @@
 //   off  after his own attack, or when he is pressed: back out of reach, guns up
 // Who may go in is still decided by squadTurn (SQT.e); the others stand to both sides of the hero and shoot from there.
 // He sees a blow, a car, a shot or the concrete coming and steps aside at times (aiDodge), and he goes in when the hero has missed or is staggered.
-const MIND={gun:{melee:[1.6,2.9],ranged:[3.4,5.6],hero:[1.2,2.2],mixer:[1.8,3.4]},// seconds of the gun plan
-  far:{melee:12,ranged:16,hero:13,mixer:11},// distance he shoots from, in his own sizes
+const MIND={gun:{melee:[1.6,2.9],ranged:[3.4,5.6],hero:[.6,1.3],mixer:[1.8,3.4]},// seconds of the gun plan
+  far:{melee:12,ranged:16,hero:9,mixer:11},// distance he shoots from, in his own sizes
   dodge:[0,.42,.34,.28],// how often he steps out of a blow, by the number of enemies
   leap:.5,// how often he comes in with a leap (flying kick, with blades the chop from above), at most every few seconds
   burst:[.55,1.05],rest:[.45,1.05]};
@@ -42,7 +42,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   if(P.mode==='car'){i.x=ux;i.z=uz;i.mag=1;i.boost=d>34;if(d<(kd==='mixer'?22:27)&&P.K<.05){if(d>11&&Math.random()<.4)i.j=1;else i.t=1}/* now and then he leaps out of the car */return}
   if(d>(F.isPlayer?26:52)&&mv&&Math.random()<dt*(F.isPlayer?1:.6)){if(Math.random()<.4){i.j=1;a.jtT=time+.12+Math.random()*.15}else i.t=1;return}/* or jumps and shuts in the air */
   if(a.jtT&&time>a.jtT){a.jtT=0;if(P.wasAir&&P.K>=1&&P.state==='move'){i.t=1;return}}
-  const reach=(kd==='mixer'?4.4:3.9)*s+(guardFront(F,O)?2*O.H.HSC:0),armed=!(P.armLost>1),kick=kickOnly(F),guns=kd!=='mixer'&&armed&&!legArm(F),see=aiSight(F,O,d,ux,uz,foes),
+  const reach=(kd==='mixer'?4.4:3.9)*s+(guardFront(F,O)?2*O.H.HSC:0),armed=!(P.armLost>1),kick=kickOnly(F),guns=kd!=='mixer'&&kd!=='hero'&&armed&&!legArm(F),see=aiSight(F,O,d,ux,uz,foes),
     down=/^down|^getup|^held/.test(Q.state),weak=/^hurt|^stun/.test(Q.state)||Q.conc>0,qAtk=/^atk|^dash|^ultAtk/.test(Q.state),
     turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,hold=O.isPlayer&&Q.state==='atkG'&&!dueSolo(Q);
   // off the ground for a leap at the hero: towards him, and the blow on the way down (Slabshot: hvAI)
@@ -79,10 +79,9 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   if(a.gT>0&&mv&&F.H.MIX&&P.K>.9){i.b=1;return}
   // ---- hands ----
   const shoot=guns&&mv&&(!hold||Q.due)&&!a.dg&&(a.pl!=='in'||d>8*s);
-  if(guns&&mv&&P.K>.97){// guns out, or away: Chugo has two buttons for it, one for each weapon
+  if(guns&&mv&&P.K>.97){// guns out, or away (Gladion has only his swords)
     const want=a.pl!=='in'||d>9*s;
-    if(kd==='hero'){if(want?!P.gun&&(d>7*s||a.run>time):!P.blade&&(a.wpT||0)<time){a.wpT=time+1.2;i[want?'s':'b']=1}}
-    else if(want&&!P.can&&(d>7*s||a.run>time)||a.pl==='in'&&P.can&&d<(a.jw?11:6.5)*s)i.b=1}
+    if(want&&!P.can&&(d>7*s||a.run>time)||a.pl==='in'&&P.can&&d<(a.jw?11:6.5)*s)i.b=1}
   if(P.can&&shoot){a.bT=(a.bT||0)-dt;if(a.bT<=0){a.bOn=!a.bOn&&!see&&!down;a.bT=a.bOn?aiR(...MIND.burst):aiR(...MIND.rest)*(foes?.7+.5*foes.length:1)}
     if(see||down)a.bOn=false;P.aimT=Math.max(P.aimT||0,.2);if(a.bOn&&d<50&&!(d<4.6*s))i.ah=true}
   if(kd==='mixer'&&mv&&armed&&!hold&&!i.b){// his cannon: aimed, one round, and if it holds the hero fast he is on his way at once

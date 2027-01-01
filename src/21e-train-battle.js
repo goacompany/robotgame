@@ -16,7 +16,7 @@ function tbStart(mov){const A=FIGHTERS[0],E=FIGHTERS.slice(1);dmgWarm(FIGHTERS);
   document.body.classList.remove('free','car');document.body.classList.add('squadBattle','playing','cityb','ow2w');document.body.classList.toggle('cbmov',CB.mov);$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
   $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=E[0].S.name;tbCamBack();banner('')}
 function tbCamBack(){const C=FIGHTERS[0].tn||TB.q.K[3];camYaw=camYawV=Math.atan2(-C.fx,-C.fz);camPitch=camPitchV=.24}
-function tbIntro(){const t=G.t;if(CB.skip&&t<4.4)G.t=4.4;if(CB.ev===0&&t>3.6){CB.ev=1;banner('FIGHT!','go');sfx.go()}if(G.t>4.4){G.state='fight';G.snapCam=true;CB.S=null;banner('');tbCamBack();const A=FIGHTERS[0],P=A.P;P.inv=.5;if(A.type==='speed'&&!P.blade&&!P.gun)setWeapon(A,'blade')}}
+function tbIntro(){const t=G.t;if(CB.skip&&t<4.4)G.t=4.4;if(CB.ev===0&&t>3.6){CB.ev=1;banner('FIGHT!','go');sfx.go()}if(G.t>4.4){G.state='fight';G.snapCam=true;CB.S=null;banner('');tbCamBack();const A=FIGHTERS[0],P=A.P;P.inv=.5;}}
 // the CPU keeps to the middle of the roof
 function tbThink(){for(const F of FIGHTERS){if((F.isPlayer&&!CB.mov)||F.P.hp<=0)continue;const i=F.inp,L=tbT(F);i.t=0;if(!L)continue;const [t,u,C]=L;if(!(i.mag>.05))continue;let a=i.x*C.fx+i.z*C.fz,b=-i.x*C.fz+i.z*C.fx;
     b-=u*.35;if(Math.abs(u)>1.8&&b*u>0)b=0;if(t>60&&a>0||t<-60&&a<0)a=0;const m=Math.hypot(a,b)||1;a/=m;b/=m;i.x=C.fx*a-C.fz*b;i.z=C.fz*a+C.fx*b}}

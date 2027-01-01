@@ -1,7 +1,7 @@
 // ---------- update ----------
 function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy||0)+.001,O=opp(F);
   if(P.due&&P.state!=='atkG')dueOff(F);if(P.hold&&P.state!=='atkG')P.hold=null;if(P.pin&&P.state!=='atkS'){P.pin=null}// interrupted while impaling: drop the enemy
-  if(F.type==='speed')cgunTick(F);legTick(F,dt);if(P.can&&P.legLost===1&&legArm(F))P.can=false;// the arm cannons need both arms (19a2)
+  if(F.type==='speed')swordTick(F);legTick(F,dt);if(P.can&&P.legLost===1&&legArm(F))P.can=false;// the arm cannons need both arms (19a2)
   if(P.swT>0){P.swT=Math.max(0,P.swT-dt);if(P.armLost>1||P.hp<=0)P.swT=0}
   const helpless=P.armLost>1&&P.legLost>1;if(helpless&&P.hp>0&&P.state!=='down'){P.state='down';P.st=.5;P.react=null}
   if(helpless&&P.hp>0&&G.state==='fight'){const t0=P.sdT||0;P.sdT=t0+dt;const per=P.sdT<3?.5:P.sdT<4.3?.25:.1;if(Math.floor(t0/per)!==Math.floor(P.sdT/per)){const s2=F.H.HSC;
@@ -36,16 +36,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     if(u>=A.b&&P.queued&&P.step<2){P.step++;P.st=0;P.hitDone=false;P.queued=false;steerFace(F);sfx.swing()}
     else if(u>=A.d){P.state='move';P.step=0}
     P.vel.multiplyScalar(Math.pow(.02,dt))}
-  else if(P.state==='dash'){P.st+=dt;const f=fwd(F);
-    if(P.st<.4&&!P.hitDone){P.vel.set(f.x*30,0,f.z*30);if(Math.random()<.5)puff(P.pos.x,P.pos.y+.2,P.pos.z,1,3,.6);
-      const cx=P.pos.x+f.x*1.4*s,cy=P.pos.y+2.4*s,cz=P.pos.z+f.z*1.4*s;strike(cx,cy,cz,1.6*s,f.x,f.z,26,9);
-      let hit=false;for(const T of opponentsOf(F))if(hitTest(T,cx,cy,cz,1.3*s)){
-        const bl=segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:T.P.pos.x,y:cy,z:T.P.pos.z});
-        if(damage(F,T,90,f,bl?'block':'down',cx,cy,cz))hit=true;
-      }
-      if(hit){P.hitDone=true;P.vel.multiplyScalar(.15);sfx.slam();shake=Math.max(shake,.5)}}
-    else P.vel.multiplyScalar(Math.pow(.002,dt));
-    if(P.st>.62)P.state='move'}
+  else if(P.state==='dash')dashUpd(F,dt);
   else if(P.state==='ult'){P.st+=dt;P.vel.multiplyScalar(Math.pow(.002,dt));faceOpp(F,.2);
     // the cannon stays on the shoulder as long as the button is pressed again: one round about every second
     if(P.shots&&inp.s)P.more=true;if(P.ca>.95&&P.shots<1&&P.st>.7){P.shots++;P.more=false;fireConcrete(F)}
@@ -60,10 +51,10 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     if(P.tfMo>0){P.tfMo-=dt;if(onG&&!(F.fly>.2)&&Math.hypot(P.vel.x,P.vel.z)>6&&Math.random()<.5)puff(P.pos.x,P.pos.y+.15,P.pos.z,1,3,.7)}
     const k=1-Math.exp(-(onG?(P.tfMo>0?1.7+(1.4-P.tfMo)*4:11):3.5)*dt),dx=own>.1?inp.x/own:ro?Math.sin(P.face):0,dz=own>.1?inp.z/own:ro?Math.cos(P.face):0;
     const sk=TFCX.skid(F);if(sk)P.vel.multiplyScalar(sk);else{P.vel.x=lerp(P.vel.x,dx*ts,k);P.vel.z=lerp(P.vel.z,dz*ts,k)}
-    F.back=false;if(mag>.1&&G.free&&F.isPlayer){const cf=-Math.sin(camYawV),cz=-Math.cos(camYawV),ff=fwd(F);if(dx*cf+dz*cz<-.45&&ff.x*cf+ff.z*cz>.35)F.back=true}
-    if(mag>.1&&!G.free&&O.P.hp>0){const ex=O.P.pos.x-P.pos.x,ez=O.P.pos.z-P.pos.z,ed=Math.hypot(ex,ez);if(ed<30&&(dx*ex+dz*ez)/(ed||1)<-.45&&!(F.isAI&&F.ai.run>time)){F.back=true}}
+    F.back=false;const fo=F.isPlayer||F.type==='speed';/* the player's robot and every Gladion always turn and go forwards (V468) */
+    if(!fo&&mag>.1&&!G.free&&O.P.hp>0){const ex=O.P.pos.x-P.pos.x,ez=O.P.pos.z-P.pos.z,ed=Math.hypot(ex,ez);if(ed<30&&(dx*ex+dz*ez)/(ed||1)<-.45&&!(F.isAI&&F.ai.run>time)){F.back=true}}
     if(F.back){const kb=Math.pow(.985,dt*60);P.vel.x*=kb;P.vel.z*=kb;if(!G.free&&!gunFace(F,dt,mag,dx,dz))P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),10*dt)}
-    else if(gunFace(F,dt,mag,dx,dz));else if(mag>.1)P.face=lerpAng(P.face,Math.atan2(dx,dz),(onG?F.fly>.1?3:12:6)*TFCX.grip(F)*dt);
+    else if(gunFace(F,dt,mag,dx,dz));else if(mag>.1)P.face=lerpAng(P.face,Math.atan2(dx,dz),(onG?F.fly>.1?3:fo?17:12:6)*TFCX.grip(F)*dt);
     if(live){
       if(inp.j&&onG){P.vy=S.jump;sfx.jump();puff(P.pos.x,P.pos.y+.2,P.pos.z,6,4)}
       if(F.kit==='speed'){
@@ -74,8 +65,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
           else if(P.can){if(P.trig>0&&P.fcd<=0&&gunReady(F)){P.trig=0;if(!gunFoe(F))faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
           else if(inp.a&&(!(P.armLost>1)||kickOnly(F)))startA(F)}
         else{
-        if(inp.b&&P.K>.9)setWeapon(F,'blade');else if(inp.s&&P.K>.9)setWeapon(F,'gun');
-        if(P.gun)cgunFire(F);
+        if(P.dsQ>time&&P.bCd<=0&&P.K>.9&&onG&&!P.legLost&&!(P.climbW>0))startDash(F);
         else if(inp.a&&(!(P.armLost>1)||kickOnly(F)))startA(F)}}
       else{
         if(inp.b&&P.K>.9&&onG){P.state='guard';P.st=0;sfx.cannon()}
@@ -164,7 +154,7 @@ function carLevel(F,dt){const P=F.P,H=F.H;let tp=0,tr=0,tl=0;
     const at=(a,b)=>{const y=P.pos.y+Math.max(0,b*Math.tan(pk)+a*Math.tan(rl)),h=carGround(x+f.z*a+f.x*b,z-f.x*a+f.z*b,y),m=.75*Math.hypot(a,b);return h<P.pos.y-m?P.pos.y:Math.min(h,P.pos.y+m)};
     const a=at(hx,zb),b=at(-hx,zb),c=at(hx,za),d=at(-hx,za),L=zb-za,sl=(a+b-c-d)/2/L;tp=Math.atan(sl);tr=Math.atan((a+c-b-d)/4/hx*Math.cos(tp));tl=Math.max((a+b)/2-sl*zb,carGround(x,z,P.pos.y)-.1*s)-P.pos.y}
   const k=1-Math.exp(-20*dt);P.pitch=lerp(P.pitch||0,tp,k);P.roll=lerp(P.roll||0,tr,k);P.lift=lerp(P.lift||0,tl,k)}
-function stepFighter(F,dt){const P=F.P,s=F.H.HSC;dueOut(F);if(P.state==='held'){P.due?dueHeld(F,dt):hldHeld(F,dt);return}if(P.sat&&P.state!=='down')P.sat=null;if(P.rid&&rideTick(F,dt)||P.emb&&embTick(F,dt))return;if(P.rm&&P.state!=='atkH')P.rm=null;
+function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(F.type==='speed'&&F.inp.s)P.dsQ=time+DSH.q;/* his dash */dueOut(F);if(P.state==='held'){P.due?dueHeld(F,dt):hldHeld(F,dt);return}if(P.sat&&P.state!=='down')P.sat=null;if(P.rid&&rideTick(F,dt)||P.emb&&embTick(F,dt))return;if(P.rm&&P.state!=='atkH')P.rm=null;
   // the player's button is never lost (V409): pressed in the middle of a blow, a hit or the cannon stance it is kept and done as soon as he is free
   if(F.isPlayer&&F.inp.t&&G.state==='fight'&&P.hp>0){P.tfQ=time+2.5;if(P.state==='ult'&&F.kit==='mixer'&&!(P.legLost||P.armLost))P.state='move'}
   if((F.isPlayer?P.tfQ>time:F.inp.t)&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3)){P.tfQ=0;if(F.isPlayer&&P.mode==='car'){if(P.K>.05&&tfaPick(F,1))P.tfW=1;else if(!tfaTry(F))toggleTf(F)}else toggleTf(F)}
@@ -226,10 +216,9 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;dueOut(F);if(P.state==='held'){
       const tx=-hit.z,tz=hit.x,sg=tx*f.x+tz*f.z>=0?1:-1;if(!(P.wr&&P.wr.t>0))P.face=lerpAng(P.face,Math.atan2(tx*sg,tz*sg),1-Math.exp(-17*dt));P.carSpd*=Math.pow(1-.08*Math.max(0,imp)-.003,dt*60);
       if(Math.random()<.5)burst(P.pos.x-hit.x*1.5,P.pos.y+.6,P.pos.z-hit.z*1.5,2,5,.6)}}
   if(!isFinite(P.pos.x)||!isFinite(P.pos.y)||!isFinite(P.pos.z)){P.pos.set(isFinite(ox)?ox:0,isFinite(oy)?oy:1,isFinite(oz)?oz:0);P.vel.set(0,0,0);P.vy=0;if(!isFinite(P.carSpd))P.carSpd=0}
-  if(F.isPlayer&&F.type==='speed'){const c=$('bB').classList;if(c.contains('on2')!==!!P.blade)c.toggle('on2',!!P.blade)}
   if(F.isPlayer&&F.type!=='speed'&&F.bh!==!!P.blade){F.bh=!!P.blade;$('bB').classList.toggle('on2',F.bh)}
   F.H.BLD.c=appr(F.H.BLD.c,(P.blade&&!(F.type==='speed'&&F.H.CAN.c>0)&&P.mode==='robot'&&P.K>.97&&!['ult','down','getup','stun'].includes(P.state)&&!(P.climbW>0))?1:0,dt*4.5);
-  F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97&&!(F.H.BLD.c>0))?1:0,dt*(F.type==='speed'?P.gun?CGUN.open:4:P.state==='ult'?5:3.2));
+  F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97&&!(F.H.BLD.c>0))?1:0,dt*(F.type==='speed'?4:P.state==='ult'?5:3.2));
   if(F.tfJ)TFCX.leap(F);if(P.mode==='robot'||F.H.CAN.c<.03)P.K=appr(P.K,P.mode==='robot'?1:0,dt/TFCX.dur(F)*TFCX.pace(F));
   P.comboT-=dt;P.lag=P.lag>P.hp?Math.max(P.hp,P.lag-dt*(P.comboT>0?60:420)):P.hp}
 // all active robots gently push one another apart
@@ -306,9 +295,8 @@ function hud(dt=.016){const PL=FIGHTERS[0];tfaButton(dt);
     $('cur1').style.width=T&&T.P.hp>0?(T.P.hp/T.S.hp*100)+'%':'0%';$('lag1').style.width=T&&T.P.hp>0?(T.P.lag/T.S.hp*100)+'%':'0%';{const a=T?T.S.name:'',b=E.length>1?alive.length+'대':'VS';if($('nm1').textContent!==a)$('nm1').textContent=a;if($('timer').textContent!==b)$('timer').textContent=b}balHud(E,T);
   }else{for(let i=0;i<2;i++){const P=FIGHTERS[i].P;const mh=FIGHTERS[i].S.hp;$('cur'+i).style.width=(P.hp/mh*100)+'%';$('lag'+i).style.width=(P.lag/mh*100)+'%'}$('timer').textContent=Math.ceil(G.timer)}
   const c=PL.P.comboT>0&&PL.P.combo>1?PL.P.combo+' HIT':'';if($('combo').textContent!==c)$('combo').textContent=c;
-  // the button on the left: Chugo's guns (lit while they are out), Slabshot's concrete cannon; the mass-production units have neither
-  const bS=$('bS'),cg=PL.type==='speed',pd=$('pad').dataset;if(pd.h!==PL.type)pd.h=PL.type;const L=cg?'총':'대포';bS.style.display=PL.S.noUlt?'none':'';if(bS.textContent!==L||bS.classList.contains('gun')!==cg){bS.textContent=L;bS.setAttribute('aria-label',L);bS.classList.toggle('gun',cg)}
-  if(bS.classList.contains('on2')!==(cg&&!!PL.P.gun))bS.classList.toggle('on2',cg&&!!PL.P.gun)}
+  // the button on the left: Gladion's dash, Slabshot's concrete cannon; the mass-production units have neither. Gladion has no button for a weapon (00-page-head: #pad[data-h=speed])
+  const bS=$('bS'),cg=PL.type==='speed',pd=$('pad').dataset;if(pd.h!==PL.type)pd.h=PL.type;const L=cg?'대시':'대포';bS.style.display=PL.S.noUlt?'none':'';if(bS.textContent!==L||bS.classList.contains('dsh')!==cg){bS.textContent=L;bS.setAttribute('aria-label',L);bS.classList.toggle('dsh',cg)}}
 var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.87,d3:.965,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};
 
 // ---------- energy (open world): transforming, attacking and driving use it; slowly recovers on foot, a charging station fills it ----------
