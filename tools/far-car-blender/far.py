@@ -50,6 +50,11 @@ def ero(A):
     return B
 I=ero(I);xx,yy,zz=[lo[a]+(np.arange(D3[a])+.5)*h for a in range(3)];X,Y,Z=np.meshgrid(xx,yy,zz,indexing='ij')
 I&=(Y>.24)&~((np.minimum(np.hypot(Y-.42,Z-WZ),np.hypot(Y-.42,Z+WZ))<.47)&(abs(X)>.66))
+for _ in range(40):  # cells that touch only along an edge: filled up, or the decimation tears spikes out of the hull
+    n0=int(I.sum())
+    for a,b in((0,1),(0,2),(1,2)):
+        A_=lambda u,v:np.roll(np.roll(I,-u,a),-v,b);J=A_(0,0)&A_(1,1)&~A_(1,0)&~A_(0,1);I|=np.roll(J,1,a);J=A_(1,0)&A_(0,1)&~A_(0,0)&~A_(1,1);I|=J
+    if int(I.sum())==n0:break
 F=[];vi={};co=[]
 def vid(p):
     if p not in vi:vi[p]=len(co);co.append(tuple(lo+np.array(p)*h))
@@ -71,6 +76,7 @@ for p in hv.polygons:
     r=sk.ray_cast(p.center,p.normal,.6);k=int(ci[r[2]]) if r[0] is not None else paint
     if p.center.y<.95 and abs(p.normal.y)<.8:k=paint if p.center.y>.3 else col(.031,.031,.035)
     HC.append(k)
+print('hull',len(F),'->',len(hv.polygons),'furthest point off its cells',round(max(min(np.linalg.norm(np.array(co)-np.array(v.co),axis=1)) for v in hv.vertices),3))
 take(hv,HC)
 # ---- the wheels
 def tri(p,n,c):

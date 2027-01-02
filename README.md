@@ -306,3 +306,12 @@ skipped that mesh and missed the overlap). Ribs against everything: 0; nose agai
 - `src/11c-wear.js`: each part keeps two places that were hit (`userData.wr`), packed into the free three numbers of its texel in the group's texture (`20d`); `H.wear` is the robot as a whole and follows its health, the player's a little earlier. Dented copies, cut-off limbs, torn-off plates and halves take the numbers along; `resetDamage` clears them.
 - Only grouped parts can show it, so a part that is alone in its material gets a group too (`rbOne`).
 - Dents (`CRU`): one for a blow (two above 140), 40 % shallower, at most 3 on a body part, 2 on a limb; the light sees only 55 % of a fold (`turn`), so the facets look less like paper.
+
+## Cars with what a real car has (V479)
+- Gladion's car and the five cars of the Forces: shoulder line, flanks swelling round the wheel arches, hollowed doors, tucked-in sills, shut lines, front and rear bumpers that are covers of their own (intake, ducts, lip; valance,
+  diffuser, exhausts, reflectors), side markers, fuel flap, door mirrors. Same designs, no new ornaments. Made in Blender: `tools/car2-blender/README.md` (section V479), `tools/car-blender/build_car.py` for Gladion's bumpers.
+- After a change of a car's skin four more things have to follow, or its insides stand out through the paint while it changes shape:
+  1. the inner sheets. Gladion: `skin.js` (run in the page) -> `mkskin.py` -> `build_inner.py` -> `pack_inner.py`. Forces: `gskin.js` -> `mkgskin.py` -> `grunt_kit.py`.
+  2. the steps aside that keep the parts clear of each other (`relax.py`, all six ways of every car) -> `clear.json` -> `mkjs.py`.
+  3. the far copies of the parked cars (`tools/far-car-blender`), 4. the pictures of the menu (`tools/vs-pictures`).
+- The city's parked cars close by have their ordinary colours again, like the far ones (V478 had painted them in the Forces' colours: they changed colour when one came near).

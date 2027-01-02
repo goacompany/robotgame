@@ -52,7 +52,7 @@ FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;
 for(const k in ALL)if(k!=='speed'&&k!=='mixer'){ALL[k].H.root.visible=false;resetFighter(ALL[k],90000,90000,0)}
 // parked cars across the city use the mass-production vehicles: pose each one as a car once and bake it
 {const V=[],paint=[];for(const k of['g1','g2','g3','g4','g5']){await ldStep();const F=ALL[k],P=F.P;P.K=0;P.mode='car';for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}
-  await ldStep();let g=null;try{g=bakeCar(F)}catch(e){g=null}V.push(g);paint.push(GCITY[k]||0x888888);resetFighter(F,90000,90000,0);for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}}
+  await ldStep();let g=null;{const M=gcarMats(GRUNT[k]),c0=M.paint.color.clone(),t0=M.trim.color.clone();M.paint.color.set(GCITY[k]);M.trim.color.set(GCITY[k]).multiplyScalar(k==='g2'?.55:.42);/* the city's cars near by in their ordinary colours too, like the far ones */try{g=bakeCar(F)}catch(e){g=null}M.paint.color.copy(c0);M.trim.color.copy(t0)}V.push(g);paint.push(GCITY[k]||0x888888);resetFighter(F,90000,90000,0);for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}}
  await ldStep();buildParked(V,paint)}
 // head hatch: each hood half (shoulder top, right where the head comes up) is cut in two along a line measured in robot pose.
 // the inner piece (next to the head) drops under the outer piece and slides outward beneath it, opening a slot for the head,

@@ -2,7 +2,7 @@
 # each car's own skin in Blender (nearest point of the sheet), kept as bare strips and tubes, because five cars of finished meshes would weigh a megabyte;
 # lining() in 19a3-transform-clips.js builds them. Same list for all five cars, so g1, g2, g4, g5 are stored as steps from g3.
 #   python3 grunt_kit.py   (a python with the bpy module)   ->  src/19a2c-transform-kit.js
-import os, sys, json, zlib, base64
+import os, sys, json, math, zlib, base64
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 import bpy, bmesh, numpy as np
 from mathutils import Vector
@@ -76,13 +76,13 @@ def make(t):
     K = Kit(t); C = K.cuts; piece = lambda n: K.sheet(n, C[n][0] + 'R', C[n][1])
     zt = -2.36
     piece('tailA')
-    for x in (.07, .30): K.rib((x, .40, zt), (x, .90, zt))
-    K.rib((.03, .62, zt), (.35, .62, zt), w=.05); K.ram((.18, .42, zt), (.18, .80, zt)); K.hinge((.36, .40, zt), (.36, .9, zt), n=4); K.pad((.18, .84, zt), (.07, 0, 0), (0, .03, 0))
+    for x in (.07, .30): K.rib((x, .40, zt), (x, .90, zt), n=10)
+    K.rib((.03, .62, zt), (.35, .62, zt), w=.05); K.ram((.18, .42, zt), (.18, .80, zt)); K.hinge((.36, .58, zt), (.36, .9, zt), n=4); K.pad((.18, .84, zt), (.07, 0, 0), (0, .03, 0))
     piece('tailB')
-    for x in (.45, .72): K.rib((x, .42, zt), (x, .88, zt))
-    K.rib((.41, .64, zt), (.77, .64, zt), w=.05); K.ram((.58, .46, zt), (.58, .82, zt)); K.hinge((.79, .42, zt), (.79, .86, zt), n=4)
+    for x in (.45, .72): K.rib((x, .42, zt), (x, .88, zt), n=10)
+    K.rib((.41, .64, zt), (.77, .64, zt), w=.05); K.ram((.58, .52, zt), (.58, .82, zt)); K.hinge((.79, .42, zt), (.79, .86, zt), n=4)
     piece('tailC')
-    K.rib((.95, .40, -2.2), (.95, .88, -2.2)); K.rib((.96, .42, -2.08), (.96, .84, -2.08)); K.rib((.88, .62, -2.32), (.96, .62, -2.05), w=.05); K.ram((.95, .44, -2.26), (.95, .82, -2.12), up=.022)
+    K.rib((.95, .40, -2.2), (.95, .88, -2.2), n=8); K.rib((.96, .42, -2.08), (.96, .84, -2.08), n=8); K.rib((.88, .62, -2.32), (.96, .62, -2.05), w=.05); K.ram((.95, .44, -2.26), (.95, .82, -2.12), up=.022)
     piece('tailD')
     for x in (.06, .30): K.rib((x, 1.04, -2.30), (x, 1.04, -2.06), n=1)
     K.rib((.03, 1.04, -2.16), (.34, 1.04, -2.16), w=.05); K.hinge((.03, 1.04, -2.31), (.34, 1.04, -2.31), n=4)
@@ -99,11 +99,11 @@ def make(t):
         for z in (-2.0, -1.74): K.rib((a, 1.04, z), (b, 1.04, z), w=.034, h=.018)
         K.rib((m, 1.04, -1.98), (m, 1.04, -1.76), w=.05, h=.02, n=1); K.pad((m - .1, 1.04, -1.87), (.05, 0, 0), (0, 0, .05), .014); K.pad((m + .1, 1.04, -1.87), (.05, 0, 0), (0, 0, .05), .014)
     K.sheet('fender', 'fenderR', [])
-    for z in (.70, .95): K.rib((.96, .36, z), (.94, .84, z), n=3)
-    K.rib((.92, .86, .70), (.92, .88, 1.3), (.90, .86, 1.95), w=.05, h=.026, n=3); K.rib((.95, .5, 1.92), (.92, .80, 1.92), n=2); K.ram((.95, .42, .82), (.94, .78, .82)); K.rib((.95, .60, .66), (.95, .60, .98), w=.05, n=1)
+    for z in (.70, .95): K.rib((.96, .36, z), (.94, .84, z), n=6)
+    K.rib((.92, .86, .70), (.92, .88, 1.3), (.90, .86, 1.95), w=.05, h=.026, n=5); K.rib((.95, .5, 1.92), (.92, .80, 1.92), n=5); K.ram((.95, .42, .82), (.94, .78, .82)); K.rib((.95, .60, .66), (.95, .60, .98), w=.05, n=1)
     for z in (1.12, 1.62): K.pad((.92, .84, z), (0, .05, 0), (0, 0, .06), .03)
     K.sheet('quarter', 'quarterR', [])
-    for z in (-.78, -1.02): K.rib((.95, .36, z), (.92, .88, z), n=3)
+    for z in (-.78, -1.02): K.rib((.95, .36, z), (.92, .88, z), n=6)
     K.rib((.92, .92, -.80), (.92, .94, -1.4), (.92, .92, -1.95), w=.05, h=.026, n=3); K.rib((.95, .56, -.76), (.95, .56, -1.06), w=.05, n=1); K.ram((.95, .40, -.90), (.93, .82, -.90))
     for z in (-1.2, -1.66): K.pad((.92, .90, z), (0, .05, 0), (0, 0, .06), .03)
     # radiator pack and cross members behind the grille (whole width)
@@ -119,6 +119,7 @@ KS = {t: make(t) for t in ('g3', 'g1', 'g2', 'g4', 'g5')}; spec = {}; flat = {t:
 for n in KS['g3']:
     spec[n] = [[p, len(d) if isinstance(d, list) else 0] for p, d in KS['g3'][n]]
     for t in KS:
+        for p, d in KS[t][n]: assert isinstance(d, list) or math.dist(d[0], d[1]) > .004, (t, n, d)  # a tube without length has no direction: NaN in the game
         for p, d in KS[t][n]: flat[t] += [x for r in d for q in r for x in q] if isinstance(d, list) else [*d[0], *d[1], d[2]]
 q = {t: np.round(np.array(v) * 4000).astype(int) for t, v in flat.items()}; N = len(q['g3']); assert all(len(v) == N for v in q.values())
 b = np.concatenate([q['g3']] + [q[t] - q['g3'] for t in ('g1', 'g2', 'g4', 'g5')]).astype('<i2').view(np.uint8); b = np.concatenate([b[0::2], b[1::2]]).tobytes(); c = zlib.compressobj(9, zlib.DEFLATED, -15); z = c.compress(b) + c.flush()

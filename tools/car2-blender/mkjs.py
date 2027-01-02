@@ -40,8 +40,8 @@ function car2Geos(T,k,mir){const d=T[k];if(!d)return{};const key=mir?'_gm':'_g';
     // centre line: the surface is symmetric, so its normal has no sideways part (no lighting seam between the two halves)
     const N=g0.attributes.normal,ua=new THREE.BufferAttribute(uv,2);for(let i=0;i<N.count;i++)if(Math.abs(pf[i*3])<3e-4){const y=N.getY(i),z=N.getZ(i),l=Math.hypot(y,z)||1;N.setXYZ(i,0,y/l,z/l)}
     d.L.forEach((l,n)=>{if(!per[n].length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',pa);g.setAttribute('normal',N);g.setAttribute('uv',ua);g.setIndex(per[n]);g.computeBoundingSphere();out[l]=g})}
-  else if(d.k==='h'){if(!mir){const[pf,xf,w,lf,y2,cf,y1]=d.b,hi=(t,r)=>t<=-r?0:t>=r?t:(t+r)*(t+r)/(4*r);/* honeycomb on the front face, bent the way endshape() bends it */out[d.L]=ccHex(d.P,...d.z,d.R,.0016,(x,y)=>{x=Math.abs(x);return-(pf*hi(x-xf,.1)+w*x+lf*hi(y-y2,.07)+cf*hi(y1-y,.05))})}}
-  else{const g=bakedMeshGeo(T,k,mir);if(g)out[d.L]=/_fcov$/.test(k)?skinUv(g):g}
+  else if(d.k==='h'){if(!mir){const[x1,y0,y1,nx,ny,T]=d.b;/* honeycomb on the front face, with the bow of the bumper from a small table */out[d.L]=ccHex(d.P,...d.z,d.R,.0016,(x,y)=>{const a=Math.min(nx-1.001,Math.abs(x)/x1*(nx-1)),b=Math.max(0,Math.min(ny-1.001,(y-y0)/(y1-y0)*(ny-1))),i=a|0,j=b|0,u=a-i,v=b-j,q=j*nx+i;return(T[q]*(1-u)+T[q+1]*u)*(1-v)+(T[q+nx]*(1-u)+T[q+nx+1]*u)*v})}}
+  else{const g=bakedMeshGeo(T,k,mir);if(g)out[d.L]=/cov$/.test(k)?skinUv(g):g}
   d[key]=out;return out}""",
    "const CAR2_MESH={"]
 for f in sys.argv[1:]:
