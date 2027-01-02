@@ -42,7 +42,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   if(d>(F.isPlayer?26:52)&&mv&&Math.random()<dt*(F.isPlayer?1:.6)){i.t=1;return}
   const reach=(kd==='mixer'?4.4:3.9)*s+(guardFront(F,O)?2*O.H.HSC:0),armed=!(P.armLost>1),kick=kickOnly(F),guns=kd!=='mixer'&&kd!=='hero'&&armed&&!legArm(F),see=aiSight(F,O,d,ux,uz,foes),
     down=/^down|^getup|^held/.test(Q.state),weak=/^hurt|^stun/.test(Q.state)||Q.conc>0,qAtk=/^atk|^dash|^ultAtk/.test(Q.state),
-    turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,hold=O.isPlayer&&Q.state==='atkG'&&!dueSolo(Q);
+    turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,bw=O.isPlayer?bigNow(O):null,hold=O.isPlayer&&Q.state==='atkG'&&!dueSolo(Q)||!!bw&&bw!==F;/* a great blow is on its way to him: the stage is left to it */
   if(bigOut(F,O,d,ux,uz))return;
   // ---- what now ----
   a.plT=(a.plT||0)-dt;a.cd=Math.max(0,(a.cd||0)-dt);const G1=MIND.gun[kd],low=P.hp<F.S.hp*.3;

@@ -9152,9 +9152,9 @@ function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade&&!
   if(!air&&kickOnly(F)){if(F.H.MIX&&ch[0]!=='hvRam')return;if(!F.H.MIX)ch=Math.random()<.5?['front','lowkick','knee']:['lowkick','front']}
   if(!air&&legArm(F))ch=['legHit'];P.state='atkH';P.chain=ch;P.step=0;P.mv=ch[0];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;P.hvHit=false;P.hvQ=0;P.rm=null;P.pwH=P.mv==='hvSwat'&&!!F.inp.ah;P.pwK=0;steerFace(F);if(P.mv==='hvRam')ramStart(F);atkSide(F);aimBlow(F);if(F.H.MIX)finStart(F);heroWhoosh(P.mv);if(P.mv==='hvDrop'){P.vy=Math.max(P.vy,7);P.chT=P.slamT=0;P.dpx=null}else if(air){P.vy=Math.min(P.vy,-14)}}
 function heroWhoosh(mv){try{const M=HMV[mv];if(M.arm)sfx.swing();else{bnoise(.14,.16,1800,2);tone(150,.12,'sine',.05,90)}}catch(e){}}
-function updHero(F,dt){if(F.P.mv==='hvRam'){if(F.P.rm)ramUpd(F,dt);else F.P.state='move';return}if(F.H.MIX&&(finUpd(F,dt)||powUpd(F,dt)))return;const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fwd(F),/* an enemy's first blow is drawn back long enough to be seen (.3 s); the clip runs on the same clock */tell=CB.on&&!F.isPlayer&&P.step===0&&P.st<M.a&&M.a<.3?M.a/.3:1;P.st+=dt*tell*(P.mv==='hvSlam'&&!P.hvHit&&!F.isPlayer&&P.st>M.a+.08&&P.st<M.b?.5:1);/* an enemy who has struck beside him stays down there a while: the moment to hit him */const u=P.st;
+function updHero(F,dt){if(F.P.mv==='hvRam'){if(F.P.rm)ramUpd(F,dt);else F.P.state='move';return}if(F.H.MIX&&(finUpd(F,dt)||powUpd(F,dt)))return;const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fwd(F),bt=M.big?bigTell(F,M):1,/* an enemy's first blow is drawn back long enough to be seen (.3 s); the clip runs on the same clock */tell=CB.on&&!F.isPlayer&&P.step===0&&P.st<M.a&&M.a<.3?M.a/.3:1;P.st+=dt*tell*bt*(P.mv==='hvSlam'&&!P.hvHit&&!F.isPlayer&&P.st>M.a+.08&&P.st<M.b?.5:1);/* an enemy who has struck beside him stays down there a while: the moment to hit him */const u=P.st;
   if(M.air){if(u<.45){P.vel.x=f.x*15*s;P.vel.z=f.z*15*s;P.vy=Math.min(P.vy,-12)}else P.vel.multiplyScalar(Math.pow(.02,dt))}
-  else if(ACT[P.mv])actMove(F,dt);
+  else if(ACT[P.mv]){actMove(F,dt*bt);if(bt<1)P.vel.multiplyScalar(bt)}
   else if(P.stp&&u<M.b&&stompGo(F,dt,M.a-u)){}
   else if(P.bnc>time)P.vel.multiplyScalar(Math.pow(.02,dt));
   else if(u<(M.grab||M.a)+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=10&&!M.stop){P.vel.x=f.x*M.lunge*s*tell;P.vel.z=f.z*M.lunge*s*tell}else{P.vel.x*=.6;P.vel.z*=.6}}
@@ -10066,7 +10066,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   if(d>(F.isPlayer?26:52)&&mv&&Math.random()<dt*(F.isPlayer?1:.6)){i.t=1;return}
   const reach=(kd==='mixer'?4.4:3.9)*s+(guardFront(F,O)?2*O.H.HSC:0),armed=!(P.armLost>1),kick=kickOnly(F),guns=kd!=='mixer'&&kd!=='hero'&&armed&&!legArm(F),see=aiSight(F,O,d,ux,uz,foes),
     down=/^down|^getup|^held/.test(Q.state),weak=/^hurt|^stun/.test(Q.state)||Q.conc>0,qAtk=/^atk|^dash|^ultAtk/.test(Q.state),
-    turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,hold=O.isPlayer&&Q.state==='atkG'&&!dueSolo(Q);
+    turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,bw=O.isPlayer?bigNow(O):null,hold=O.isPlayer&&Q.state==='atkG'&&!dueSolo(Q)||!!bw&&bw!==F;/* a great blow is on its way to him: the stage is left to it */
   if(bigOut(F,O,d,ux,uz))return;
   // ---- what now ----
   a.plT=(a.plT||0)-dt;a.cd=Math.max(0,(a.cd||0)-dt);const G1=MIND.gun[kd],low=P.hp<F.S.hp*.3;
@@ -10839,7 +10839,7 @@ await ldStep();
 // fist, close and in the middle of a stroke the one from the ground up or the kick, before him the two fists from above, on the move the wide swing. It is seen coming: he coils and
 // holds (w). Once under way light and heavy blows do not stop him, what floors him does. It lands: whoever it meets is swept off his feet or driven far back over the road (bigLand), the player too, out of his own stroke. It misses: he hangs
 // over it until r. The other one is followed up to tk before the blow, not further.
-const BIG={tk:.13,gap:2.6,wait:[0,1,1],far:6.2,side:.8,free:.3,reel:.62,row:3};
+const BIG={see:1.1,go:.16,slow:.42,tk:.13,gap:2.6,wait:[0,1,1],far:6.2,side:.8,free:.3,reel:.62,row:3};
 const isBig=P=>P.state==='atkH'&&!!HMV[P.mv]&&!!HMV[P.mv].big;
 {const M=(n,o)=>{const c=MCLIP.base[n],A=c.act;HMV[n]={w:.025,d:c.dur,a:A.a,b:A.b,s:1,lunge:0,kind:'heavy',react:'body',pow:20,dmg:210,big:1,hold:1,...o}};
  M('kR',{reach:2.5,hy:3.0,r:2.0,arm:1,react:'side',ans:'push'});M('kS',{reach:3.25,hy:2.6,r:2.2,arm:1,dmg:240,ans:'push'});M('kU',{reach:2.2,hy:3.0,r:1.9,arm:1,ans:'push'});
@@ -10850,10 +10850,10 @@ const bigAble=F=>/^g/.test(F.type)&&F.isAI&&!F.isPlayer&&F.P.mode==='robot'&&F.P
 function bigPick(F,O,d,ux,uz,see){const P=F.P,Q=O.P,s=F.H.HSC,q=d/s,a=Math.abs(angD(P.face,Math.atan2(ux,uz)));if(P.armLost)return q<5.4&&a<.6?'kK':null;
   if(a>BIG.side)return q<5.6?'kB':null;if(q>BIG.far)return null;
   const atk=/^atk/.test(Q.state),run=Math.hypot(Q.vel.x,Q.vel.z)>O.S.walk*.8,L=atk?['kU','kK','kS']:run?['kR','kK']:['kS','kR','kU'],l=L.filter(n=>n!==F.ai.kL);return l[Math.random()<.6?0:l.length-1]}
-function bigStart(F,n){const P=F.P,a=F.ai,O=opp(F);a.kL=n;a.kN=0;a.kW=BIG.wait[Math.random()*3|0];bigT=time+HMV[n].d+BIG.gap*(.8+Math.random()*.6);P.state='atkH';P.chain=[n];P.step=0;P.mv=n;P.st=0;P.hitDone=P.queued=P.hvHit=false;P.grab=P.rm=null;P.hvQ=P.pwK=0;P.pwH=P.can=false;
+function bigStart(F,n){const P=F.P,a=F.ai,O=opp(F);a.kL=n;a.kN=0;a.kW=BIG.wait[Math.random()*3|0];bigT=time+BIG.see+HMV[n].d+BIG.gap*(.8+Math.random()*.6);P.state='atkH';P.chain=[n];P.step=0;P.mv=n;P.st=0;P.hitDone=P.queued=P.hvHit=false;P.grab=P.rm=null;P.hvQ=P.pwK=0;P.pwH=P.can=false;
   if(n==='kB')P.kbQ=angD(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z))>=0?1:-1;atkSide(F);SQT.e=F;
   // heard as well: the drives wind up, the soles grind
-  try{tone(70,HMV[n].a*.8,'sawtooth',.11,190);tone(140,HMV[n].a*.8,'triangle',.07,420);bnoise(.3,.3,500,1)}catch(e){}fxDust(P.pos.x,(P.gy||P.pos.y)+.05,P.pos.z,2.2,.6)}
+  try{tone(70,BIG.see,'sawtooth',.11,190);tone(140,BIG.see,'triangle',.07,420);bnoise(.3,.3,500,1)}catch(e){}fxDust(P.pos.x,(P.gy||P.pos.y)+.05,P.pos.z,2.2,.6)}
 // asked by his mind (17a) when he is about to strike (now), and while he is free (from afar, or when the other one has slipped past him)
 function bigTry(F,O,d,ux,uz,see,now,dt){const a=F.ai,Q=O.P;if(time<bigT||!bigAble(F)||Q.mode!=='robot'||Q.hp<=0||/^(down|getup|held)$/.test(Q.state)||Q.state==='atkW'||Math.abs(Q.pos.y-F.P.pos.y)>1.5)return false;
   const due=(a.kN||0)>=(a.kW??1);if(now&&!due){a.kN=(a.kN||0)+1;return false}const n=bigPick(F,O,d,ux,uz,see);if(!n)return false;
@@ -10861,6 +10861,10 @@ function bigTry(F,O,d,ux,uz,see,now,dt){const a=F.ai,Q=O.P;if(time<bigT||!bigAbl
 // caught in a row of blows: after the third (row) he does not wait for its end, he strikes back with one of these out of the hit, whatever still comes
 function bigOut(F,O,d,ux,uz){const P=F.P,s=F.H.HSC;if(P.state!=='hurt'||!(P.anN>=BIG.row)||P.st<.14||time<bigT||F.isPlayer||!/^g/.test(F.type)||!ansWhole(F)||P.conc>0||P.emb||P.rid||P.thr||P.kb&&P.skd||d>6*s||SQT.e&&SQT.e!==F&&isBig(SQT.e.P)||O.P.mode!=='robot'||O.P.state==='atkW')return false;
   P.state='move';P.can=false;P.act=P.whS=null;P.kb=P.skd=0;const n=Math.abs(angD(P.face,Math.atan2(ux,uz)))>BIG.side?'kB':['kU','kK','kS'].filter(k=>k!==F.ai.kL)[Math.random()*2|0];if(!mclip(F,n)||P.armLost&&n!=='kK')return false;P.anN=0;bigStart(F,n);return true}
+// The fight is quick, so the great blow takes its own time (V477): whatever the kind, he draws back for BIG.see seconds; then, with the fist on its way, the whole scene slows down
+// until it has landed, and once more while the one it has hit flies. The others keep still meanwhile (17a) and the view turns to him (20).
+const bigNow=T=>{for(const F of FIGHTERS)if(F!==T&&isBig(F.P)&&F.P.act&&F.P.act.T===T&&F.P.hp>0&&F.P.st<HMV[F.P.mv].b+.1&&F.H.root.visible)return F;return null};
+function bigTell(F,M){const P=F.P,g=M.a-BIG.go;if(F.isPlayer)return 1;if(P.st<g)return Math.min(1,g/BIG.see);if(!P.bgG||P.bgG!==P.act){P.bgG=P.act;if(P.act?.T?.isPlayer)cbSlow(BIG.go/BIG.slow,BIG.slow)}return 1}
 // how he turns while it lasts, and until when he goes after the other one (15e)
 const bigTurn=(M,u,mv)=>u>M.a-BIG.tk?0:mv==='kB'?u<.40?0:13:7;
 // It has landed (15). The one from above, the one from the ground up and the kick take him off his feet, the two round ones drive him back over the road on his soles (19a2).
@@ -10872,11 +10876,11 @@ function bigLand(F,T,M){const P=T.P,f=fwd(F),s=F.H.HSC,n=F.P.mv,L=BGL.fly[n],gy=
   hitstop=Math.max(hitstop,BGL.stop);shake=Math.max(shake,1.15);const x=P.pos.x-f.x*.7*s,y=P.pos.y+M.hy*s,z=P.pos.z-f.z*.7*s;
   sparks2(x,y,z,f.x,.3,f.z,30,15,1);try{chips(T,x,y,z,f,6)}catch(e){}fxDust(P.pos.x,gy,P.pos.z,5.5,1);fxDust(P.pos.x+f.x*2*s,gy,P.pos.z+f.z*2*s,4,.8);fxStones(P.pos.x,P.gy||P.pos.y,P.pos.z,8,8,.12);
   try{tone(54,.85,'sine',.5,24);noise(.55,.95,380);clank(112,0,.3);clank(171,.03,.2);bnoise(.5,.3,1500,1,.05);sfx.slam();sfx.crash()}catch(e){}
-  if(T.isPlayer){BGC.t=0;BGC.x=f.x;BGC.z=f.z;BGC.y=n==='kS'?-1:n==='kU'?1:-.25;BGC.s=n==='kB'||n==='kR'?-(F.P.ms||1):Math.random()<.5?-1:1;
+  if(T.isPlayer){cbSlow(.42,.45);BGC.t=0;BGC.x=f.x;BGC.z=f.z;BGC.y=n==='kS'?-1:n==='kU'?1:-.25;BGC.s=n==='kB'||n==='kR'?-(F.P.ms||1):Math.random()<.5?-1:1;
     try{$('hp0').animate([{translate:'0 0'},{translate:'-9px 5px'},{translate:'7px -4px'},{translate:'-4px 2px'},{translate:'0 0'}],{duration:380})}catch(e){}if(SET.shake)try{navigator.vibrate&&navigator.vibrate([90,30,50])}catch(e){}}}
 // The picture takes the blow as well: the view is knocked the way he is knocked and swings out, its edges go dark for a moment. While the blow is being wound up for the player
 // the edges close in a little and the view trembles, more and more until it comes. Nothing of it is a zoom. (20, after the view has been set)
-const BGC={t:9,x:0,y:0,z:0,s:1,o:0,out:1.25,roll:.075,edge:.42,hit:1,end:.65};
+const BGC={t:9,x:0,y:0,z:0,s:1,o:0,out:1.25,roll:.075,edge:.6,hit:1,end:.65};
 function bigCam(dt){BGC.t+=dt;let o=0;const u=BGC.t,h=FIGHTERS[0];if(!started||G.state!=='fight'){BGC.t=9}
   else{for(const F of FIGHTERS){if(F===h||!isBig(F.P)||F.P.act?.T!==h||F.P.hitDone||!F.H.root.visible)continue;const M=HMV[F.P.mv];if(F.P.st>M.a)continue;const k=ss(.05,M.a*.8,F.P.st);o=Math.max(o,k*BGC.edge);if(SET.shake){camera.position.x+=(Math.random()-.5)*.13*k;camera.position.y+=(Math.random()-.5)*.13*k}}
     if(u<1){o=Math.max(o,BGC.hit*(1-ss(.1,BGC.end+.1,u)));if(SET.shake){const e=Math.min(1,u/.035)*Math.exp(-5.2*u)*Math.cos(Math.max(0,u-.035)*17),q=BGC.out*e;camera.position.x+=BGC.x*q;camera.position.z+=BGC.z*q;camera.position.y=Math.max(.6,camera.position.y+BGC.y*.8*q);camera.rotateZ(BGC.s*BGC.roll*e);camera.rotateX(-BGC.y*.05*e)}}}
@@ -12028,7 +12032,7 @@ function updGauge(F){const P=F.P,G1=GAUGE;if(time-G1.t<.05&&time>=G1.t)return;co
   G1.rpm=lerp(G1.rpm,clamp(P.carSpd<-.5?.2+f*1.5:f/GEAR[G1.gear]*.95,.12,1),1-Math.exp(-14*dt));const n=Math.round(G1.rpm*27);if(n!==G1.n){for(let i=0;i<27;i++)G1.b[i].classList.toggle('i',i<n);G1.n=n}
   const sv=''+Math.round(v/q*4.2),sg=P.carSpd<-.5?'R':v<.5?'N':''+G1.gear;if(sv!==G1.sv)G1.v.textContent=G1.sv=sv;if(sg!==G1.sg)G1.g.textContent=G1.sg=sg;if(G1.e.classList.contains('nos')!==!!F.inp.boost)G1.e.classList.toggle('nos',!!F.inp.boost)}
 let camWh=0;const snapWh=()=>!started||G.snapCam;
-function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)return ow2Cam(dt);const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
+function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)return ow2Cam(dt);const PL=FIGHTERS[0],P=PL.P,BW=bigNow(PL),O=(BW||opp(PL)).P,s=PL.H.HSC;
   const k=ease(P.K);camT.set(P.pos.x,P.pos.y+(PL.stair?PL.stair.off:0)+(PL.ledge?PL.ledge.off:0)+lerp(2.7,3.5,k)*s+(PL.fly||0)*.45,P.pos.z);/* up with him a little when he leaps out of the car */
   {/* he goes through the other one: the view stays back with both of them, then comes after him */const c=P.state==='atkW'&&P.whT&&P.whA>105&&P.whA<143?5.2*s:0;camWh=snapWh()?0:lerp(camWh,c,1-Math.exp(-(c>camWh?16:3.2)*dt));if(camWh>.01){camT.x-=Math.sin(P.whD)*camWh;camT.z-=Math.cos(P.whD)*camWh}}
   let want=lerp(9,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
@@ -12043,7 +12047,7 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
     if(SET.auto&&dragT<=0&&!(P.climbW>0)&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;
       if(!G.free&&(O.hp>0&&d<45||P.state==='atkW')&&P.mode==='robot'){ty=P.state==='atkW'?P.whD+PI:Math.atan2(dx,dz);/* his great blow goes far past the others: the view stays on his way */if(G.squadBattle)ty+=balCam(ty,d/s)}
       else if(P.mode==='car'?Math.abs(P.carSpd)>3:Math.hypot(P.vel.x,P.vel.z)>1.5&&P.state!=='atkW')ty=P.face+PI;
-      const wp=P.state==='atkW'&&P.whT&&P.whA>87&&P.whA<150&&ty!==null;if(wp)ty-=.85;/* his last cut is seen from behind his right: he is not hidden by the one he goes through */if(ty!==null)camYaw=lerpAng(camYaw,ty,1-Math.exp(-(P.mode==='car'?3:wp?5.5:1.8)*dt));camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
+      const wp=P.state==='atkW'&&P.whT&&P.whA>87&&P.whA<150&&ty!==null;if(wp)ty-=.85;/* his last cut is seen from behind his right: he is not hidden by the one he goes through */if(ty!==null)camYaw=lerpAng(camYaw,ty,1-Math.exp(-(P.mode==='car'?3:wp?5.5:BW?4.5:1.8)*dt));camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
   // the view eases toward the wanted angle, so drags and auto-follow never snap
   const snap=(started||PREV)&&G.snapCam;if(snap)G.snapCam=false;
   const ky=snap?1:1-Math.exp(-(dragT>0?16:7)*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);
