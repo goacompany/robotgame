@@ -38,9 +38,9 @@ function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade&&!
   if(!air&&kickOnly(F)){if(F.H.MIX&&ch[0]!=='hvRam')return;if(!F.H.MIX)ch=Math.random()<.5?['front','lowkick','knee']:['lowkick','front']}
   if(!air&&legArm(F))ch=['legHit'];P.state='atkH';P.chain=ch;P.step=0;P.mv=ch[0];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;P.hvHit=false;P.hvQ=0;P.rm=null;P.pwH=P.mv==='hvSwat'&&!!F.inp.ah;P.pwK=0;steerFace(F);if(P.mv==='hvRam')ramStart(F);atkSide(F);aimBlow(F);if(F.H.MIX)finStart(F);heroWhoosh(P.mv);if(P.mv==='hvDrop'){P.vy=Math.max(P.vy,7);P.chT=P.slamT=0;P.dpx=null}else if(air){P.vy=Math.min(P.vy,-14)}}
 function heroWhoosh(mv){try{const M=HMV[mv];if(M.arm)sfx.swing();else{bnoise(.14,.16,1800,2);tone(150,.12,'sine',.05,90)}}catch(e){}}
-function updHero(F,dt){if(F.P.mv==='hvRam'){if(F.P.rm)ramUpd(F,dt);else F.P.state='move';return}if(F.H.MIX&&(finUpd(F,dt)||powUpd(F,dt)))return;const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fwd(F),bt=M.big?bigTell(F,M):1,/* an enemy's first blow is drawn back long enough to be seen (.3 s); the clip runs on the same clock */tell=CB.on&&!F.isPlayer&&P.step===0&&P.st<M.a&&M.a<.3?M.a/.3:1;P.st+=dt*tell*bt*(P.mv==='hvSlam'&&!P.hvHit&&!F.isPlayer&&P.st>M.a+.08&&P.st<M.b?.5:1);/* an enemy who has struck beside him stays down there a while: the moment to hit him */const u=P.st;
+function updHero(F,dt){if(F.P.mv==='hvRam'){if(F.P.rm)ramUpd(F,dt);else F.P.state='move';return}if(F.H.MIX&&(finUpd(F,dt)||powUpd(F,dt)))return;const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fwd(F),/* an enemy's first blow is drawn back long enough to be seen (.3 s); the clip runs on the same clock */tell=CB.on&&!F.isPlayer&&P.step===0&&P.st<M.a&&M.a<.3?M.a/.3:1;P.st+=dt*tell*(P.mv==='hvSlam'&&!P.hvHit&&!F.isPlayer&&P.st>M.a+.08&&P.st<M.b?.5:1);/* an enemy who has struck beside him stays down there a while: the moment to hit him */const u=P.st;
   if(M.air){if(u<.45){P.vel.x=f.x*15*s;P.vel.z=f.z*15*s;P.vy=Math.min(P.vy,-12)}else P.vel.multiplyScalar(Math.pow(.02,dt))}
-  else if(ACT[P.mv]){actMove(F,dt*bt);if(bt<1)P.vel.multiplyScalar(bt)}
+  else if(ACT[P.mv])actMove(F,dt);
   else if(P.stp&&u<M.b&&stompGo(F,dt,M.a-u)){}
   else if(P.bnc>time)P.vel.multiplyScalar(Math.pow(.02,dt));
   else if(u<(M.grab||M.a)+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=10&&!M.stop){P.vel.x=f.x*M.lunge*s*tell;P.vel.z=f.z*M.lunge*s*tell}else{P.vel.x*=.6;P.vel.z*=.6}}
@@ -54,12 +54,12 @@ function updHero(F,dt){if(F.P.mv==='hvRam'){if(F.P.rm)ramUpd(F,dt);else F.P.stat
   if(uw>=M.a&&uw<M.a+(M.air?.4:.08)&&!P.hitDone){const bld=M.arm&&F.H.BLD&&F.H.BLD.c>.8,rch=(M.reach+(bld?.8:0))*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch,r=M.r*s*(bld?1.3:1);
     let hit=false;const tg=P.grab?[P.grab]:opponentsOf(F);if(tg.length>1&&M.arm)tg.sort((a,b)=>a.P.pos.distanceToSquared(P.pos)-b.P.pos.distanceToSquared(P.pos));for(const T of tg)if(P.grab||!(hit&&M.arm&&P.mv!=='smash'&&!M.wide)/* one fist, one enemy */&&(P.stp?P.stp.T===T:hitTest(T,cx,cy,cz,r*.85)||M.arm&&guardMeets(F,T,rch))){if(P.mv==='hvSlam')T.P.psT=0;/* nobody stands through that */const bl=!P.grab&&!M.low&&(M.arm?blowBlocked(F,T,cy):segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:T.P.pos.x,y:cy,z:T.P.pos.z}));
       if(P.grab){T.P.state='move';limbHit(F,T,new V3(T.P.pos.x,T.P.pos.y+2.8*T.H.HSC,T.P.pos.z),f,999,{arm:1,force:1})}
-      if(damage(F,T,M.dmg*(P.mv==='hvPow'?P.pwK:bld?1.3:1),f,bl?'block':M.kind,cx,cy,cz,M.react)){hit=true;if(bl)backLater(F,T,f,2.5*s);else{actReact(F,T,M);if(M.big)bigLand(F,T,M)}}}
+      if(damage(F,T,M.dmg*(P.mv==='hvPow'?P.pwK:bld?1.3:1),f,bl?'block':M.kind,cx,cy,cz,M.react)){hit=true;if(bl)backLater(F,T,f,2.5*s);else actReact(F,T,M)}}
     P.grab=null;
     if(hit||(M.air?u>M.a+.38:uw>=M.a+.05)){P.hitDone=true;if(P.mv==='hvSlam'){P.hvHit=hit;P.hvQ=1}const n=strike(cx,cy,cz,r,f.x,f.z,M.pow,M.kind==='down'?9:4);if(bld)bladeSfx(2);
       if(hit){if(M.kind==='down'){hitstop=Math.max(hitstop,.08);shake=Math.max(shake,.45)}else{hitstop=Math.max(hitstop,.05);shake=Math.max(shake,.18)}try{M.arm?sfx.hit():sfx.slam()}catch(e){}}
       else if(n){sfx.hit();hitstop=.04;shake=Math.max(shake,.12)}
-      if(P.mv==='smash'||P.mv==='stomp'||P.mv==='gF3'||P.mv==='kS'){puff(cx,P.pos.y+.3,cz,14,7,1.4);fxStones(cx,P.pos.y,cz,8,8,.11)}}}
+      if(P.mv==='smash'||P.mv==='stomp'||P.mv==='gF3'){puff(cx,P.pos.y+.3,cz,14,7,1.4);fxStones(cx,P.pos.y,cz,8,8,.11)}}}
   if(P.hvQ&&P.mv==='hvSlam'&&u>M.a+.07){P.hvQ=0;hvQuake(F,P.pos.x+f.x*M.reach*s,P.pos.z+f.z*M.reach*s)}
   if(M.air&&u>.15&&P.pos.y<=(P.gy||0)+.05){puff(P.pos.x,P.pos.y+.3,P.pos.z,10,6,1.2);P.state='move';P.step=0;return}
   if(inp.a&&u>.06)P.queued=true;P.ahT=inp.ah?(P.ahT||0)+dt:0;

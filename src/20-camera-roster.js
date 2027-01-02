@@ -13,7 +13,7 @@ function updGauge(F){const P=F.P,G1=GAUGE;if(time-G1.t<.05&&time>=G1.t)return;co
   G1.rpm=lerp(G1.rpm,clamp(P.carSpd<-.5?.2+f*1.5:f/GEAR[G1.gear]*.95,.12,1),1-Math.exp(-14*dt));const n=Math.round(G1.rpm*27);if(n!==G1.n){for(let i=0;i<27;i++)G1.b[i].classList.toggle('i',i<n);G1.n=n}
   const sv=''+Math.round(v/q*4.2),sg=P.carSpd<-.5?'R':v<.5?'N':''+G1.gear;if(sv!==G1.sv)G1.v.textContent=G1.sv=sv;if(sg!==G1.sg)G1.g.textContent=G1.sg=sg;if(G1.e.classList.contains('nos')!==!!F.inp.boost)G1.e.classList.toggle('nos',!!F.inp.boost)}
 let camWh=0;const snapWh=()=>!started||G.snapCam;
-function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)return ow2Cam(dt);const PL=FIGHTERS[0],P=PL.P,BW=bigNow(PL),O=(BW||opp(PL)).P,s=PL.H.HSC;
+function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)return ow2Cam(dt);const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
   const k=ease(P.K);camT.set(P.pos.x,P.pos.y+(PL.stair?PL.stair.off:0)+(PL.ledge?PL.ledge.off:0)+lerp(2.7,3.5,k)*s+(PL.fly||0)*.45,P.pos.z);/* up with him a little when he leaps out of the car */
   {/* he goes through the other one: the view stays back with both of them, then comes after him */const c=P.state==='atkW'&&P.whT&&P.whA>105&&P.whA<143?5.2*s:0;camWh=snapWh()?0:lerp(camWh,c,1-Math.exp(-(c>camWh?16:3.2)*dt));if(camWh>.01){camT.x-=Math.sin(P.whD)*camWh;camT.z-=Math.cos(P.whD)*camWh}}
   let want=lerp(9,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
@@ -28,7 +28,7 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
     if(SET.auto&&dragT<=0&&!(P.climbW>0)&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;
       if(!G.free&&(O.hp>0&&d<45||P.state==='atkW')&&P.mode==='robot'){ty=P.state==='atkW'?P.whD+PI:Math.atan2(dx,dz);/* his great blow goes far past the others: the view stays on his way */if(G.squadBattle)ty+=balCam(ty,d/s)}
       else if(P.mode==='car'?Math.abs(P.carSpd)>3:Math.hypot(P.vel.x,P.vel.z)>1.5&&P.state!=='atkW')ty=P.face+PI;
-      const wp=P.state==='atkW'&&P.whT&&P.whA>87&&P.whA<150&&ty!==null;if(wp)ty-=.85;/* his last cut is seen from behind his right: he is not hidden by the one he goes through */if(ty!==null)camYaw=lerpAng(camYaw,ty,1-Math.exp(-(P.mode==='car'?3:wp?5.5:BW?4.5:1.8)*dt));camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
+      const wp=P.state==='atkW'&&P.whT&&P.whA>87&&P.whA<150&&ty!==null;if(wp)ty-=.85;/* his last cut is seen from behind his right: he is not hidden by the one he goes through */if(ty!==null)camYaw=lerpAng(camYaw,ty,1-Math.exp(-(P.mode==='car'?3:wp?5.5:1.8)*dt));camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
   // the view eases toward the wanted angle, so drags and auto-follow never snap
   const snap=(started||PREV)&&G.snapCam;if(snap)G.snapCam=false;
   const ky=snap?1:1-Math.exp(-(dragT>0?16:7)*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);
@@ -42,7 +42,7 @@ function updCam(dt){if(CB.on&&cbCam(dt))return;if(OW2.on&&started&&!OW2W.on)retu
   camera.position.copy(camT).addScaledVector(camDir,dd);camera.position.y=Math.max(.6,camera.position.y);{const th=terrH(camera.position.x,camera.position.z,camT.y)+1.2;if(camera.position.y<th)camera.position.y=th}
   if(!SET.shake)shake=0;if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*1.8)}
   _cl.copy(camT);if(started&&typeof SET!=='undefined'&&SET.auto){const la=(P.mode==='car'?5.5:3)*s;_cl.x-=Math.sin(camYawV)*la;_cl.z-=Math.cos(camYawV)*la;_cl.y+=.4*s}{const ly=camL.y;camL.lerp(_cl,snap?1:1-Math.exp(-10*dt));camL.y=snap?_cl.y:lerp(ly,_cl.y,1-Math.exp(-35*dt))}
-  camera.lookAt(camL);bigCam(dt);
+  camera.lookAt(camL);
   const fov=60+spdFov(PL)+(camera.aspect<1?14:0);/* upright: more of the street to the sides */if(snap){camera.fov=fov;camera.updateProjectionMatrix()}else if(Math.abs(camera.fov-fov)>.05){camera.fov=lerp(camera.fov,fov,1-Math.exp(-(fov>camera.fov?4:2.6)*dt));camera.updateProjectionMatrix()}
   if(eng){const on=P.mode==='car'||P.K<.98;eng.g.gain.setTargetAtTime(on?.035+P.carSpd*.0008:0,AC.currentTime,.1);eng.o.frequency.setTargetAtTime(38+P.carSpd*2.6,AC.currentTime,.08)}
   skyDome.position.copy(camera.position);worldTick(camera.position,dt);updParked(camera.position,dt);$('spd').textContent=(P.carSpd<-.5?'R ':'')+Math.round(Math.abs(P.carSpd)*4.2)+' km/h';if(P.mode==='car')updGauge(PL)}
@@ -52,7 +52,7 @@ FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;
 for(const k in ALL)if(k!=='speed'&&k!=='mixer'){ALL[k].H.root.visible=false;resetFighter(ALL[k],90000,90000,0)}
 // parked cars across the city use the mass-production vehicles: pose each one as a car once and bake it
 {const V=[],paint=[];for(const k of['g1','g2','g3','g4','g5']){await ldStep();const F=ALL[k],P=F.P;P.K=0;P.mode='car';for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}
-  await ldStep();let g=null;try{g=bakeCar(F)}catch(e){g=null}V.push(g);paint.push(GRUNT[k]?GRUNT[k].col:0x888888);resetFighter(F,90000,90000,0);for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}}
+  await ldStep();let g=null;try{g=bakeCar(F)}catch(e){g=null}V.push(g);paint.push(GCITY[k]||0x888888);resetFighter(F,90000,90000,0);for(let i=0;i<45;i++){pose(F,.02);applyHero(F,.02)}}
  await ldStep();buildParked(V,paint)}
 // head hatch: each hood half (shoulder top, right where the head comes up) is cut in two along a line measured in robot pose.
 // the inner piece (next to the head) drops under the outer piece and slides outward beneath it, opening a slot for the head,

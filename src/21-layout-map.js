@@ -59,7 +59,10 @@ for(const k of['g1','g2','g3','g4','g5']){await ldStep();const F=ALL[k];if(!F)co
  [...area].sort((x,y)=>y[1]-x[1]).forEach(([m],r)=>{m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=-.5*r})}
 function assign(reroll){const A=ALL[pick];let o=OPP;if(o==='random'||o===pick||!ALL[o]){if(!reroll&&oppNow&&oppNow!==pick&&ALL[oppNow])o=oppNow;else{const ks=Object.keys(ALL).filter(k=>k!==pick);o=ks[Math.random()*ks.length|0]}}oppNow=o;const B=ALL[o];
   for(const k in ALL){const F=ALL[k];F.isPlayer=false;if(F!==A&&F!==B){F.H.root.visible=false;resetFighter(F,90000,90000,0)}}FIGHTERS.length=0;FIGHTERS.push(A,B);A.isPlayer=true;B.isPlayer=false;G.squadBattle=false;
-  $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=B.S.name+' (CPU)';document.body.dataset.hero=pick}
+  if(reroll){gDress(pick);gDress(o)}$('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=B.S.name+' (CPU)';document.body.dataset.hero=pick}
+// a Force in one of its three paints (GCOL, 08): i picks one, left out it is drawn by lot. Each type has its own materials, so only their colours change: nothing is built or compiled again
+const GPG={};function gDress(k,i){const C=GCOL[k],V=GRUNT[k];if(!C)return;if(i===undefined)i=Math.random()*C.length|0;V.ci=i;const c=C[i],lt=((c>>16&255)+(c>>8&255)+(c&255))/3>200,M=gcarMats(V);
+  for(const m of[V.m,M.paint,V.arm])if(m)m.color.set(c);M.trim.color.set(c).multiplyScalar(lt?.55:.42);V.md.color.set(c).multiplyScalar(.55);for(const m of[M.paint,V.arm])if(m){m.metalness=lt?.15:.6;m.roughness=lt?.28:.32}}
 let battleEnemyCount=3;
 const foeWant=()=>FOEP.filter(k=>k!==pick&&ALL[k]);
 function syncBattleCount(){const W=foeWant();document.querySelectorAll('#battleCount button').forEach(b=>b.classList.toggle('sel',+b.dataset.enemies===battleEnemyCount));
@@ -72,7 +75,7 @@ function foeSave(){syncBattleCount();try{localStorage.setItem('ruinFoes',JSON.st
 function assignSquad(count){const A=ALL[pick],chosen=balPick(A,clamp(count,1,3));
   FIGHTERS.length=0;FIGHTERS.push(A);A.isPlayer=true;A.H.root.visible=true;
   for(const k of Object.keys(ALL)){const F=ALL[k];if(F===A)continue;F.isPlayer=false;F.H.root.visible=chosen.includes(k);if(chosen.includes(k))FIGHTERS.push(F);else resetFighter(F,90000,90000,0)}
-  G.squadCount=chosen.length;G.squadBattle=true;balSet(A,FIGHTERS.slice(1));document.body.dataset.hero=pick;}
+  for(const k of chosen)gDress(k);G.squadCount=chosen.length;G.squadBattle=true;balSet(A,FIGHTERS.slice(1));document.body.dataset.hero=pick;}
 function startSquadBattle(){const A=FIGHTERS[0],enemies=FIGHTERS.slice(1);dmgWarm(FIGHTERS);setArena(true);$('result').classList.add('hide');clearFx();
   resetFighter(A,FC.x,FC.z+9*MSCALE,PI);
   const gap=9*MSCALE,zr=FC.z-16*MSCALE;enemies.forEach((F,i)=>{const x=FC.x+(i-(enemies.length-1)/2)*gap;resetFighter(F,x,zr,Math.atan2(A.P.pos.x-x,A.P.pos.z-zr))});
@@ -107,7 +110,7 @@ $('resetSet').addEventListener('click',()=>{Object.assign(SET,SET_DEF);syncSet()
 syncSet();applyGfx();
 
 const RINFO={speed:{car:'스포츠카',a1:'쌍검 베기 (검은 늘 꺼내져 있음)',a2N:'궁극기',a2:'불타는 두 칼로 적에게 빠르게 돌진해 연속으로 베고, 두 팔을 쭉 뻗어 회전한 뒤 마지막에 적을 꿰뚫고 지나가며 베기',ultN:'대시',ult:'미는 방향으로 빠르게 뛰어나감 · 공격 도중에도 가능'},
-  g:{car:'자동차',a1:'어깨 실은 스트레이트 · 몸통 훅 · 적일 때는 상황에 맞는 큰 한 방 5가지 · 캐논을 꺼냈을 때는 사격',a2:'캐논 꺼내기 / 넣기'},
+  g:{car:'자동차',a1:'어깨 실은 스트레이트 · 몸통 훅 · 캐논을 꺼냈을 때는 사격',a2:'캐논 꺼내기 / 넣기'},
   mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ultN:'대포',ult:'등 캐논 콘크리트 발사 · 게이지 없이 언제든, 버튼을 다시 누르면 이어서 발사 (맞으면 3초 굳음, 풀린 뒤 4초 동안은 다시 굳지 않음)'}};
 let PREV=null;
 function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b style="width:${Math.max(4,Math.min(100,v/max*100))}%"></b></i><em>${txt}</em></div>`}
@@ -129,10 +132,10 @@ const TOWP={P:null,H:null};
 function towPrev(){assign();menuPos();for(const F of FIGHTERS){resetFighter(F,90000,90000,0);F.H.root.visible=false}const g=towShow();g.position.set(STU.x,.012,STU.z);g.rotation.y=-.8;g.visible=true;TOWP.P={pos:{x:STU.x,y:-1.15,z:STU.z},K:1,mode:'car'};TOWP.H={root:g};TOWP._h=5;TOWP._hn=1;/* the whole length of the truck in view */PREV=TOWP;studioSet(true);
   $('rPic').src=VSL.tow||'';$('rStats').innerHTML='<div class="sk">견인차 · 로봇은 아직 만드는 중이라 자동차만 볼 수 있습니다.</div>';$('tfPrev').textContent='로봇 준비 중';$('tfPrev').disabled=true;document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h==='tow'))}
 function menuPos(){if(TOW_V)TOW_V.visible=false;$('tfPrev').disabled=false;studioSet(false);setArena(false);const [A,B]=FIGHTERS;A.H.root.visible=B.H.root.visible=true;resetFighter(A,ARENA.x+5,ARENA.z,-PI/2);resetFighter(B,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('car')}
-function setPrev(keep){assign();menuPos();const o=FIGHTERS[1];resetFighter(ALL[pick],STU.x,STU.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];studioSet(true);if(!keep){camYaw=camYawV=.35;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기'}
+function setPrev(keep){assign();menuPos();gDress(pick,GPG[pick]||0);const o=FIGHTERS[1];resetFighter(ALL[pick],STU.x,STU.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];studioSet(true);if(!keep){camYaw=camYawV=.35;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기'}
 function showM(id){['mMain','mBattle','mRobot','mSet'].forEach(k=>{const e=$(k);if(e)e.classList.toggle('hide',k!==id)});$('start').classList.toggle('prev',id==='mRobot');
   if(id==='mRobot'){boot3d(false);renderStats();setPrev();G.snapCam=true;/* the camera is there at once, instead of swinging over from the arena */GOV.prev=true;applyGfx()}else if(PREV){PREV=null;menuPos();GOV.prev=false;applyGfx()}}// one robot on an empty floor: drawn at full resolution, so its edges are smooth
-document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.h==='tow'){towPrev();return}pick=b.dataset.h;try{localStorage.setItem('ruinBot',pick)}catch(e){}renderStats();setPrev(true)}));
+document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.h==='tow'){towPrev();return}if(pick===b.dataset.h&&PREV===ALL[pick])GPG[pick]=((GPG[pick]||0)+1)%3;/* a Force pressed once more shows its next colour */pick=b.dataset.h;try{localStorage.setItem('ruinBot',pick)}catch(e){}renderStats();setPrev(true)}));
 $('tfPrev').addEventListener('click',()=>{initAudio();if(!PREV||PREV===TOWP||Math.abs(PREV.P.K-(PREV.P.mode==='robot'?1:0))>.02)return;toggleTf(PREV);$('tfPrev').textContent=PREV.P.mode==='car'?'로봇으로 변신':'변신 보기'});
 $('toRobot').addEventListener('click',()=>{initAudio();showM('mRobot')});$('toSet').addEventListener('click',()=>{initAudio();showM('mSet')});
 document.querySelectorAll('#battleCount button').forEach(b=>b.addEventListener('click',()=>foeCount(+b.dataset.enemies)));

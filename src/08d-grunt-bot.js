@@ -17,6 +17,7 @@ function gruntBot(root,parts,wheels,bn,VR){
   const vis=b=>{let g=b.children.find(c=>c.userData&&c.userData.vis);if(!g){g=new THREE.Group();g.userData.vis=1;b.add(g)}return g};
   const wipe=b=>{const g=vis(b);for(const c of[...g.children])g.remove(c);for(const c of[...b.children])if(c.isSprite||c.isMesh)b.remove(c);return g};
   const mMech=mechMat(0xc8c7c6,0,0xe60408),mArm=armorPaint(typeof gcarMats==='function'?gcarMats(VR).paint:mPaint),am=(k,p,mir)=>mechMesh('ag_'+k,mir,mArm,p),fm=(k,p,mir)=>{const m=mechMesh('s_'+k,mir,mMech,p);if(MECH_T['ag_'+k])am(k,p,mir);return m};
+  VR.arm=mArm;
   {const C=wipe(bn.chest);fm('chest',C)}
   {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
     {const c=fm('collar',vis(bn.chest));c.position.copy(np);c.position.y-=HDROP;c.userData.collar=1;fm('neck',N)}

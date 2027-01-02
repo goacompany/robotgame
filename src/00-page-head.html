@@ -115,7 +115,7 @@ body.car #pad .w{display:block;pointer-events:auto}#bL{right:75px;--sg:var(--p-i
 #wheel .pd.on{transform:perspective(260px) rotateX(12deg) scaleY(.98)}
 /* one row above the two halves of the wheel, together exactly as wide as they are */
 body.car #pad #bA{width:46px;height:46px;right:0;bottom:107px}body.car #pad #bT{width:41px;height:41px;bottom:109px}body.car #pad #bT{right:55px}
-#bgv{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 48%,transparent 34%,rgba(0,0,0,.55) 72%,rgba(0,0,0,.92) 100%)}#gauge{position:fixed;right:calc(var(--mr) + 154px);bottom:calc(var(--sab) + 22px);width:82px;height:82px;z-index:6;display:none;pointer-events:none;transform-origin:right bottom;contain:layout paint}body.car.playing #gauge{display:block}
+#gauge{position:fixed;right:calc(var(--mr) + 154px);bottom:calc(var(--sab) + 22px);width:82px;height:82px;z-index:6;display:none;pointer-events:none;transform-origin:right bottom;contain:layout paint}body.car.playing #gauge{display:block}
 #gauge path{stroke-width:7;fill:none;stroke:#fff;opacity:.2}#gauge path.i{opacity:.85}
 #gauge text{text-anchor:middle;fill:#fff;font:italic 900 31px 'Noto Sans KR',sans-serif}#gauge .u{font-size:9.5px;fill:#ffffffb0;font-weight:700}#gauge .g{font-size:18px;}#gauge.nos .v{filter:drop-shadow(0 0 4px #fff)}
 html.short{--mb:calc(var(--sab) + 25px)}html.short #wheel{transform:scale(.9)}html.short #gauge{transform:scale(.9);right:calc(var(--mr) + 139px);bottom:calc(var(--sab) + 20px)}
@@ -184,7 +184,6 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
 </style></head>
 <body>
 <div id="game"></div>
-<div id="bgv" aria-hidden="true"></div>
 <div id="hud" class="ui"><div class="hp" id="hp0"><div class="nm"><span id="nm0"></span><span class="pips" id="pips0"></span></div><div class="bar"><i class="lag" id="lag0"></i><i class="cur" id="cur0"></i></div></div><div id="timer">99</div><div class="hp r" id="hp1"><div class="nm"><span id="nm1"></span><span class="pips" id="pips1"></span></div><div class="bar"><i class="lag" id="lag1"></i><i class="cur" id="cur1"></i></div></div></div>
 <div id="combo" class="ui"></div><button id="exitBtn" class="ui">나가기</button><div id="banner" class="ui"></div>
 <div id="mode" class="ui"><b id="modeT">로봇</b><span id="spd">0 km/h</span></div>

@@ -42,8 +42,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   if(d>(F.isPlayer?26:52)&&mv&&Math.random()<dt*(F.isPlayer?1:.6)){i.t=1;return}
   const reach=(kd==='mixer'?4.4:3.9)*s+(guardFront(F,O)?2*O.H.HSC:0),armed=!(P.armLost>1),kick=kickOnly(F),guns=kd!=='mixer'&&kd!=='hero'&&armed&&!legArm(F),see=aiSight(F,O,d,ux,uz,foes),
     down=/^down|^getup|^held/.test(Q.state),weak=/^hurt|^stun/.test(Q.state)||Q.conc>0,qAtk=/^atk|^dash|^ultAtk/.test(Q.state),
-    turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,bw=O.isPlayer?bigNow(O):null,hold=O.isPlayer&&Q.state==='atkG'&&!dueSolo(Q)||!!bw&&bw!==F;/* a great blow is on its way to him: the stage is left to it */
-  if(bigOut(F,O,d,ux,uz))return;
+    turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,hold=O.isPlayer&&Q.state==='atkG'&&!dueSolo(Q);
   // ---- what now ----
   a.plT=(a.plT||0)-dt;a.cd=Math.max(0,(a.cd||0)-dt);const G1=MIND.gun[kd],low=P.hp<F.S.hp*.3;
   if(a.wasAtk&&!atk){a.lastA=time;a.cd=.35+Math.random()*.4;if(SQT.e===F&&mv)SQT.e=null;aiPlan(a,'off',.55+Math.random()*.5)}a.wasAtk=atk;
@@ -85,8 +84,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
     a.cT=(a.cT??1.2)-dt;if(a.pl!=='in'&&a.cT<=0&&P.ucd<=0&&!see&&!down&&!weak&&d>5*s&&d<50){a.cT=1+Math.random()*2.5;a.xT=0;i.s=1;return}
     if(shotAt&&d<35&&d>8*s&&Math.random()<dt*.5)a.gT=.8+Math.random()*.9;
     if(Q.conc>0&&turn)a.hvT=Math.min(a.hvT??4,.25)}
-  if(a.pl==='in'&&(armed&&d<reach||kick&&(kd==='mixer'?d<9*s&&d>4*s&&i.mag>.9:d<3.6*s))&&mv&&!down&&(a.cd<=0||P.psT>time||SQT.F===F)){if(bigTry(F,O,d,ux,uz,see,1,dt))return;i.a=1}
-  else if(mv&&turn&&!down&&!hold&&bigTry(F,O,d,ux,uz,see,0,dt))return;
+  if(a.pl==='in'&&(armed&&d<reach||kick&&(kd==='mixer'?d<9*s&&d>4*s&&i.mag>.9:d<3.6*s))&&mv&&!down&&(a.cd<=0||P.psT>time||SQT.F===F))i.a=1;
   if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:G.squadBattle?BAL.comb[BAL.n]:2.6))i.a=1;
   if((P.state==='atkS'||dueSolo(P))&&Math.random()<dt*7)i.a=1;
   hvAI(F,d,dt);if(kd==='hero'&&P.ucd<=0&&d<4*s&&(mv||dueSolo(P))&&!down&&Math.random()<dt*.5)i.b=1;/* Gladion's great blow */

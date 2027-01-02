@@ -12,7 +12,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   P.ca=appr(P.ca,F.kit==='mixer'&&P.state==='ult'?1:0,dt*2.6);
   if(P.state!=='down'&&P.state!=='getup')P.fall=appr(P.fall,0,dt*4);
   if(P.whS&&P.state!=='hurt'&&P.state!=='down')P.whS=null;
-  if(P.state==='hurt'){P.st+=dt;P.vel.multiplyScalar(Math.pow(P.kb?.08:.01,dt));actHurt(F,dt);if(P.whS)whShoved(F,dt);if(P.kb&&Math.random()<.4)puff(P.pos.x,P.pos.y+.2,P.pos.z,1,3,.7);if(P.skd)ploughFx(F,dt);if(P.state==='hurt'&&(P.st>P.hurtT||ansFree(F)||P.skd&&F.isPlayer&&P.st>(time-(P.bgS??-9)<1?.5:.14)&&(inp.a||inp.b||inp.s||P.tfQ>time))){P.state='move';P.kb=0;P.skd=0}}
+  if(P.state==='hurt'){P.st+=dt;P.vel.multiplyScalar(Math.pow(P.kb?.08:.01,dt));actHurt(F,dt);if(P.whS)whShoved(F,dt);if(P.kb&&Math.random()<.4)puff(P.pos.x,P.pos.y+.2,P.pos.z,1,3,.7);if(P.skd)ploughFx(F,dt);if(P.state==='hurt'&&(P.st>P.hurtT||ansFree(F)||P.skd&&F.isPlayer&&P.st>.14&&(inp.a||inp.b||inp.s||P.tfQ>time))){P.state='move';P.kb=0;P.skd=0}}
   else if(P.state==='down'){P.st+=dt;if(P.faceTo!=null)P.face=lerpAng(P.face,P.faceTo,1-Math.exp(-14*dt));P.fall=P.fall>1.46?hldLie(F,dt):Math.min(P.thr&&P.thr.pin?.3:1.45,P.fall+dt*(P.react==='ham'?P.st<.09?1.2:5.4:6));if(onG)P.vel.multiplyScalar(Math.pow(P.thr?THR.drag:.003,dt));if(P.whS)whShoved(F,dt);
     if(P.st>.25&&onG&&P.st<.3){puff(P.pos.x,P.pos.y+.3,P.pos.z,10,7,1.2);sfx.land()}
     if(P.hp>0&&!helpless&&!P.thr&&P.st>(F.isPlayer?.4:1.25)&&G.state!=='ko'){P.state='getup';P.st=0}}
