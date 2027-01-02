@@ -114,7 +114,7 @@ function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.
   else{q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}}}
 // the enemy Slabshot is heavy but not steady (V409): a hard blow always moves him, farther and longer than the others, also out of his own blows
 const HVK={v:1.4,t:1.35,far:1.25};
-function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P,soft=T.H.MIX&&A.isPlayer&&!T.isPlayer;if(P.inv>0&&P.state==='dodge'&&A!==T&&(!HITFX||HITFX==='none')&&/^(atk|ult)/.test(A.P.state))ddgPast(A,T);if(G.free||P.hp<=0||P.inv>0||G.state!=='fight'||((P.state==='down'||P.state==='getup')&&react!=='stomp'&&!(P.armLost>1&&P.legLost>1)))return false;
+function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P,soft=T.H.MIX&&A.isPlayer&&!T.isPlayer;if(G.free||P.hp<=0||P.inv>0||G.state!=='fight'||((P.state==='down'||P.state==='getup')&&react!=='stomp'&&!(P.armLost>1&&P.legLost>1)))return false;
   const blk=kind==='block';if(blk){dmg*=.1;kind='chip';clank(260,0,.12);clank(180,.05,.08);burst(hx,hy,hz,10,9,.9)}
   // the player is the wrecking ball: enemy hits hurt less and rarely floor or stun you
   const toPl=T.isPlayer&&!A.isPlayer,_nw=performance.now()/1000;if(A.isPlayer&&!T.isPlayer){const Q=T.P,a=_nw-(Q.hitByPlT||-9);Q.hitByPl=(a<3?(Q.hitByPl||0)*(1-a/3):0)+1;Q.hitByPlT=_nw}if(toPl){A.P.atkPlT=_nw;dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.08?"down":"heavy"}

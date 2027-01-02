@@ -8,13 +8,12 @@
 const MIND={gun:{melee:[1.6,2.9],ranged:[3.4,5.6],hero:[.6,1.3],mixer:[1.8,3.4]},// seconds of the gun plan
   far:{melee:12,ranged:16,hero:9,mixer:11},// distance he shoots from, in his own sizes
   dodge:[0,.42,.34,.28],// how often he steps out of a blow, by the number of enemies
-  leap:.5,// how often he comes in with a leap (flying kick, with blades the chop from above), at most every few seconds
   burst:[.55,1.05],rest:[.45,1.05]};
 // both arms gone: he fights on with his feet (Slabshot with the shoulder charge)
 const kickOnly=F=>!!F.isAI&&!F.isPlayer&&F.P.armLost>1&&!F.P.legLost;
 const _amO=new V3(),_amD=new V3(),aiR=(a,b)=>a+Math.random()*(b-a);
 // (off: now and then he turns on his heel and runs clear instead of stepping back, a.run)
-function aiPlan(a,k,t){if(k==='in'&&a.pl!=='in')a.jw=time>(a.jwT||0)&&Math.random()<MIND.leap;a.pl=k;a.plT=t;a.near=false;if(k==='off'&&time>(a.runT||0)){a.runT=time+aiR(4,7);a.run=time+t+.25;a.plT=t+.25}else if(k!=='off')a.run=0}
+function aiPlan(a,k,t){a.pl=k;a.plT=t;a.near=false;if(k==='off'&&time>(a.runT||0)){a.runT=time+aiR(4,7);a.run=time+t+.25;a.plT=t+.25}else if(k!=='off')a.run=0}
 // he has shaken off a chain of blows (balUp, nothing staggers him for a moment): either straight back at the hero, or out of it to where his guns tell
 function aiUp(F){const a=F.ai;a.esc=F.kit!=='mixer'&&!(F.P.armLost>1)&&!F.P.legLost&&Math.random()<(BAL.n<2?.6:.4);if(a.esc){a.runT=0;aiPlan(a,'off',1);if(SQT.e===F)SQT.e=null}else aiPlan(a,'in',2)}
 const aiKind=F=>F.kit==='mixer'?'mixer':F.type==='speed'?'hero':'melee';
@@ -39,15 +38,12 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   const dx=Q.pos.x-P.pos.x,dz=Q.pos.z-P.pos.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,s=F.H.HSC,kd=aiKind(F),mv=P.state==='move',atk=/^atk[HS]$/.test(P.state);
   let foes=null;if(O.isPlayer){foes=FIGHTERS.filter(E=>E!==O&&E.P.hp>0&&E.H.root.visible&&E.P.pos.z<50000);if(foes.length<2)foes=null}
   a.ranged=!!foes&&kd==='ranged'&&!legArm(F)&&!(P.armLost>1);// a shooter leaves the blows to the others as long as there are any
-  if(P.mode==='car'){i.x=ux;i.z=uz;i.mag=1;i.boost=d>34;if(d<(kd==='mixer'?22:27)&&P.K<.05){if(d>11&&Math.random()<.4)i.j=1;else i.t=1}/* now and then he leaps out of the car */return}
-  if(d>(F.isPlayer?26:52)&&mv&&Math.random()<dt*(F.isPlayer?1:.6)){if(Math.random()<.4){i.j=1;a.jtT=time+.12+Math.random()*.15}else i.t=1;return}/* or jumps and shuts in the air */
-  if(a.jtT&&time>a.jtT){a.jtT=0;if(P.wasAir&&P.K>=1&&P.state==='move'){i.t=1;return}}
+  if(P.mode==='car'){i.x=ux;i.z=uz;i.mag=1;i.boost=d>34;if(d<(kd==='mixer'?22:27)&&P.K<.05)i.t=1;return}
+  if(d>(F.isPlayer?26:52)&&mv&&Math.random()<dt*(F.isPlayer?1:.6)){i.t=1;return}
   const reach=(kd==='mixer'?4.4:3.9)*s+(guardFront(F,O)?2*O.H.HSC:0),armed=!(P.armLost>1),kick=kickOnly(F),guns=kd!=='mixer'&&kd!=='hero'&&armed&&!legArm(F),see=aiSight(F,O,d,ux,uz,foes),
     down=/^down|^getup|^held/.test(Q.state),weak=/^hurt|^stun/.test(Q.state)||Q.conc>0,qAtk=/^atk|^dash|^ultAtk/.test(Q.state),
     turn=!foes||SQT.e===F||CB.tr&&see===1&&!a.ranged,hold=O.isPlayer&&Q.state==='atkG'&&!dueSolo(Q);
   if(bigOut(F,O,d,ux,uz))return;
-  // off the ground for a leap at the hero: towards him, and the blow on the way down (Slabshot: hvAI)
-  if(a.leap>0){a.leap-=dt;const up=P.wasAir||P.pos.y>(P.gy||0)+.3;if(!mv||P.hp<=0||a.leap<1.1&&!up)a.leap=0;else{i.x=ux;i.z=uz;i.mag=d>2.4*s?1:0;if(P.pos.y>(P.gy||0)+1.8*s&&(P.vy<F.S.jump*.3||d<4*s)){i.a=1;a.leap=0}return}}
   // ---- what now ----
   a.plT=(a.plT||0)-dt;a.cd=Math.max(0,(a.cd||0)-dt);const G1=MIND.gun[kd],low=P.hp<F.S.hp*.3;
   if(a.wasAtk&&!atk){a.lastA=time;a.cd=.35+Math.random()*.4;if(SQT.e===F&&mv)SQT.e=null;aiPlan(a,'off',.55+Math.random()*.5)}a.wasAtk=atk;
@@ -82,15 +78,13 @@ function aiThink(F,dt){const P=F.P,O=opp(F),Q=O.P,a=F.ai,i=F.inp;F.isAI=true;i.a
   const shoot=guns&&mv&&(!hold||Q.due)&&!a.dg&&(a.pl!=='in'||d>8*s);
   if(guns&&mv&&P.K>.97){// guns out, or away (Gladion has only his swords)
     const want=a.pl!=='in'||d>9*s;
-    if(want&&!P.can&&(d>7*s||a.run>time)||a.pl==='in'&&P.can&&d<(a.jw?11:6.5)*s)i.b=1}
+    if(want&&!P.can&&(d>7*s||a.run>time)||a.pl==='in'&&P.can&&d<6.5*s)i.b=1}
   if(P.can&&shoot){a.bT=(a.bT||0)-dt;if(a.bT<=0){a.bOn=!a.bOn&&!see&&!down;a.bT=a.bOn?aiR(...MIND.burst):aiR(...MIND.rest)*(foes?.7+.5*foes.length:1)}
     if(see||down)a.bOn=false;P.aimT=Math.max(P.aimT||0,.2);if(a.bOn&&d<50&&!(d<4.6*s))i.ah=true}
   if(kd==='mixer'&&mv&&armed&&!hold&&!i.b){// his cannon: aimed, one round, and if it holds the hero fast he is on his way at once
     a.cT=(a.cT??1.2)-dt;if(a.pl!=='in'&&a.cT<=0&&P.ucd<=0&&!see&&!down&&!weak&&d>5*s&&d<50){a.cT=1+Math.random()*2.5;a.xT=0;i.s=1;return}
     if(shotAt&&d<35&&d>8*s&&Math.random()<dt*.5)a.gT=.8+Math.random()*.9;
     if(Q.conc>0&&turn)a.hvT=Math.min(a.hvT??4,.25)}
-  if(a.jw&&a.pl==='in'&&kd!=='mixer'&&mv&&!CB.tr&&!P.legLost&&!P.can&&!P.gun&&!P.wasAir&&!see&&!P.av&&!down&&!hold&&!a.dg&&Q.mode==='robot'&&d>4.6*s&&d<8*s&&Math.abs(Q.pos.y-P.pos.y)<2){
-    a.jw=false;a.jwT=time+aiR(5,9);a.leap=1.4;i.j=1;i.a=0;return}
   if(a.pl==='in'&&(armed&&d<reach||kick&&(kd==='mixer'?d<9*s&&d>4*s&&i.mag>.9:d<3.6*s))&&mv&&!down&&(a.cd<=0||P.psT>time||SQT.F===F)){if(bigTry(F,O,d,ux,uz,see,1,dt))return;i.a=1}
   else if(mv&&turn&&!down&&!hold&&bigTry(F,O,d,ux,uz,see,0,dt))return;
   if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:G.squadBattle?BAL.comb[BAL.n]:2.6))i.a=1;

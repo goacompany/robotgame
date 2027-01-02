@@ -106,8 +106,8 @@ document.querySelectorAll('#mSet [data-q]').forEach(b=>b.addEventListener('click
 $('resetSet').addEventListener('click',()=>{Object.assign(SET,SET_DEF);syncSet();applyVol();applyGfx();saveSet()});
 syncSet();applyGfx();
 
-const RINFO={speed:{car:'스포츠카',a1:'쌍검 베기 (검은 늘 꺼내져 있음) · 적의 공격을 회피한 직후에는 강한 베기',a2N:'궁극기',a2:'불타는 두 칼로 적에게 빠르게 돌진해 연속으로 베고, 두 팔을 쭉 뻗어 회전한 뒤 마지막에 적을 꿰뚫고 지나가며 베기',ultN:'대시',ult:'미는 방향으로 빠르게 뛰어나감 · 공격 도중에도 가능'},
-  g:{car:'자동차',a1:'어깨 실은 스트레이트 · 몸통 훅 · 적일 때는 상황에 맞는 큰 한 방 6가지 · 캐논을 꺼냈을 때는 사격',a2:'캐논 꺼내기 / 넣기'},
+const RINFO={speed:{car:'스포츠카',a1:'쌍검 베기 (검은 늘 꺼내져 있음)',a2N:'궁극기',a2:'불타는 두 칼로 적에게 빠르게 돌진해 연속으로 베고, 두 팔을 쭉 뻗어 회전한 뒤 마지막에 적을 꿰뚫고 지나가며 베기',ultN:'대시',ult:'미는 방향으로 빠르게 뛰어나감 · 공격 도중에도 가능'},
+  g:{car:'자동차',a1:'어깨 실은 스트레이트 · 몸통 훅 · 적일 때는 상황에 맞는 큰 한 방 5가지 · 캐논을 꺼냈을 때는 사격',a2:'캐논 꺼내기 / 넣기'},
   mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ultN:'대포',ult:'등 캐논 콘크리트 발사 · 게이지 없이 언제든, 버튼을 다시 누르면 이어서 발사 (맞으면 3초 굳음, 풀린 뒤 4초 동안은 다시 굳지 않음)'}};
 let PREV=null;
 function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b style="width:${Math.max(4,Math.min(100,v/max*100))}%"></b></i><em>${txt}</em></div>`}

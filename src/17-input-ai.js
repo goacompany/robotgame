@@ -1,7 +1,7 @@
 // ---------- input ----------
 const KB={},PR={a:0,b:0,j:0,t:0,s:0},HOLD={a:false,b:false};
 const KMAP={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'boost',ShiftRight:'boost',KeyJ:'a',KeyK:'b'};
-const KPRESS={KeyJ:'a',KeyK:'b',Space:'j',KeyE:'t',KeyL:'s'};
+const KPRESS={KeyJ:'a',KeyK:'b',KeyE:'t',KeyL:'s'};
 addEventListener('keydown',e=>{initAudio();if(KMAP[e.code])KB[KMAP[e.code]]=true;if(KPRESS[e.code]&&!e.repeat)PR[KPRESS[e.code]]=1;if(e.code==='Space')e.preventDefault()});
 addEventListener('keyup',e=>{if(KMAP[e.code])KB[KMAP[e.code]]=false});
 const joyEl=$('joy'),knob=$('knob');const joy={id:null,ox:0,oy:0,x:0,y:0};let drag={id:null,x:0,y:0};
@@ -34,5 +34,5 @@ function carGas(car){let g=0;for(const v of PEDAL.values())g=v<0||g<0?-1:1;if(KB
 function readPlayer(F){const i=F.inp;if(OW2.on&&!OW2W.on){i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0;return}let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
   const fx=-Math.sin(camYawV),fz=-Math.cos(camYawV),rx=-fz,rz=fx;i.x=rx*jx-fx*jy;i.z=rz*jx-fz*jy;i.mag=Math.min(1,m);
   const car=F.P.mode==='car',sg=carGas(car);let ss=0;for(const v of STEER.values())ss+=v;
-  i.a=PR.a;i.b=PR.b;i.j=PR.j;i.t=PR.t;i.s=PR.s;i.ah=HOLD.a||!!KB.a;i.bh=HOLD.b||!!KB.b;i.boost=(car?BST:HOLD.a)||!!KB.a||!!KB.boost;
+  i.a=PR.a;i.b=PR.b;i.j=0;/* nobody jumps by hand any more (V476) */i.t=PR.t;i.s=PR.s;i.ah=HOLD.a||!!KB.a;i.bh=HOLD.b||!!KB.b;i.boost=(car?BST:HOLD.a)||!!KB.a||!!KB.boost;
   i.carCtl=true;i.gas=car?sg:clamp((KB.u?1:0)-(KB.d?1:0)-(joy.id!==null?joy.y:0),-1,1);i.steer=clamp((KB.r?1:0)-(KB.l?1:0)+ss,-1,1)}
