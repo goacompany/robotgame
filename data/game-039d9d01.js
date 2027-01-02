@@ -2498,7 +2498,7 @@ const GRUNT={
   g5:{no:'05',car:'준대형 세단',col:0x1f2c48,dk:0x141c2e,kz:1.05,rs:1,style:'grand'}};
 // every Force comes in three car paints (V478), the cold dark ones of the Decepticons in the live-action films: black, gunmetal, steel, midnight blue, the near-black violet, army green-grey, dusty tan-grey.
 // The first one is the one it is built with. The city's parked cars keep their ordinary colours (GCITY, 20)
-const GCOL={g1:[0x0d0e11,0x2b2f35,0x241a33],g2:[0x70757c,0x1a2338,0x2f3427],g3:[0x3c4249,0x0d0e11,0x554c40],g4:[0x23272d,0x555b62,0x241a33],g5:[0x141c2e,0x2f3427,0x70757c]},GCITY={};
+const GCOL={g1:[0x0b0c0e,0x23262b,0x150e20],g2:[0x43474d,0x0d1322,0x1b1f15],g3:[0x282c31,0x0b0c0e,0x38312a],g4:[0x17191d,0x3a3e44,0x150e20],g5:[0x0c111f,0x1b1f15,0x43474d]},GCITY={};
 for(const k in GRUNT){GCITY[k]=GRUNT[k].col;GRUNT[k].col=GCOL[k][0]}
 for(const k in GRUNT){const v=GRUNT[k];v.m=paint(v.col);v.md=std(v.dk,.5,.4);v.md.color.set(v.col).multiplyScalar(.55);v.md.side=THREE.DoubleSide;v.num=numMat(v.no)}
 // Gundam-style hand: compact palm under a bevelled back plate, four 3-joint fingers with a graded natural curl, a big opposed thumb
